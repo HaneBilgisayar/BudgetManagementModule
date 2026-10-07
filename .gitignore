@@ -1,0 +1,6 @@
+﻿/.vs
+/BudgetManagementModule/obj
+/BudgetManagementModule/bin/
+/_build_verify/
+/ReceptenGelen/
+*.user

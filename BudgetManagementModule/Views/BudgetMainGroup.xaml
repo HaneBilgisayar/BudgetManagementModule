@@ -1,0 +1,31 @@
+﻿<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
+    xmlns:sye="clr-namespace:Sentez.Common.Extension;assembly=LiveCore.Desktop"
+    xmlns:UtilCore="clr-namespace:Sentez.Common.Utilities;assembly=LiveCore"
+    xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    x:Name="BudgetMainGroup"
+    Tag="{lange:TranslateExtension Bütçe Ana Grup Tanımları}">
+    <Grid Margin="5">
+        <live:LiveGridControl x:Name="gridBudgetMainGroup"
+                              MaxHeight="2000"
+                              TableName="Erp_BudgetMainGroup"
+                              BusinessObject="{Binding ActiveBO}"
+                              ItemsSource="{Binding ActiveBO.MasterTable}"
+                              Lookups="{sye:SBinding Lists}">
+            <live:LiveGridControl.ColumnDefinitions>
+                <UtilCore:ReceiptColumn ColumnName="BudgetGroupCode" Caption="Grup Kodu" EditorType="TextEditor" NewRowCheckColumn="True" Width="120"/>
+                <UtilCore:ReceiptColumn ColumnName="BudgetGroupName" Caption="Grup Adı" EditorType="TextEditor" Width="260"/>
+                <UtilCore:ReceiptColumn ColumnName="BudgetType" Caption="Bütçe Tipi" EditorType="ComboBox" ComboLookup="BudgetModuleTypeList" ComboDisplayMember="Display" ComboValueMember="Value" Width="150"/>
+                <UtilCore:ReceiptColumn ColumnName="CDType" Caption="Gelir / Gider" EditorType="ComboBox" ComboLookup="BudgetCDTypeList" ComboDisplayMember="Display" ComboValueMember="Value" Width="100"/>
+                <UtilCore:ReceiptColumn ColumnName="WorkplaceId" Caption="İşyeri" EditorType="ComboBox" ComboLookup="BudgetWorkplaceList" ComboDisplayMember="WorkplaceName" ComboValueMember="RecId" Width="180"/>
+                <UtilCore:ReceiptColumn ColumnName="Explanation" Caption="Açıklama" EditorType="TextEditor" Width="280"/>
+                <UtilCore:ReceiptColumn ColumnName="InUse" Caption="Kullanımda" EditorType="CheckBox" Width="80"/>
+            </live:LiveGridControl.ColumnDefinitions>
+            <live:LiveGridControl.View>
+                <live:ReceiptView/>
+            </live:LiveGridControl.View>
+        </live:LiveGridControl>
+    </Grid>
+</UserControl>

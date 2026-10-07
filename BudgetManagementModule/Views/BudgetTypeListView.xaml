@@ -1,0 +1,27 @@
+﻿<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:UtilCore="clr-namespace:Sentez.Common.Utilities;assembly=LiveCore"
+    xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    x:Name="BudgetTypeListView"
+    Tag="BudgetTypeListViewW">
+    <Grid Margin="5">
+        <live:LiveGridControl x:Name="gridBudgetTypes"
+                              ShowBorder="False"
+                              SelectionMode="Row"
+                              AllowNewRow="False"
+                              AllowDeleteRow="False"
+                              EnableSaveLayout="True"
+                              TableName="BudgetTypeList"
+                              ItemsSource="{Binding TypesView}">
+            <live:LiveGridControl.View>
+                <live:ReceiptView/>
+            </live:LiveGridControl.View>
+            <live:LiveGridControl.ColumnDefinitions>
+                <UtilCore:ReceiptColumn ColumnName="BudgetType" Caption="Tip" Width="60" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="TypeName" Caption="Bütçe Tipi" Width="180" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Explanation" Caption="Açıklama" Width="520" EditorType="ReadOnlyTextEditor"/>
+            </live:LiveGridControl.ColumnDefinitions>
+        </live:LiveGridControl>
+    </Grid>
+</UserControl>

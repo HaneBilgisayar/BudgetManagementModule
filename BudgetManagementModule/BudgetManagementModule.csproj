@@ -1,0 +1,80 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net6.0-windows</TargetFramework>
+		<OutputType>Library</OutputType>
+		<GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+		<UseWindowsForms>true</UseWindowsForms>
+		<UseWPF>true</UseWPF>
+		<ImportWindowsDesktopTargets>true</ImportWindowsDesktopTargets>
+		<RuntimeIdentifiers>win-x86;win-x64</RuntimeIdentifiers>
+	</PropertyGroup>
+	<PropertyGroup>
+		<AssemblyOriginatorKeyFile>..\..\..\Versions\Live.snk</AssemblyOriginatorKeyFile>
+		<BaseOutputPath>..\..\..\LiveOutputs</BaseOutputPath>
+		<SignAssembly>true</SignAssembly>
+		<!-- LiveOutputs paylaşıldığı için referans/bağımlılık DLL'lerini üzerine yazma -->
+		<CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+	</PropertyGroup>
+	<ItemDefinitionGroup>
+		<Reference>
+			<Private>false</Private>
+		</Reference>
+	</ItemDefinitionGroup>
+	<ItemGroup>
+		<Page Remove="Views\**\*.xaml" />
+	</ItemGroup>
+	<ItemGroup>
+		<Reference Include="DevExpress.Data.v22.1">
+			<HintPath>..\..\..\LiveOutputs\Debug\net6.0-windows\DevExpress.Data.v22.1.dll</HintPath>
+		</Reference>
+		<Reference Include="DevExpress.Mvvm.v22.1">
+			<HintPath>..\..\..\LiveOutputs\Debug\net6.0-windows\DevExpress.Mvvm.v22.1.dll</HintPath>
+		</Reference>
+		<Reference Include="DevExpress.Xpf.Core.v22.1">
+			<HintPath>..\..\..\LiveOutputs\Debug\net6.0-windows\DevExpress.Xpf.Core.v22.1.dll</HintPath>
+		</Reference>
+		<Reference Include="DevExpress.Xpf.Docking.v22.1">
+			<HintPath>..\..\..\LiveOutputs\Debug\net6.0-windows\DevExpress.Xpf.Docking.v22.1.dll</HintPath>
+		</Reference>
+		<Reference Include="DevExpress.Xpf.Grid.v22.1">
+			<HintPath>..\..\..\LiveOutputs\Debug\net6.0-windows\DevExpress.Xpf.Grid.v22.1.dll</HintPath>
+		</Reference>
+		<Reference Include="DevExpress.Xpf.Grid.v22.1.Core">
+			<HintPath>..\..\..\LiveOutputs\Debug\net6.0-windows\DevExpress.Xpf.Grid.v22.1.Core.dll</HintPath>
+		</Reference>
+		<Reference Include="LiveCore, Version=1.0.0.0, Culture=neutral, PublicKeyToken=cbee52b073ff68c3, processorArchitecture=MSIL">
+			<SpecificVersion>False</SpecificVersion>
+			<HintPath>..\..\..\LiveOutputs\Debug\net6.0-windows\LiveCore.dll</HintPath>
+		</Reference>
+		<Reference Include="LiveCore.Desktop, Version=1.0.0.0, Culture=neutral, PublicKeyToken=cbee52b073ff68c3, processorArchitecture=MSIL">
+			<SpecificVersion>False</SpecificVersion>
+			<HintPath>..\..\..\LiveOutputs\Debug\net6.0-windows\LiveCore.Desktop.dll</HintPath>
+		</Reference>
+		<Reference Include="Reeb.SqlOM">
+			<HintPath>..\..\..\..\libs-v1.0.0.1\Outputs\Release\net6.0-windows\Reeb.SqlOM.dll</HintPath>
+		</Reference>
+		<Reference Include="SettingsModule">
+			<HintPath>..\..\..\LiveOutputs\Debug\net6.0-windows\SettingsModule.dll</HintPath>
+		</Reference>
+		<Reference Include="SettingsUIModule">
+			<HintPath>..\..\..\LiveOutputs\Debug\net6.0-windows\SettingsUIModule.dll</HintPath>
+		</Reference>
+	</ItemGroup>
+	<ItemGroup>
+		<Resource Include="ModuleMenu.xml" />
+		<Resource Include="Views\**\*.xaml" />
+	</ItemGroup>
+	<ItemGroup>
+		<EmbeddedResource Include="BudgetManagementModuleDataSchema.xml" />
+		<EmbeddedResource Include="BudgetManagementModuleDbUpdateScripts.xml" />
+	</ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="ClosedXML" Version="0.96.0" />
+		<PackageReference Include="DevExpress.Wpf.Docking" Version="22.1.3" />
+		<PackageReference Include="DevExpress.Wpf.Grid" Version="22.1.3" />
+		<PackageReference Include="Prism.DryIoc" Version="8.1.97" />
+		<PackageReference Include="Prism.Wpf" Version="8.1.97" />
+		<PackageReference Include="Microsoft.CSharp" Version="4.7.0" />
+		<PackageReference Include="System.Data.DataSetExtensions" Version="4.5.0" />
+	</ItemGroup>
+</Project>

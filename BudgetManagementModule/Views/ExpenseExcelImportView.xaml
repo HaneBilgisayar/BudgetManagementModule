@@ -1,0 +1,64 @@
+﻿<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
+    xmlns:UtilCore="clr-namespace:Sentez.Common.Utilities;assembly=LiveCore"
+    xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    x:Name="ExpenseExcelImportView"
+    Tag="ExpenseExcelImportViewW">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="5">
+            <live:LiveButton MinWidth="90" Margin="0,0,6,0" Content="{lange:TranslateExtension Dosya Seç}" Command="{Binding CmdList[ExpenseImportSelectFileCommand]}"/>
+            <live:LiveTextEdit Width="320" Margin="0,0,10,0" IsReadOnly="True" EditValue="{Binding FilePath, Mode=OneWay}"/>
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Proje}"/>
+            <live:LiveComboBoxEdit Width="200" Margin="0,0,10,0" ItemsSource="{Binding ProjectChoices}" DisplayMember="Value" ValueMember="Key" EditValue="{Binding SelectedProject, Mode=TwoWay}"/>
+            <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Aktar}" Command="{Binding CmdList[ExpenseImportTransferCommand]}"/>
+            <live:LiveButton MinWidth="80" Content="{lange:TranslateExtension Satır ekle}" Command="{Binding CmdList[ExpenseImportAddRowsCommand]}"/>
+        </WrapPanel>
+
+        <live:LiveGridControl x:Name="gridExpenseImport"
+                              Grid.Row="1"
+                              Margin="5,0,5,0"
+                              ShowBorder="False"
+                              SelectionMode="Row"
+                              AllowNewRow="False"
+                              AllowDeleteRow="False"
+                              EnableSaveLayout="True"
+                              TableName="ExpenseExcelImport"
+                              ItemsSource="{Binding PreviewView}">
+            <live:LiveGridControl.View>
+                <live:ReceiptView/>
+            </live:LiveGridControl.View>
+            <live:LiveGridControl.ColumnDefinitions>
+                <UtilCore:ReceiptColumn ColumnName="Row" Caption="Satır" Width="55" EditorType="ReadOnlyTextEditor" UdtType="UdtInt32"/>
+                <UtilCore:ReceiptColumn ColumnName="ProjectCode" Caption="Proje Kodu" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="CostCenterCode" Caption="Masraf Yeri" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="ExcelAccount" Caption="Excel Hesap" Width="120" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="AccountCode" Caption="Hesap Kodu" Width="120" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Name" Caption="Ad" Width="180" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="M01" Caption="Ocak" Width="85" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M02" Caption="Şubat" Width="85" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M03" Caption="Mart" Width="85" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M04" Caption="Nisan" Width="85" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M05" Caption="Mayıs" Width="85" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M06" Caption="Haziran" Width="85" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M07" Caption="Temmuz" Width="85" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M08" Caption="Ağustos" Width="85" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M09" Caption="Eylül" Width="85" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M10" Caption="Ekim" Width="85" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M11" Caption="Kasım" Width="85" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M12" Caption="Aralık" Width="85" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="Total" Caption="Toplam" Width="100" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="Status" Caption="Durum" Width="220" EditorType="ReadOnlyTextEditor"/>
+            </live:LiveGridControl.ColumnDefinitions>
+        </live:LiveGridControl>
+
+        <TextBlock Grid.Row="2" Margin="6,4,6,6" Text="{Binding StatusText}"/>
+    </Grid>
+</UserControl>

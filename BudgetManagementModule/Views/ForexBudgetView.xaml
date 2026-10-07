@@ -1,0 +1,92 @@
+﻿<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:system="clr-namespace:System;assembly=mscorlib"
+    xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
+    xmlns:UtilCore="clr-namespace:Sentez.Common.Utilities;assembly=LiveCore"
+    xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    x:Name="ForexBudgetView"
+    Tag="ForexBudgetViewW">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="5">
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Yıl}"/>
+            <live:LiveComboBoxEdit Width="80" Margin="0,0,10,0" ItemsSource="{Binding YearList}" EditValue="{Binding Year, Mode=TwoWay}"/>
+            <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Yenile}" Command="{Binding CmdList[ForexRefreshCommand]}"/>
+            <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Kaydet}" Command="{Binding CmdList[ForexSaveCommand]}"/>
+            <live:LiveButton MinWidth="160" Content="{lange:TranslateExtension Başlangıç Kurlarını Doldur}" Command="{Binding CmdList[ForexSeedCommand]}"/>
+        </WrapPanel>
+
+        <live:LiveTabControl Grid.Row="1" Margin="5,0,5,0">
+            <live:LiveTabItem Header="{lange:TranslateExtension Bütçe Kurları}">
+                <live:LiveGridControl x:Name="gridForexBudget"
+                                      ShowBorder="False"
+                                      SelectionMode="Row"
+                                      AllowNewRow="False"
+                                      AllowDeleteRow="False"
+                                      EnableSaveLayout="True"
+                                      TableName="ForexBudgetRates"
+                                      ItemsSource="{Binding RateView}">
+                    <live:LiveGridControl.View>
+                        <live:ReceiptView/>
+                    </live:LiveGridControl.View>
+                    <live:LiveGridControl.ColumnDefinitions>
+                        <UtilCore:ReceiptColumn ColumnName="ForexName" Caption="Döviz" Width="170" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="BudgetInUse" Caption="Bütçede Kullan" Width="95" EditorType="CheckBox" DataType="{x:Type system:Boolean}" UdtType="UdtBool"/>
+                        <UtilCore:ReceiptColumn ColumnName="M01" Caption="Ocak" Width="85" EditorType="TextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="M02" Caption="Şubat" Width="85" EditorType="TextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="M03" Caption="Mart" Width="85" EditorType="TextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="M04" Caption="Nisan" Width="85" EditorType="TextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="M05" Caption="Mayıs" Width="85" EditorType="TextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="M06" Caption="Haziran" Width="85" EditorType="TextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="M07" Caption="Temmuz" Width="85" EditorType="TextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="M08" Caption="Ağustos" Width="85" EditorType="TextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="M09" Caption="Eylül" Width="85" EditorType="TextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="M10" Caption="Ekim" Width="85" EditorType="TextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="M11" Caption="Kasım" Width="85" EditorType="TextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="M12" Caption="Aralık" Width="85" EditorType="TextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="Average" Caption="Ortalama" Width="90" EditorType="ReadOnlyTextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                    </live:LiveGridControl.ColumnDefinitions>
+                </live:LiveGridControl>
+            </live:LiveTabItem>
+
+            <live:LiveTabItem Header="{lange:TranslateExtension Fiili Ortalama Kurlar}">
+                <live:LiveGridControl x:Name="gridForexActual"
+                                      ShowBorder="False"
+                                      SelectionMode="Row"
+                                      AllowNewRow="False"
+                                      AllowDeleteRow="False"
+                                      EnableSaveLayout="True"
+                                      TableName="ForexBudgetActual"
+                                      ItemsSource="{Binding RateView}">
+                    <live:LiveGridControl.View>
+                        <live:ReceiptView/>
+                    </live:LiveGridControl.View>
+                    <live:LiveGridControl.ColumnDefinitions>
+                        <UtilCore:ReceiptColumn ColumnName="ForexName" Caption="Döviz" Width="170" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="A01" Caption="Ocak" Width="85" EditorType="ReadOnlyTextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="A02" Caption="Şubat" Width="85" EditorType="ReadOnlyTextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="A03" Caption="Mart" Width="85" EditorType="ReadOnlyTextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="A04" Caption="Nisan" Width="85" EditorType="ReadOnlyTextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="A05" Caption="Mayıs" Width="85" EditorType="ReadOnlyTextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="A06" Caption="Haziran" Width="85" EditorType="ReadOnlyTextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="A07" Caption="Temmuz" Width="85" EditorType="ReadOnlyTextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="A08" Caption="Ağustos" Width="85" EditorType="ReadOnlyTextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="A09" Caption="Eylül" Width="85" EditorType="ReadOnlyTextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="A10" Caption="Ekim" Width="85" EditorType="ReadOnlyTextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="A11" Caption="Kasım" Width="85" EditorType="ReadOnlyTextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="A12" Caption="Aralık" Width="85" EditorType="ReadOnlyTextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                        <UtilCore:ReceiptColumn ColumnName="ActualAverage" Caption="Ortalama" Width="90" EditorType="ReadOnlyTextEditor" UsageType="ForexRate" UdtType="UdtAmount"/>
+                    </live:LiveGridControl.ColumnDefinitions>
+                </live:LiveGridControl>
+            </live:LiveTabItem>
+        </live:LiveTabControl>
+
+        <TextBlock Grid.Row="2" Margin="6,4,6,6" Text="{Binding StatusText}"/>
+    </Grid>
+</UserControl>

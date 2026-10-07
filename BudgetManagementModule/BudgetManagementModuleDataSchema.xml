@@ -1,0 +1,233 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<SentezMetaData Application="3035" Version="1.0.1" >
+  <Tables>
+    <Table Id="3501" Name="Erp_BudgetMainGroup" Description="Bütçe Ana Grup Tanımları" PrimaryKey="RecId" KeyField="BudgetGroupCode" Caption="Bütçe Ana Grup">
+      <Fields>
+        <Field Id="1" Name="RecId" Description="Kayıt Numarası" DataType="Int32" Ordinal="1" UdtType="UdtRecId32" Caption="Kayıt Numarası" IsNullable="False" Precision="10" />
+        <Field Id="2" Name="CompanyId" Description="Şirket Kayıt Numarası" DataType="Int32" Ordinal="2" UdtType="UdtInt32" Caption="Şirket Kodu" Precision="10" />
+        <Field Id="3" Name="WorkplaceId" Description="İş Yeri Kartı Kayıt Numarası" DataType="Int32" Ordinal="3" UdtType="UdtInt32" Caption="İş Yeri Kodu" Precision="10" IsFilterField="True" />
+        <Field Id="4" Name="BudgetType" Description="Bütçe Tipi" DataType="Int16" Ordinal="4" UdtType="UdtInt16" Caption="Bütçe Tipi" Precision="5" IsFilterField="True" IsDefaultFilterField="True" />
+        <Field Id="5" Name="BudgetGroupCode" Description="Bütçe Grup Kodu" DataType="String" Ordinal="5" UdtType="UdtCode" Caption="Grup Kodu" Size="25" IsFilterField="True" IsDefaultFilterField="True" />
+        <Field Id="6" Name="BudgetGroupName" Description="Bütçe Grup Adı" DataType="String" Ordinal="6" UdtType="UdtName" Caption="Grup Adı" Size="50" IsFilterField="True" IsDefaultFilterField="True" />
+        <Field Id="7" Name="Explanation" Description="Açıklama" DataType="String" Ordinal="7" UdtType="UdtExpLong" Caption="Açıklama" Size="100" IsFilterField="True" />
+        <Field Id="8" Name="CDType" Description="Gelir / Gider" DataType="Byte" Ordinal="8" UdtType="UdtInt8" Caption="Gelir / Gider" Precision="3" IsFilterField="True" />
+        <Field Id="9" Name="InUse" Description="Kullanımda Bilgisi" DataType="Boolean" Ordinal="9" UdtType="UdtBool" Caption="Kullanımda" Precision="3" IsFilterField="True" ReportEditorType="ListSelector" ReportListName="YesNo" ReportDefaultNullSelection="Yes" />
+        <Field Id="10" Name="InsertedAt" Description="Kayıt Zamanı" DataType="DateTime" Ordinal="31" UdtType="UdtDateTime" FieldUsage="DateTime" Caption="Kayıt Zamanı" />
+        <Field Id="11" Name="InsertedBy" Description="Kayıt Eden" DataType="Int32" Ordinal="32" UdtType="UdtInt32" Caption="Kayıt Eden" Precision="10" />
+        <Field Id="12" Name="UpdatedAt" Description="Kayıt Değişiklik Zamanı" DataType="DateTime" Ordinal="33" UdtType="UdtDateTime" FieldUsage="DateTime" Caption="Değişiklik Zamanı" />
+        <Field Id="13" Name="UpdatedBy" Description="Kayıt Değişikliği Yapan" DataType="Int32" Ordinal="34" UdtType="UdtInt32" Caption="Değiştiren" Precision="10" />
+        <Field Id="14" Name="IsDeleted" Description="Silindi Bilgisi" DataType="Boolean" Ordinal="35" UdtType="UdtBool" Caption="Silindi" Precision="3" />
+        <Field Id="15" Name="DeletedAt" Description="Silme Zamanı" DataType="DateTime" Ordinal="36" UdtType="UdtDateTime" FieldUsage="DateTime" Caption="Silme Zamanı" />
+        <Field Id="16" Name="DeletedBy" Description="Silen" DataType="Int32" Ordinal="37" UdtType="UdtInt32" Caption="Silen" Precision="10" />
+      </Fields>
+      <Indexes>
+        <Index Id="2" Name="Erp_BudgetMainGroup_IX0" Ordinal="2" isUnique="True">
+          <IndexFields>
+            <IndexField Id="1" Name="CompanyId" Ordinal="1" />
+            <IndexField Id="2" Name="WorkplaceId" Ordinal="2" />
+            <IndexField Id="3" Name="BudgetType" Ordinal="3" />
+            <IndexField Id="4" Name="BudgetGroupCode" Ordinal="4" />
+          </IndexFields>
+        </Index>
+      </Indexes>
+      <Relations>
+        <Relation Id="0" Name="FK_Erp_BudgetMainGroup_Erp_Company" DestinationTable="Erp_Company" CheckExistingData="False" EnforceForReplication="False">
+          <RelationFields>
+            <RelationField Id="1" Name="CompanyId" DestinationField="RecId" />
+          </RelationFields>
+        </Relation>
+        <Relation Id="0" Name="FK_Erp_BudgetMainGroup_Erp_Workplace" DestinationTable="Erp_Workplace" CheckExistingData="False" EnforceForReplication="False">
+          <RelationFields>
+            <RelationField Id="1" Name="WorkplaceId" DestinationField="RecId" />
+          </RelationFields>
+        </Relation>
+      </Relations>
+    </Table>
+    <Table Id="3502" Name="Erp_IncomeBudget" Description="Muhasebe Gelir Bütçesi Manuel Satırları" PrimaryKey="RecId" KeyField="LineCode" Caption="Gelir Bütçesi">
+      <Fields>
+        <Field Id="1" Name="RecId" Description="Kayıt Numarası" DataType="Int64" Ordinal="1" UdtType="UdtRecId" Caption="Kayıt Numarası" IsNullable="False" Precision="19" />
+        <Field Id="2" Name="CompanyId" Description="Şirket Kayıt Numarası" DataType="Int32" Ordinal="2" UdtType="UdtInt32" Caption="Şirket Kodu" Precision="10" />
+        <Field Id="3" Name="FiscalYear" Description="Yıl" DataType="Int16" Ordinal="3" UdtType="UdtInt16" Caption="Yıl" Precision="5" IsFilterField="True" IsDefaultFilterField="True" />
+        <Field Id="4" Name="LineCode" Description="Satır Kodu" DataType="String" Ordinal="4" UdtType="UdtCode" Caption="Satır Kodu" Size="25" IsFilterField="True" IsDefaultFilterField="True" />
+        <Field Id="5" Name="AccountId" Description="Hesap Kodu" DataType="Int32" Ordinal="5" UdtType="UdtInt32" Caption="Hesap Kodu" Precision="10" IsFilterField="True" />
+        <Field Id="6" Name="Amount01" Description="1.Ay Tutar" DataType="Decimal" Ordinal="6" UdtType="UdtAmount" FieldUsage="Amount" Caption="Ocak" Precision="28" Scale="8" />
+        <Field Id="7" Name="Amount02" Description="2.Ay Tutar" DataType="Decimal" Ordinal="7" UdtType="UdtAmount" FieldUsage="Amount" Caption="Şubat" Precision="28" Scale="8" />
+        <Field Id="8" Name="Amount03" Description="3.Ay Tutar" DataType="Decimal" Ordinal="8" UdtType="UdtAmount" FieldUsage="Amount" Caption="Mart" Precision="28" Scale="8" />
+        <Field Id="9" Name="Amount04" Description="4.Ay Tutar" DataType="Decimal" Ordinal="9" UdtType="UdtAmount" FieldUsage="Amount" Caption="Nisan" Precision="28" Scale="8" />
+        <Field Id="10" Name="Amount05" Description="5.Ay Tutar" DataType="Decimal" Ordinal="10" UdtType="UdtAmount" FieldUsage="Amount" Caption="Mayıs" Precision="28" Scale="8" />
+        <Field Id="11" Name="Amount06" Description="6.Ay Tutar" DataType="Decimal" Ordinal="11" UdtType="UdtAmount" FieldUsage="Amount" Caption="Haziran" Precision="28" Scale="8" />
+        <Field Id="12" Name="Amount07" Description="7.Ay Tutar" DataType="Decimal" Ordinal="12" UdtType="UdtAmount" FieldUsage="Amount" Caption="Temmuz" Precision="28" Scale="8" />
+        <Field Id="13" Name="Amount08" Description="8.Ay Tutar" DataType="Decimal" Ordinal="13" UdtType="UdtAmount" FieldUsage="Amount" Caption="Ağustos" Precision="28" Scale="8" />
+        <Field Id="14" Name="Amount09" Description="9.Ay Tutar" DataType="Decimal" Ordinal="14" UdtType="UdtAmount" FieldUsage="Amount" Caption="Eylül" Precision="28" Scale="8" />
+        <Field Id="15" Name="Amount10" Description="10.Ay Tutar" DataType="Decimal" Ordinal="15" UdtType="UdtAmount" FieldUsage="Amount" Caption="Ekim" Precision="28" Scale="8" />
+        <Field Id="16" Name="Amount11" Description="11.Ay Tutar" DataType="Decimal" Ordinal="16" UdtType="UdtAmount" FieldUsage="Amount" Caption="Kasım" Precision="28" Scale="8" />
+        <Field Id="17" Name="Amount12" Description="12.Ay Tutar" DataType="Decimal" Ordinal="17" UdtType="UdtAmount" FieldUsage="Amount" Caption="Aralık" Precision="28" Scale="8" />
+        <Field Id="18" Name="InsertedAt" Description="Kayıt Zamanı" DataType="DateTime" Ordinal="31" UdtType="UdtDateTime" FieldUsage="DateTime" Caption="Kayıt Zamanı" />
+        <Field Id="19" Name="InsertedBy" Description="Kayıt Eden" DataType="Int32" Ordinal="32" UdtType="UdtInt32" Caption="Kayıt Eden" Precision="10" />
+        <Field Id="20" Name="UpdatedAt" Description="Kayıt Değişiklik Zamanı" DataType="DateTime" Ordinal="33" UdtType="UdtDateTime" FieldUsage="DateTime" Caption="Değişiklik Zamanı" />
+        <Field Id="21" Name="UpdatedBy" Description="Kayıt Değişikliği Yapan" DataType="Int32" Ordinal="34" UdtType="UdtInt32" Caption="Değiştiren" Precision="10" />
+        <Field Id="22" Name="IsDeleted" Description="Silindi Bilgisi" DataType="Boolean" Ordinal="35" UdtType="UdtBool" Caption="Silindi" Precision="3" />
+        <Field Id="23" Name="DeletedAt" Description="Silme Zamanı" DataType="DateTime" Ordinal="36" UdtType="UdtDateTime" FieldUsage="DateTime" Caption="Silme Zamanı" />
+        <Field Id="24" Name="DeletedBy" Description="Silen" DataType="Int32" Ordinal="37" UdtType="UdtInt32" Caption="Silen" Precision="10" />
+      </Fields>
+      <Indexes>
+        <Index Id="2" Name="Erp_IncomeBudget_IX0" Ordinal="2" isUnique="True">
+          <IndexFields>
+            <IndexField Id="1" Name="CompanyId" Ordinal="1" />
+            <IndexField Id="2" Name="FiscalYear" Ordinal="2" />
+            <IndexField Id="3" Name="LineCode" Ordinal="3" />
+            <IndexField Id="4" Name="AccountId" Ordinal="4" />
+          </IndexFields>
+        </Index>
+      </Indexes>
+      <Relations>
+        <Relation Id="0" Name="FK_Erp_IncomeBudget_Erp_Company" DestinationTable="Erp_Company" CheckExistingData="False" EnforceForReplication="False">
+          <RelationFields>
+            <RelationField Id="1" Name="CompanyId" DestinationField="RecId" />
+          </RelationFields>
+        </Relation>
+        <Relation Id="0" Name="FK_Erp_IncomeBudget_Erp_GLAccount" DestinationTable="Erp_GLAccount" CheckExistingData="False" EnforceForReplication="False">
+          <RelationFields>
+            <RelationField Id="1" Name="AccountId" DestinationField="RecId" />
+          </RelationFields>
+        </Relation>
+      </Relations>
+    </Table>
+    <Table Id="3503" Name="Erp_DailyStaffCheckIn" Description="Günlük Personel Çizelgesi" PrimaryKey="RecId" KeyField="FiscalYear" Caption="Günlük Personel Çizelgesi">
+      <Fields>
+        <Field Id="1" Name="RecId" Description="Kayıt Numarası" DataType="Int64" Ordinal="1" UdtType="UdtRecId" Caption="Kayıt Numarası" IsNullable="False" Precision="19" />
+        <Field Id="2" Name="CompanyId" Description="Şirket Kayıt Numarası" DataType="Int32" Ordinal="2" UdtType="UdtInt32" Caption="Şirket Kodu" Precision="10" />
+        <Field Id="3" Name="DepartmentId" Description="Departman Kayıt Numarası" DataType="Int32" Ordinal="3" UdtType="UdtInt32" Caption="Departman" Precision="10" IsFilterField="True" />
+        <Field Id="4" Name="FiscalYear" Description="Yıl" DataType="Int16" Ordinal="4" UdtType="UdtInt16" Caption="Yıl" Precision="5" IsFilterField="True" IsDefaultFilterField="True" />
+        <Field Id="5" Name="FiscalMonth" Description="Ay" DataType="Byte" Ordinal="5" UdtType="UdtInt8" Caption="Ay" Precision="3" IsFilterField="True" IsDefaultFilterField="True" />
+        <Field Id="6" Name="Day01" Description="1. Gün Kişi Sayısı" DataType="Int32" Ordinal="6" UdtType="UdtInt32" Caption="1" Precision="10" />
+        <Field Id="7" Name="Day02" Description="2. Gün Kişi Sayısı" DataType="Int32" Ordinal="7" UdtType="UdtInt32" Caption="2" Precision="10" />
+        <Field Id="8" Name="Day03" Description="3. Gün Kişi Sayısı" DataType="Int32" Ordinal="8" UdtType="UdtInt32" Caption="3" Precision="10" />
+        <Field Id="9" Name="Day04" Description="4. Gün Kişi Sayısı" DataType="Int32" Ordinal="9" UdtType="UdtInt32" Caption="4" Precision="10" />
+        <Field Id="10" Name="Day05" Description="5. Gün Kişi Sayısı" DataType="Int32" Ordinal="10" UdtType="UdtInt32" Caption="5" Precision="10" />
+        <Field Id="11" Name="Day06" Description="6. Gün Kişi Sayısı" DataType="Int32" Ordinal="11" UdtType="UdtInt32" Caption="6" Precision="10" />
+        <Field Id="12" Name="Day07" Description="7. Gün Kişi Sayısı" DataType="Int32" Ordinal="12" UdtType="UdtInt32" Caption="7" Precision="10" />
+        <Field Id="13" Name="Day08" Description="8. Gün Kişi Sayısı" DataType="Int32" Ordinal="13" UdtType="UdtInt32" Caption="8" Precision="10" />
+        <Field Id="14" Name="Day09" Description="9. Gün Kişi Sayısı" DataType="Int32" Ordinal="14" UdtType="UdtInt32" Caption="9" Precision="10" />
+        <Field Id="15" Name="Day10" Description="10. Gün Kişi Sayısı" DataType="Int32" Ordinal="15" UdtType="UdtInt32" Caption="10" Precision="10" />
+        <Field Id="16" Name="Day11" Description="11. Gün Kişi Sayısı" DataType="Int32" Ordinal="16" UdtType="UdtInt32" Caption="11" Precision="10" />
+        <Field Id="17" Name="Day12" Description="12. Gün Kişi Sayısı" DataType="Int32" Ordinal="17" UdtType="UdtInt32" Caption="12" Precision="10" />
+        <Field Id="18" Name="Day13" Description="13. Gün Kişi Sayısı" DataType="Int32" Ordinal="18" UdtType="UdtInt32" Caption="13" Precision="10" />
+        <Field Id="19" Name="Day14" Description="14. Gün Kişi Sayısı" DataType="Int32" Ordinal="19" UdtType="UdtInt32" Caption="14" Precision="10" />
+        <Field Id="20" Name="Day15" Description="15. Gün Kişi Sayısı" DataType="Int32" Ordinal="20" UdtType="UdtInt32" Caption="15" Precision="10" />
+        <Field Id="21" Name="Day16" Description="16. Gün Kişi Sayısı" DataType="Int32" Ordinal="21" UdtType="UdtInt32" Caption="16" Precision="10" />
+        <Field Id="22" Name="Day17" Description="17. Gün Kişi Sayısı" DataType="Int32" Ordinal="22" UdtType="UdtInt32" Caption="17" Precision="10" />
+        <Field Id="23" Name="Day18" Description="18. Gün Kişi Sayısı" DataType="Int32" Ordinal="23" UdtType="UdtInt32" Caption="18" Precision="10" />
+        <Field Id="24" Name="Day19" Description="19. Gün Kişi Sayısı" DataType="Int32" Ordinal="24" UdtType="UdtInt32" Caption="19" Precision="10" />
+        <Field Id="25" Name="Day20" Description="20. Gün Kişi Sayısı" DataType="Int32" Ordinal="25" UdtType="UdtInt32" Caption="20" Precision="10" />
+        <Field Id="26" Name="Day21" Description="21. Gün Kişi Sayısı" DataType="Int32" Ordinal="26" UdtType="UdtInt32" Caption="21" Precision="10" />
+        <Field Id="27" Name="Day22" Description="22. Gün Kişi Sayısı" DataType="Int32" Ordinal="27" UdtType="UdtInt32" Caption="22" Precision="10" />
+        <Field Id="28" Name="Day23" Description="23. Gün Kişi Sayısı" DataType="Int32" Ordinal="28" UdtType="UdtInt32" Caption="23" Precision="10" />
+        <Field Id="29" Name="Day24" Description="24. Gün Kişi Sayısı" DataType="Int32" Ordinal="29" UdtType="UdtInt32" Caption="24" Precision="10" />
+        <Field Id="30" Name="Day25" Description="25. Gün Kişi Sayısı" DataType="Int32" Ordinal="30" UdtType="UdtInt32" Caption="25" Precision="10" />
+        <Field Id="31" Name="Day26" Description="26. Gün Kişi Sayısı" DataType="Int32" Ordinal="31" UdtType="UdtInt32" Caption="26" Precision="10" />
+        <Field Id="32" Name="Day27" Description="27. Gün Kişi Sayısı" DataType="Int32" Ordinal="32" UdtType="UdtInt32" Caption="27" Precision="10" />
+        <Field Id="33" Name="Day28" Description="28. Gün Kişi Sayısı" DataType="Int32" Ordinal="33" UdtType="UdtInt32" Caption="28" Precision="10" />
+        <Field Id="34" Name="Day29" Description="29. Gün Kişi Sayısı" DataType="Int32" Ordinal="34" UdtType="UdtInt32" Caption="29" Precision="10" />
+        <Field Id="35" Name="Day30" Description="30. Gün Kişi Sayısı" DataType="Int32" Ordinal="35" UdtType="UdtInt32" Caption="30" Precision="10" />
+        <Field Id="36" Name="Day31" Description="31. Gün Kişi Sayısı" DataType="Int32" Ordinal="36" UdtType="UdtInt32" Caption="31" Precision="10" />
+        <Field Id="37" Name="InsertedAt" Description="Kayıt Zamanı" DataType="DateTime" Ordinal="41" UdtType="UdtDateTime" FieldUsage="DateTime" Caption="Kayıt Zamanı" />
+        <Field Id="38" Name="InsertedBy" Description="Kayıt Eden" DataType="Int32" Ordinal="42" UdtType="UdtInt32" Caption="Kayıt Eden" Precision="10" />
+        <Field Id="39" Name="UpdatedAt" Description="Kayıt Değişiklik Zamanı" DataType="DateTime" Ordinal="43" UdtType="UdtDateTime" FieldUsage="DateTime" Caption="Değişiklik Zamanı" />
+        <Field Id="40" Name="UpdatedBy" Description="Kayıt Değişikliği Yapan" DataType="Int32" Ordinal="44" UdtType="UdtInt32" Caption="Değiştiren" Precision="10" />
+        <Field Id="41" Name="IsDeleted" Description="Silindi Bilgisi" DataType="Boolean" Ordinal="45" UdtType="UdtBool" Caption="Silindi" Precision="3" />
+        <Field Id="42" Name="DeletedAt" Description="Silme Zamanı" DataType="DateTime" Ordinal="46" UdtType="UdtDateTime" FieldUsage="DateTime" Caption="Silme Zamanı" />
+        <Field Id="43" Name="DeletedBy" Description="Silen" DataType="Int32" Ordinal="47" UdtType="UdtInt32" Caption="Silen" Precision="10" />
+      </Fields>
+      <Indexes>
+        <Index Id="2" Name="Erp_DailyStaffCheckIn_IX0" Ordinal="2" isUnique="True">
+          <IndexFields>
+            <IndexField Id="1" Name="CompanyId" Ordinal="1" />
+            <IndexField Id="2" Name="DepartmentId" Ordinal="2" />
+            <IndexField Id="3" Name="FiscalYear" Ordinal="3" />
+            <IndexField Id="4" Name="FiscalMonth" Ordinal="4" />
+          </IndexFields>
+        </Index>
+      </Indexes>
+      <Relations>
+        <Relation Id="0" Name="FK_Erp_DailyStaffCheckIn_Erp_Company" DestinationTable="Erp_Company" CheckExistingData="False" EnforceForReplication="False">
+          <RelationFields>
+            <RelationField Id="1" Name="CompanyId" DestinationField="RecId" />
+          </RelationFields>
+        </Relation>
+        <Relation Id="0" Name="FK_Erp_DailyStaffCheckIn_Erp_Department" DestinationTable="Erp_Department" CheckExistingData="False" EnforceForReplication="False">
+          <RelationFields>
+            <RelationField Id="1" Name="DepartmentId" DestinationField="RecId" />
+          </RelationFields>
+        </Relation>
+      </Relations>
+    </Table>
+    <Table Id="37" Name="Erp_BudgetItem" Description="Bütçe Detay Bilgileri" PrimaryKey="RecId" KeyField="Explanation" Caption="Bütçe Detay">
+      <Fields>
+        <Field Id="500" Name="DepartmentId" Description="Departman" DataType="Int32" Ordinal="500" UdtType="UdtInt32" Caption="Departman" Precision="10" IsFilterField="True" />
+        <Field Id="501" Name="Pax" Description="Bütçe Kişi Sayısı" DataType="Int32" Ordinal="501" UdtType="UdtInt32" Caption="Kişi" Precision="10" IsFilterField="True" />
+        <Field Id="502" Name="ActualPax" Description="Fiili Kişi Sayısı" DataType="Int32" Ordinal="502" UdtType="UdtInt32" Caption="Fiili Kişi" Precision="10" IsFilterField="True" />
+      </Fields>
+      <Indexes>
+      </Indexes>
+      <Relations>
+        <Relation Id="0" Name="FK_Erp_BudgetItem_Erp_Department" DestinationTable="Erp_Department" CheckExistingData="False" EnforceForReplication="False">
+          <RelationFields>
+            <RelationField Id="1" Name="DepartmentId" DestinationField="RecId" />
+          </RelationFields>
+        </Relation>
+      </Relations>
+    </Table>
+    <Table Id="115" Name="Erp_GLAccount" Description="Muhasebe Hesap Kartları" PrimaryKey="RecId" KeyField="AccountCode" Caption="Hesap">
+      <Fields>
+        <Field Id="500" Name="BudgetGroupId" Description="Bütçe Ana Grup" DataType="Int32" Ordinal="500" UdtType="UdtInt32" Caption="Bütçe Grubu" Precision="10" IsFilterField="True" />
+      </Fields>
+      <Indexes>
+      </Indexes>
+      <Relations>
+        <Relation Id="0" Name="FK_Erp_GLAccount_Erp_BudgetMainGroup" DestinationTable="Erp_BudgetMainGroup" CheckExistingData="False" EnforceForReplication="False">
+          <RelationFields>
+            <RelationField Id="1" Name="BudgetGroupId" DestinationField="RecId" />
+          </RelationFields>
+        </Relation>
+      </Relations>
+    </Table>
+    <Table Id="58" Name="Erp_CostCenter" Description="Masraf Yeri Kartları" PrimaryKey="RecId" KeyField="CostCenterCode" Caption="Masraf">
+      <Fields>
+        <Field Id="500" Name="BudgetGroupId" Description="Bütçe Ana Grup" DataType="Int32" Ordinal="500" UdtType="UdtInt32" Caption="Bütçe Grubu" Precision="10" IsFilterField="True" />
+      </Fields>
+      <Indexes>
+      </Indexes>
+      <Relations>
+        <Relation Id="0" Name="FK_Erp_CostCenter_Erp_BudgetMainGroup" DestinationTable="Erp_BudgetMainGroup" CheckExistingData="False" EnforceForReplication="False">
+          <RelationFields>
+            <RelationField Id="1" Name="BudgetGroupId" DestinationField="RecId" />
+          </RelationFields>
+        </Relation>
+      </Relations>
+    </Table>
+    <Table Id="91" Name="Erp_Department" Description="Departman Bilgileri" PrimaryKey="RecId" KeyField="DepartmentCode" Caption="Departman">
+      <Fields>
+        <Field Id="500" Name="ProjectId" Description="Proje" DataType="Int32" Ordinal="500" UdtType="UdtInt32" Caption="Proje" Precision="10" IsFilterField="True" />
+      </Fields>
+      <Indexes>
+      </Indexes>
+      <Relations>
+        <Relation Id="0" Name="FK_Erp_Department_Erp_Project" DestinationTable="Erp_Project" CheckExistingData="False" EnforceForReplication="False">
+          <RelationFields>
+            <RelationField Id="1" Name="ProjectId" DestinationField="RecId" />
+          </RelationFields>
+        </Relation>
+      </Relations>
+    </Table>
+    <Table Id="306" Name="Meta_Forex" Description="Döviz Cinsi Tanımları" PrimaryKey="RecId" KeyField="ForexCode" Caption="Döviz Cinsi">
+      <Fields>
+        <Field Id="500" Name="BudgetInUse" Description="Bütçede Kullanılır" DataType="Boolean" Ordinal="500" UdtType="UdtBool" Caption="Bütçede Kullan" Precision="3" IsFilterField="True" ReportEditorType="ListSelector" ReportListName="YesNo" ReportDefaultNullSelection="Yes" />
+      </Fields>
+      <Indexes>
+      </Indexes>
+      <Relations>
+      </Relations>
+    </Table>
+  </Tables>
+</SentezMetaData>

@@ -1,0 +1,473 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<DbScripts xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" Application="3035">
+  <Updates>
+    <Version>
+      <Build>1</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetMainGroup]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetMainGroup] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[WorkplaceId] [dbo].[UdtInt32] NULL
+      ,[BudgetType] [dbo].[UdtInt16] NULL
+      ,[BudgetGroupCode] [dbo].[UdtCode] NULL
+      ,[BudgetGroupName] [dbo].[UdtName] NULL
+      ,[Explanation] [dbo].[UdtExpLong] NULL
+      ,[CDType] [dbo].[UdtInt8] NULL
+      ,[InUse] [dbo].[UdtBool] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetMainGroup] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetMainGroup]') AND name = N'Erp_BudgetMainGroup_IX0')
+      CREATE UNIQUE INDEX [Erp_BudgetMainGroup_IX0] ON [Erp_BudgetMainGroup] ([CompanyId] ASC, [WorkplaceId] ASC, [BudgetType] ASC, [BudgetGroupCode] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetMainGroup_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetMainGroup]'))
+      ALTER TABLE [Erp_BudgetMainGroup] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetMainGroup_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetMainGroup_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetMainGroup]'))
+      ALTER TABLE [Erp_BudgetMainGroup] CHECK CONSTRAINT [FK_Erp_BudgetMainGroup_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetMainGroup_Erp_Workplace]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetMainGroup]'))
+      ALTER TABLE [Erp_BudgetMainGroup] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetMainGroup_Erp_Workplace] FOREIGN KEY ([WorkplaceId])
+      REFERENCES [Erp_Workplace] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetMainGroup_Erp_Workplace]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetMainGroup]'))
+      ALTER TABLE [Erp_BudgetMainGroup] CHECK CONSTRAINT [FK_Erp_BudgetMainGroup_Erp_Workplace]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_IncomeBudget]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_IncomeBudget] (
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[FiscalYear] [dbo].[UdtInt16] NULL
+      ,[LineCode] [dbo].[UdtCode] NULL
+      ,[AccountId] [dbo].[UdtInt32] NULL
+      ,[Amount01] [dbo].[UdtAmount] NULL
+      ,[Amount02] [dbo].[UdtAmount] NULL
+      ,[Amount03] [dbo].[UdtAmount] NULL
+      ,[Amount04] [dbo].[UdtAmount] NULL
+      ,[Amount05] [dbo].[UdtAmount] NULL
+      ,[Amount06] [dbo].[UdtAmount] NULL
+      ,[Amount07] [dbo].[UdtAmount] NULL
+      ,[Amount08] [dbo].[UdtAmount] NULL
+      ,[Amount09] [dbo].[UdtAmount] NULL
+      ,[Amount10] [dbo].[UdtAmount] NULL
+      ,[Amount11] [dbo].[UdtAmount] NULL
+      ,[Amount12] [dbo].[UdtAmount] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_IncomeBudget] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_IncomeBudget]') AND name = N'Erp_IncomeBudget_IX0')
+      CREATE UNIQUE INDEX [Erp_IncomeBudget_IX0] ON [Erp_IncomeBudget] ([CompanyId] ASC, [FiscalYear] ASC, [LineCode] ASC, [AccountId] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_IncomeBudget_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_IncomeBudget]'))
+      ALTER TABLE [Erp_IncomeBudget] WITH CHECK ADD CONSTRAINT [FK_Erp_IncomeBudget_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_IncomeBudget_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_IncomeBudget]'))
+      ALTER TABLE [Erp_IncomeBudget] CHECK CONSTRAINT [FK_Erp_IncomeBudget_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_IncomeBudget_Erp_GLAccount]') AND parent_object_id = OBJECT_ID(N'[Erp_IncomeBudget]'))
+      ALTER TABLE [Erp_IncomeBudget] WITH CHECK ADD CONSTRAINT [FK_Erp_IncomeBudget_Erp_GLAccount] FOREIGN KEY ([AccountId])
+      REFERENCES [Erp_GLAccount] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_IncomeBudget_Erp_GLAccount]') AND parent_object_id = OBJECT_ID(N'[Erp_IncomeBudget]'))
+      ALTER TABLE [Erp_IncomeBudget] CHECK CONSTRAINT [FK_Erp_IncomeBudget_Erp_GLAccount]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_DailyStaffCheckIn]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_DailyStaffCheckIn] (
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[DepartmentId] [dbo].[UdtInt32] NULL
+      ,[FiscalYear] [dbo].[UdtInt16] NULL
+      ,[FiscalMonth] [dbo].[UdtInt8] NULL
+      ,[Day01] [dbo].[UdtInt32] NULL
+      ,[Day02] [dbo].[UdtInt32] NULL
+      ,[Day03] [dbo].[UdtInt32] NULL
+      ,[Day04] [dbo].[UdtInt32] NULL
+      ,[Day05] [dbo].[UdtInt32] NULL
+      ,[Day06] [dbo].[UdtInt32] NULL
+      ,[Day07] [dbo].[UdtInt32] NULL
+      ,[Day08] [dbo].[UdtInt32] NULL
+      ,[Day09] [dbo].[UdtInt32] NULL
+      ,[Day10] [dbo].[UdtInt32] NULL
+      ,[Day11] [dbo].[UdtInt32] NULL
+      ,[Day12] [dbo].[UdtInt32] NULL
+      ,[Day13] [dbo].[UdtInt32] NULL
+      ,[Day14] [dbo].[UdtInt32] NULL
+      ,[Day15] [dbo].[UdtInt32] NULL
+      ,[Day16] [dbo].[UdtInt32] NULL
+      ,[Day17] [dbo].[UdtInt32] NULL
+      ,[Day18] [dbo].[UdtInt32] NULL
+      ,[Day19] [dbo].[UdtInt32] NULL
+      ,[Day20] [dbo].[UdtInt32] NULL
+      ,[Day21] [dbo].[UdtInt32] NULL
+      ,[Day22] [dbo].[UdtInt32] NULL
+      ,[Day23] [dbo].[UdtInt32] NULL
+      ,[Day24] [dbo].[UdtInt32] NULL
+      ,[Day25] [dbo].[UdtInt32] NULL
+      ,[Day26] [dbo].[UdtInt32] NULL
+      ,[Day27] [dbo].[UdtInt32] NULL
+      ,[Day28] [dbo].[UdtInt32] NULL
+      ,[Day29] [dbo].[UdtInt32] NULL
+      ,[Day30] [dbo].[UdtInt32] NULL
+      ,[Day31] [dbo].[UdtInt32] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_DailyStaffCheckIn] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_DailyStaffCheckIn]') AND name = N'Erp_DailyStaffCheckIn_IX0')
+      CREATE UNIQUE INDEX [Erp_DailyStaffCheckIn_IX0] ON [Erp_DailyStaffCheckIn] ([CompanyId] ASC, [DepartmentId] ASC, [FiscalYear] ASC, [FiscalMonth] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_DailyStaffCheckIn_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_DailyStaffCheckIn]'))
+      ALTER TABLE [Erp_DailyStaffCheckIn] WITH CHECK ADD CONSTRAINT [FK_Erp_DailyStaffCheckIn_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_DailyStaffCheckIn_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_DailyStaffCheckIn]'))
+      ALTER TABLE [Erp_DailyStaffCheckIn] CHECK CONSTRAINT [FK_Erp_DailyStaffCheckIn_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_DailyStaffCheckIn_Erp_Department]') AND parent_object_id = OBJECT_ID(N'[Erp_DailyStaffCheckIn]'))
+      ALTER TABLE [Erp_DailyStaffCheckIn] WITH CHECK ADD CONSTRAINT [FK_Erp_DailyStaffCheckIn_Erp_Department] FOREIGN KEY ([DepartmentId])
+      REFERENCES [Erp_Department] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_DailyStaffCheckIn_Erp_Department]') AND parent_object_id = OBJECT_ID(N'[Erp_DailyStaffCheckIn]'))
+      ALTER TABLE [Erp_DailyStaffCheckIn] CHECK CONSTRAINT [FK_Erp_DailyStaffCheckIn_Erp_Department]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_BudgetItem' AND COLUMN_NAME='DepartmentId')
+      ALTER TABLE [Erp_BudgetItem] ADD [DepartmentId] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_BudgetItem' AND COLUMN_NAME='Pax')
+      ALTER TABLE [Erp_BudgetItem] ADD [Pax] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_BudgetItem' AND COLUMN_NAME='ActualPax')
+      ALTER TABLE [Erp_BudgetItem] ADD [ActualPax] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetItem_Erp_Department]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetItem]'))
+      ALTER TABLE [Erp_BudgetItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetItem_Erp_Department] FOREIGN KEY ([DepartmentId])
+      REFERENCES [Erp_Department] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetItem_Erp_Department]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetItem]'))
+      ALTER TABLE [Erp_BudgetItem] CHECK CONSTRAINT [FK_Erp_BudgetItem_Erp_Department]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_GLAccount' AND COLUMN_NAME='BudgetGroupId')
+      ALTER TABLE [Erp_GLAccount] ADD [BudgetGroupId] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_GLAccount_Erp_BudgetMainGroup]') AND parent_object_id = OBJECT_ID(N'[Erp_GLAccount]'))
+      ALTER TABLE [Erp_GLAccount] WITH CHECK ADD CONSTRAINT [FK_Erp_GLAccount_Erp_BudgetMainGroup] FOREIGN KEY ([BudgetGroupId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_GLAccount_Erp_BudgetMainGroup]') AND parent_object_id = OBJECT_ID(N'[Erp_GLAccount]'))
+      ALTER TABLE [Erp_GLAccount] CHECK CONSTRAINT [FK_Erp_GLAccount_Erp_BudgetMainGroup]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_CostCenter' AND COLUMN_NAME='BudgetGroupId')
+      ALTER TABLE [Erp_CostCenter] ADD [BudgetGroupId] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_CostCenter_Erp_BudgetMainGroup]') AND parent_object_id = OBJECT_ID(N'[Erp_CostCenter]'))
+      ALTER TABLE [Erp_CostCenter] WITH CHECK ADD CONSTRAINT [FK_Erp_CostCenter_Erp_BudgetMainGroup] FOREIGN KEY ([BudgetGroupId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_CostCenter_Erp_BudgetMainGroup]') AND parent_object_id = OBJECT_ID(N'[Erp_CostCenter]'))
+      ALTER TABLE [Erp_CostCenter] CHECK CONSTRAINT [FK_Erp_CostCenter_Erp_BudgetMainGroup]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_Department' AND COLUMN_NAME='ProjectId')
+      ALTER TABLE [Erp_Department] ADD [ProjectId] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Department_Erp_Project]') AND parent_object_id = OBJECT_ID(N'[Erp_Department]'))
+      ALTER TABLE [Erp_Department] WITH CHECK ADD CONSTRAINT [FK_Erp_Department_Erp_Project] FOREIGN KEY ([ProjectId])
+      REFERENCES [Erp_Project] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Department_Erp_Project]') AND parent_object_id = OBJECT_ID(N'[Erp_Department]'))
+      ALTER TABLE [Erp_Department] CHECK CONSTRAINT [FK_Erp_Department_Erp_Project]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Meta_Forex' AND COLUMN_NAME='BudgetInUse')
+      ALTER TABLE [Meta_Forex] ADD [BudgetInUse] [dbo].[UdtBool] NULL
+      GO
+
+      IF EXISTS (SELECT * FROM [Erp_Budget] WHERE [BudgetType] = 50)
+      UPDATE [Erp_Budget] SET [BudgetType] = 2 WHERE [BudgetType] = 50
+      GO
+    </Script>
+  </Updates>
+  <CreateScript>
+    <DbVersion>
+      <Build>1</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </DbVersion>
+    <CreateScript>
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetMainGroup]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetMainGroup] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[WorkplaceId] [dbo].[UdtInt32] NULL
+      ,[BudgetType] [dbo].[UdtInt16] NULL
+      ,[BudgetGroupCode] [dbo].[UdtCode] NULL
+      ,[BudgetGroupName] [dbo].[UdtName] NULL
+      ,[Explanation] [dbo].[UdtExpLong] NULL
+      ,[CDType] [dbo].[UdtInt8] NULL
+      ,[InUse] [dbo].[UdtBool] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetMainGroup] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetMainGroup]') AND name = N'Erp_BudgetMainGroup_IX0')
+      CREATE UNIQUE INDEX [Erp_BudgetMainGroup_IX0] ON [Erp_BudgetMainGroup] ([CompanyId] ASC, [WorkplaceId] ASC, [BudgetType] ASC, [BudgetGroupCode] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetMainGroup_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetMainGroup]'))
+      ALTER TABLE [Erp_BudgetMainGroup] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetMainGroup_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetMainGroup_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetMainGroup]'))
+      ALTER TABLE [Erp_BudgetMainGroup] CHECK CONSTRAINT [FK_Erp_BudgetMainGroup_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetMainGroup_Erp_Workplace]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetMainGroup]'))
+      ALTER TABLE [Erp_BudgetMainGroup] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetMainGroup_Erp_Workplace] FOREIGN KEY ([WorkplaceId])
+      REFERENCES [Erp_Workplace] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetMainGroup_Erp_Workplace]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetMainGroup]'))
+      ALTER TABLE [Erp_BudgetMainGroup] CHECK CONSTRAINT [FK_Erp_BudgetMainGroup_Erp_Workplace]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_IncomeBudget]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_IncomeBudget] (
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[FiscalYear] [dbo].[UdtInt16] NULL
+      ,[LineCode] [dbo].[UdtCode] NULL
+      ,[AccountId] [dbo].[UdtInt32] NULL
+      ,[Amount01] [dbo].[UdtAmount] NULL
+      ,[Amount02] [dbo].[UdtAmount] NULL
+      ,[Amount03] [dbo].[UdtAmount] NULL
+      ,[Amount04] [dbo].[UdtAmount] NULL
+      ,[Amount05] [dbo].[UdtAmount] NULL
+      ,[Amount06] [dbo].[UdtAmount] NULL
+      ,[Amount07] [dbo].[UdtAmount] NULL
+      ,[Amount08] [dbo].[UdtAmount] NULL
+      ,[Amount09] [dbo].[UdtAmount] NULL
+      ,[Amount10] [dbo].[UdtAmount] NULL
+      ,[Amount11] [dbo].[UdtAmount] NULL
+      ,[Amount12] [dbo].[UdtAmount] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_IncomeBudget] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_IncomeBudget]') AND name = N'Erp_IncomeBudget_IX0')
+      CREATE UNIQUE INDEX [Erp_IncomeBudget_IX0] ON [Erp_IncomeBudget] ([CompanyId] ASC, [FiscalYear] ASC, [LineCode] ASC, [AccountId] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_IncomeBudget_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_IncomeBudget]'))
+      ALTER TABLE [Erp_IncomeBudget] WITH CHECK ADD CONSTRAINT [FK_Erp_IncomeBudget_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_IncomeBudget_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_IncomeBudget]'))
+      ALTER TABLE [Erp_IncomeBudget] CHECK CONSTRAINT [FK_Erp_IncomeBudget_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_IncomeBudget_Erp_GLAccount]') AND parent_object_id = OBJECT_ID(N'[Erp_IncomeBudget]'))
+      ALTER TABLE [Erp_IncomeBudget] WITH CHECK ADD CONSTRAINT [FK_Erp_IncomeBudget_Erp_GLAccount] FOREIGN KEY ([AccountId])
+      REFERENCES [Erp_GLAccount] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_IncomeBudget_Erp_GLAccount]') AND parent_object_id = OBJECT_ID(N'[Erp_IncomeBudget]'))
+      ALTER TABLE [Erp_IncomeBudget] CHECK CONSTRAINT [FK_Erp_IncomeBudget_Erp_GLAccount]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_DailyStaffCheckIn]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_DailyStaffCheckIn] (
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[DepartmentId] [dbo].[UdtInt32] NULL
+      ,[FiscalYear] [dbo].[UdtInt16] NULL
+      ,[FiscalMonth] [dbo].[UdtInt8] NULL
+      ,[Day01] [dbo].[UdtInt32] NULL
+      ,[Day02] [dbo].[UdtInt32] NULL
+      ,[Day03] [dbo].[UdtInt32] NULL
+      ,[Day04] [dbo].[UdtInt32] NULL
+      ,[Day05] [dbo].[UdtInt32] NULL
+      ,[Day06] [dbo].[UdtInt32] NULL
+      ,[Day07] [dbo].[UdtInt32] NULL
+      ,[Day08] [dbo].[UdtInt32] NULL
+      ,[Day09] [dbo].[UdtInt32] NULL
+      ,[Day10] [dbo].[UdtInt32] NULL
+      ,[Day11] [dbo].[UdtInt32] NULL
+      ,[Day12] [dbo].[UdtInt32] NULL
+      ,[Day13] [dbo].[UdtInt32] NULL
+      ,[Day14] [dbo].[UdtInt32] NULL
+      ,[Day15] [dbo].[UdtInt32] NULL
+      ,[Day16] [dbo].[UdtInt32] NULL
+      ,[Day17] [dbo].[UdtInt32] NULL
+      ,[Day18] [dbo].[UdtInt32] NULL
+      ,[Day19] [dbo].[UdtInt32] NULL
+      ,[Day20] [dbo].[UdtInt32] NULL
+      ,[Day21] [dbo].[UdtInt32] NULL
+      ,[Day22] [dbo].[UdtInt32] NULL
+      ,[Day23] [dbo].[UdtInt32] NULL
+      ,[Day24] [dbo].[UdtInt32] NULL
+      ,[Day25] [dbo].[UdtInt32] NULL
+      ,[Day26] [dbo].[UdtInt32] NULL
+      ,[Day27] [dbo].[UdtInt32] NULL
+      ,[Day28] [dbo].[UdtInt32] NULL
+      ,[Day29] [dbo].[UdtInt32] NULL
+      ,[Day30] [dbo].[UdtInt32] NULL
+      ,[Day31] [dbo].[UdtInt32] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_DailyStaffCheckIn] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_DailyStaffCheckIn]') AND name = N'Erp_DailyStaffCheckIn_IX0')
+      CREATE UNIQUE INDEX [Erp_DailyStaffCheckIn_IX0] ON [Erp_DailyStaffCheckIn] ([CompanyId] ASC, [DepartmentId] ASC, [FiscalYear] ASC, [FiscalMonth] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_DailyStaffCheckIn_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_DailyStaffCheckIn]'))
+      ALTER TABLE [Erp_DailyStaffCheckIn] WITH CHECK ADD CONSTRAINT [FK_Erp_DailyStaffCheckIn_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_DailyStaffCheckIn_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_DailyStaffCheckIn]'))
+      ALTER TABLE [Erp_DailyStaffCheckIn] CHECK CONSTRAINT [FK_Erp_DailyStaffCheckIn_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_DailyStaffCheckIn_Erp_Department]') AND parent_object_id = OBJECT_ID(N'[Erp_DailyStaffCheckIn]'))
+      ALTER TABLE [Erp_DailyStaffCheckIn] WITH CHECK ADD CONSTRAINT [FK_Erp_DailyStaffCheckIn_Erp_Department] FOREIGN KEY ([DepartmentId])
+      REFERENCES [Erp_Department] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_DailyStaffCheckIn_Erp_Department]') AND parent_object_id = OBJECT_ID(N'[Erp_DailyStaffCheckIn]'))
+      ALTER TABLE [Erp_DailyStaffCheckIn] CHECK CONSTRAINT [FK_Erp_DailyStaffCheckIn_Erp_Department]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_BudgetItem' AND COLUMN_NAME='DepartmentId')
+      ALTER TABLE [Erp_BudgetItem] ADD [DepartmentId] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_BudgetItem' AND COLUMN_NAME='Pax')
+      ALTER TABLE [Erp_BudgetItem] ADD [Pax] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_BudgetItem' AND COLUMN_NAME='ActualPax')
+      ALTER TABLE [Erp_BudgetItem] ADD [ActualPax] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetItem_Erp_Department]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetItem]'))
+      ALTER TABLE [Erp_BudgetItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetItem_Erp_Department] FOREIGN KEY ([DepartmentId])
+      REFERENCES [Erp_Department] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetItem_Erp_Department]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetItem]'))
+      ALTER TABLE [Erp_BudgetItem] CHECK CONSTRAINT [FK_Erp_BudgetItem_Erp_Department]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_GLAccount' AND COLUMN_NAME='BudgetGroupId')
+      ALTER TABLE [Erp_GLAccount] ADD [BudgetGroupId] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_GLAccount_Erp_BudgetMainGroup]') AND parent_object_id = OBJECT_ID(N'[Erp_GLAccount]'))
+      ALTER TABLE [Erp_GLAccount] WITH CHECK ADD CONSTRAINT [FK_Erp_GLAccount_Erp_BudgetMainGroup] FOREIGN KEY ([BudgetGroupId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_GLAccount_Erp_BudgetMainGroup]') AND parent_object_id = OBJECT_ID(N'[Erp_GLAccount]'))
+      ALTER TABLE [Erp_GLAccount] CHECK CONSTRAINT [FK_Erp_GLAccount_Erp_BudgetMainGroup]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_CostCenter' AND COLUMN_NAME='BudgetGroupId')
+      ALTER TABLE [Erp_CostCenter] ADD [BudgetGroupId] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_CostCenter_Erp_BudgetMainGroup]') AND parent_object_id = OBJECT_ID(N'[Erp_CostCenter]'))
+      ALTER TABLE [Erp_CostCenter] WITH CHECK ADD CONSTRAINT [FK_Erp_CostCenter_Erp_BudgetMainGroup] FOREIGN KEY ([BudgetGroupId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_CostCenter_Erp_BudgetMainGroup]') AND parent_object_id = OBJECT_ID(N'[Erp_CostCenter]'))
+      ALTER TABLE [Erp_CostCenter] CHECK CONSTRAINT [FK_Erp_CostCenter_Erp_BudgetMainGroup]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_Department' AND COLUMN_NAME='ProjectId')
+      ALTER TABLE [Erp_Department] ADD [ProjectId] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Department_Erp_Project]') AND parent_object_id = OBJECT_ID(N'[Erp_Department]'))
+      ALTER TABLE [Erp_Department] WITH CHECK ADD CONSTRAINT [FK_Erp_Department_Erp_Project] FOREIGN KEY ([ProjectId])
+      REFERENCES [Erp_Project] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Department_Erp_Project]') AND parent_object_id = OBJECT_ID(N'[Erp_Department]'))
+      ALTER TABLE [Erp_Department] CHECK CONSTRAINT [FK_Erp_Department_Erp_Project]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Meta_Forex' AND COLUMN_NAME='BudgetInUse')
+      ALTER TABLE [Meta_Forex] ADD [BudgetInUse] [dbo].[UdtBool] NULL
+      GO
+    </CreateScript>
+  </CreateScript>
+</DbScripts>

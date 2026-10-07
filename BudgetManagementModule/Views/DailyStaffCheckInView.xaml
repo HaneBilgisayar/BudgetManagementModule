@@ -1,0 +1,136 @@
+﻿<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
+    xmlns:UtilCore="clr-namespace:Sentez.Common.Utilities;assembly=LiveCore"
+    xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    x:Name="DailyStaffCheckInView"
+    Tag="DailyStaffCheckInViewW">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="5">
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Yıl}"/>
+            <live:LiveComboBoxEdit Width="80" Margin="0,0,10,0" ItemsSource="{Binding YearList}" EditValue="{Binding Year, Mode=TwoWay}"/>
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Ay}"/>
+            <live:LiveComboBoxEdit Width="110" Margin="0,0,10,0" ItemsSource="{Binding MonthList}" DisplayMember="Value" ValueMember="Key" EditValue="{Binding Month, Mode=TwoWay}"/>
+            <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Yenile}" Command="{Binding CmdList[StaffRefreshCommand]}"/>
+            <live:LiveButton MinWidth="110" Margin="0,0,16,0" Content="{lange:TranslateExtension Çizelge kaydet}" Command="{Binding CmdList[StaffSaveSheetCommand]}"/>
+            <live:LiveButton MinWidth="130" Margin="0,0,6,0" Content="{lange:TranslateExtension Ay Sonu Önizleme}" Command="{Binding CmdList[StaffPreviewTransferCommand]}"/>
+            <live:LiveButton MinWidth="130" Content="{lange:TranslateExtension Fiili Kişiyi Aktar}" Command="{Binding CmdList[StaffTransferCommand]}"/>
+        </WrapPanel>
+
+        <live:LiveTabControl Grid.Row="1" Margin="5,0,5,0">
+            <live:LiveTabItem Header="{lange:TranslateExtension Aylık Çizelge}">
+                <live:LiveGridControl x:Name="gridStaffSheet"
+                                      ShowBorder="False"
+                                      SelectionMode="Row"
+                                      AllowNewRow="False"
+                                      AllowDeleteRow="False"
+                                      EnableSaveLayout="True"
+                                      TableName="DailyStaffSheet"
+                                      ItemsSource="{Binding SheetView}">
+                    <live:LiveGridControl.View>
+                        <live:ReceiptView/>
+                    </live:LiveGridControl.View>
+                    <live:LiveGridControl.ColumnDefinitions>
+                        <UtilCore:ReceiptColumn ColumnName="DepartmentName" Caption="Departman" Width="200" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="ProjectName" Caption="Proje" Width="150" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day01" Caption="1" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day02" Caption="2" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day03" Caption="3" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day04" Caption="4" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day05" Caption="5" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day06" Caption="6" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day07" Caption="7" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day08" Caption="8" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day09" Caption="9" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day10" Caption="10" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day11" Caption="11" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day12" Caption="12" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day13" Caption="13" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day14" Caption="14" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day15" Caption="15" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day16" Caption="16" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day17" Caption="17" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day18" Caption="18" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day19" Caption="19" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day20" Caption="20" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day21" Caption="21" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day22" Caption="22" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day23" Caption="23" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day24" Caption="24" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day25" Caption="25" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day26" Caption="26" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day27" Caption="27" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day28" Caption="28" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day29" Caption="29" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day30" Caption="30" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Day31" Caption="31" Width="42" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Total" Caption="TOPLAM" Width="70" EditorType="ReadOnlyTextEditor" UdtType="UdtInt32"/>
+                    </live:LiveGridControl.ColumnDefinitions>
+                </live:LiveGridControl>
+            </live:LiveTabItem>
+
+            <live:LiveTabItem Header="{lange:TranslateExtension Günlük Personel Girişi}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,5,0,5">
+                        <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Tarih}"/>
+                        <live:LiveDateEdit Width="150" Margin="0,0,10,0" DateTime="{Binding EntryDate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <live:LiveButton MinWidth="80" Content="{lange:TranslateExtension Kaydet}" Command="{Binding CmdList[StaffSaveDayCommand]}"/>
+                    </StackPanel>
+                    <live:LiveGridControl x:Name="gridStaffDay"
+                                          Grid.Row="1"
+                                          ShowBorder="False"
+                                          SelectionMode="Row"
+                                          AllowNewRow="False"
+                                          AllowDeleteRow="False"
+                                          EnableSaveLayout="True"
+                                          TableName="DailyStaffDay"
+                                          ItemsSource="{Binding DayView}">
+                        <live:LiveGridControl.View>
+                            <live:ReceiptView/>
+                        </live:LiveGridControl.View>
+                        <live:LiveGridControl.ColumnDefinitions>
+                            <UtilCore:ReceiptColumn ColumnName="DepartmentName" Caption="Departman" Width="260" EditorType="ReadOnlyTextEditor"/>
+                            <UtilCore:ReceiptColumn ColumnName="Pax" Caption="Kişi Sayısı" Width="100" EditorType="TextEditor" UdtType="UdtInt32"/>
+                        </live:LiveGridControl.ColumnDefinitions>
+                    </live:LiveGridControl>
+                </Grid>
+            </live:LiveTabItem>
+
+            <live:LiveTabItem Header="{lange:TranslateExtension Ay Sonu Aktarım}">
+                <live:LiveGridControl x:Name="gridStaffTransfer"
+                                      ShowBorder="False"
+                                      SelectionMode="Row"
+                                      AllowNewRow="False"
+                                      AllowDeleteRow="False"
+                                      EnableSaveLayout="True"
+                                      TableName="DailyStaffTransfer"
+                                      ItemsSource="{Binding TransferView}">
+                    <live:LiveGridControl.View>
+                        <live:ReceiptView/>
+                    </live:LiveGridControl.View>
+                    <live:LiveGridControl.ColumnDefinitions>
+                        <UtilCore:ReceiptColumn ColumnName="ProjectName" Caption="Proje / Departman" Width="260" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="DepartmentCount" Caption="Departman Sayısı" Width="110" EditorType="ReadOnlyTextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="ManDays" Caption="Adam-Gün" Width="100" EditorType="ReadOnlyTextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="DaysInMonth" Caption="Ayın Gün Sayısı" Width="110" EditorType="ReadOnlyTextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="ActualPax" Caption="Fiili Kişi" Width="90" EditorType="ReadOnlyTextEditor" UdtType="UdtInt32"/>
+                        <UtilCore:ReceiptColumn ColumnName="Note" Caption="Not" Width="160" EditorType="ReadOnlyTextEditor"/>
+                    </live:LiveGridControl.ColumnDefinitions>
+                </live:LiveGridControl>
+            </live:LiveTabItem>
+        </live:LiveTabControl>
+
+        <TextBlock Grid.Row="2" Margin="6,4,6,6" Text="{Binding StatusText}"/>
+    </Grid>
+</UserControl>

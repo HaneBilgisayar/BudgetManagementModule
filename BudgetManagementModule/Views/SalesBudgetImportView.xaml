@@ -1,0 +1,63 @@
+﻿<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:system="clr-namespace:System;assembly=mscorlib"
+    xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
+    xmlns:sye="clr-namespace:Sentez.Common.Extension;assembly=LiveCore.Desktop"
+    xmlns:UtilCore="clr-namespace:Sentez.Common.Utilities;assembly=LiveCore"
+    xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    x:Name="SalesBudgetImportView"
+    Tag="SalesBudgetImportViewW">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="5">
+            <live:LiveButton MinWidth="90" Margin="0,0,6,0" Content="{lange:TranslateExtension Dosya Seç}" Command="{Binding CmdList[SalesImportSelectFileCommand]}"/>
+            <live:LiveTextEdit Width="320" Margin="0,0,10,0" IsReadOnly="True" EditValue="{Binding FilePath, Mode=OneWay}"/>
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Yıl}"/>
+            <live:LiveComboBoxEdit Width="80" Margin="0,0,10,0" ItemsSource="{Binding YearList}" EditValue="{Binding Year, Mode=TwoWay}"/>
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Hizmet Kartı}"/>
+            <live:LiveComboBoxEdit Width="220" Margin="0,0,10,0" ItemsSource="{sye:SBinding Path=Lists[BudgetSalesServiceList]}" DisplayMember="Display" ValueMember="Value" EditValue="{Binding ServiceCardId, Mode=TwoWay}"/>
+            <live:LiveButton MinWidth="80" Content="{lange:TranslateExtension Yaz}" Command="{Binding CmdList[SalesImportWriteCommand]}"/>
+        </WrapPanel>
+
+        <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="5,0,5,5">
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,6,0" Content="{lange:TranslateExtension Transfer Şekli}"/>
+            <RadioButton VerticalAlignment="Center" Margin="0,0,10,0" GroupName="SalesTransferMode" Content="{lange:TranslateExtension Ay bazında}" IsChecked="{Binding ByMonth, Mode=TwoWay}"/>
+            <RadioButton VerticalAlignment="Center" Margin="0,0,20,0" GroupName="SalesTransferMode" Content="{lange:TranslateExtension Cari hesap bazında}" IsChecked="{Binding ByCustomer, Mode=TwoWay}"/>
+            <live:LiveCheckEdit VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Döviz bilgisi hesaplanacak}" IsChecked="{Binding ComputeForex, Mode=TwoWay}"/>
+            <live:LiveComboBoxEdit Width="160" ItemsSource="{sye:SBinding Path=Lists[BudgetForexCodeList]}" DisplayMember="Display" ValueMember="Value" EditValue="{Binding ForexId, Mode=TwoWay}" IsEnabled="{Binding ComputeForex}"/>
+        </WrapPanel>
+
+        <live:LiveGridControl x:Name="gridSalesImport"
+                              Grid.Row="2"
+                              Margin="5,0,5,0"
+                              ShowBorder="False"
+                              SelectionMode="Row"
+                              AllowNewRow="False"
+                              AllowDeleteRow="False"
+                              EnableSaveLayout="True"
+                              TableName="SalesBudgetImport"
+                              ItemsSource="{Binding PreviewView}">
+            <live:LiveGridControl.View>
+                <live:ReceiptView/>
+            </live:LiveGridControl.View>
+            <live:LiveGridControl.ColumnDefinitions>
+                <UtilCore:ReceiptColumn ColumnName="ExcelCode" Caption="Excel Kodu" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="ExcelName" Caption="Excel Adı" Width="220" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="CurrentAccount" Caption="Bulunan Cari" Width="260" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Status" Caption="Durum" Width="120" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="CanTransfer" Caption="Aktarılabilir" Width="85" EditorType="ReadOnlyCheckBox" DataType="{x:Type system:Boolean}" UdtType="UdtBool"/>
+                <UtilCore:ReceiptColumn ColumnName="YearQuantity" Caption="Yıl Miktarı" Width="110" EditorType="ReadOnlyTextEditor" UsageType="Quantity" UdtType="UdtQuantity"/>
+                <UtilCore:ReceiptColumn ColumnName="YearAmount" Caption="Yıl Tutarı" Width="120" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+            </live:LiveGridControl.ColumnDefinitions>
+        </live:LiveGridControl>
+
+        <TextBlock Grid.Row="3" Margin="6,4,6,6" Text="{Binding StatusText}"/>
+    </Grid>
+</UserControl>

@@ -1,0 +1,67 @@
+﻿<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
+    xmlns:sye="clr-namespace:Sentez.Common.Extension;assembly=LiveCore.Desktop"
+    xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    x:Name="BudgetManagementParameterView"
+    Tag="{lange:TranslateExtension Bütçe Modülü Parametreleri}">
+    <Grid Margin="5,5,5,5">
+        <live:LiveDockPanel LastChildFill="True">
+            <live:LiveDockPanel DockPanel.Dock="Bottom" Visibility="{Binding Path=CompanyBasedParameterVisibility}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" MinHeight="30" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="80" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <live:LiveLabel Grid.Row="0" HorizontalAlignment="Right" HorizontalContentAlignment="Right" Padding="2" Height="23" VerticalContentAlignment="Center" Width="70" Content="{lange:TranslateExtension Şirket}"/>
+                    <live:LiveComboBoxEdit Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" VerticalContentAlignment="Center" Padding="2" Height="23" Width="250" ItemsSource="{sye:SBinding Path=Lists[ParameterCompanyList]}" DisplayMember="CompanyCodeName" ValueMember="RecId" EditValue="{sye:SBinding Path=ParameterCompanyId}"/>
+                </Grid>
+            </live:LiveDockPanel>
+            <live:LiveTabControl Name="TabGenel">
+                <live:LiveTabItem Header="{lange:TranslateExtension Genel}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+                        <Grid Margin="0,5,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="250" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <live:LiveLabel Grid.Row="0" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Bütçe Kontrolü Yapılsın}"/>
+                            <live:LiveCheckEdit Grid.Row="0" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" IsChecked="{sye:SBinding Path=BudgetManagementParameters.IsBudgetControlActive}"/>
+
+                            <live:LiveLabel Grid.Row="1" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Bütçe Aşımında}"/>
+                            <live:LiveComboBoxEdit Grid.Row="1" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="220" ItemsSource="{Binding Path=BudgetControlTypeList}" DisplayMember="Value" ValueMember="Key" EditValue="{sye:SBinding Path=BudgetManagementParameters.BudgetControlType}"/>
+
+                            <live:LiveLabel Grid.Row="2" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Personel Gider Hesap Öneki}"/>
+                            <live:LiveTextEdit Grid.Row="2" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="220" EditValue="{sye:SBinding Path=BudgetManagementParameters.PersonnelAccountPrefix}"/>
+
+                            <live:LiveLabel Grid.Row="3" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Gider Bütçe Hesap Önekleri}"/>
+                            <live:LiveTextEdit Grid.Row="3" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="320" EditValue="{sye:SBinding Path=BudgetManagementParameters.ExpenseAccountPrefixes}" ToolTip="{lange:TranslateExtension Virgülle ayrılmış üç haneli 7xx önekleri}"/>
+
+                            <live:LiveLabel Grid.Row="4" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Gelir Bütçe Hesap Öneki}"/>
+                            <live:LiveTextEdit Grid.Row="4" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="120" EditValue="{sye:SBinding Path=BudgetManagementParameters.IncomeAccountPrefix}"/>
+
+                            <live:LiveLabel Grid.Row="5" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Fatura Tonaj Fiş Tipi}"/>
+                            <live:LiveTextEdit Grid.Row="5" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="120" EditValue="{sye:SBinding Path=BudgetManagementParameters.InvoiceTonajReceiptType}"/>
+
+                            <live:LiveLabel Grid.Row="6" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Fatura Tonaj Cari Ticari Grup No}"/>
+                            <live:LiveTextEdit Grid.Row="6" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="120" EditValue="{sye:SBinding Path=BudgetManagementParameters.InvoiceTonajTradingGroupId}"/>
+                        </Grid>
+                    </ScrollViewer>
+                </live:LiveTabItem>
+            </live:LiveTabControl>
+        </live:LiveDockPanel>
+    </Grid>
+</UserControl>
