@@ -35,7 +35,8 @@
         SalesTonajReport = 21,
         MainGroupExpenseReport = 22,
         InvoiceTonajReport = 23,
-        DistributionReport = 24
+        DistributionReport = 24,
+        Workbook = 25
     }
 
     public enum BudgetManagementModuleSecuritySubItems : short

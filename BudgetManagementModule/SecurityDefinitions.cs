@@ -32,6 +32,7 @@ namespace Sentez.BudgetManagementModule
             Add(mainSecurity, "Gider Bütçe Excel Aktarımı", BudgetManagementModuleSecurityItems.ExpenseExcelImport, ScreenPrivileges);
             Add(mainSecurity, "Satış Bütçe Excel Aktarımı", BudgetManagementModuleSecurityItems.SalesExcelImport, ScreenPrivileges);
 
+            Add(mainSecurity, "Bütçe Rapor Kitabı", BudgetManagementModuleSecurityItems.Workbook, Privileges.Select);
             Add(mainSecurity, "Bütçe Kapak", BudgetManagementModuleSecurityItems.CoverReport, Privileges.Select);
             Add(mainSecurity, "Bütçe Raporu Grup", BudgetManagementModuleSecurityItems.GroupReport, Privileges.Select);
             Add(mainSecurity, "Bütçe Raporu Masraf Yeri", BudgetManagementModuleSecurityItems.CostCenterReport, Privileges.Select);

@@ -16,6 +16,7 @@ using Sentez.Common.SBase;
 using Sentez.Common.Utilities;
 using Sentez.Data.BusinessObjects;
 using Sentez.Data.MetaData.DatabaseControl;
+using Sentez.Localization;
 using Sentez.Parameters;
 using System;
 using System.IO;
@@ -79,6 +80,23 @@ namespace Sentez.BudgetManagementModule
             LookupList lists = BudgetDb.Session?.LookupList;
             if (lists != null)
                 BudgetLookups.Ensure(lists);
+            WarnMissingColumns();
+        }
+
+        static void WarnMissingColumns()
+        {
+            try
+            {
+                object missing = BudgetDb.Scalar(@"
+SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
+            WHEN COL_LENGTH(N'Erp_BudgetMainGroup', N'IncomeOrderNo') IS NULL OR COL_LENGTH(N'Erp_BudgetMainGroup', N'ExpenseOrderNo') IS NULL THEN 1
+            ELSE 0 END");
+                if (BudgetDb.Int(missing) == 1)
+                    ShowMessage(SLanguage.GetString("Bütçe modülü veritabanı güncellemesi yapılmamış; \"Gelir Sıra No\" ve \"Gider Sıra No\" alanları eksik. Uygulama yeniden açılıp veritabanı güncellemesi çalıştırılmalı."), ConstantStr.Warning);
+            }
+            catch (Exception)
+            {
+            }
         }
 
         private void RegisterBO()
@@ -111,6 +129,7 @@ namespace Sentez.BudgetManagementModule
             AddView("BudgetCostCenterTabViewW", "BudgetCostCenterTabView");
             AddView("BudgetDepartmentTabViewW", "BudgetDepartmentTabView");
             AddView("BudgetManagementParameterViewW", "BudgetManagementParameterView");
+            AddView("BudgetWorkbookViewW", "BudgetWorkbookView");
         }
 
         static void AddView(string resourceName, string fileName)
@@ -131,6 +150,7 @@ namespace Sentez.BudgetManagementModule
             _container.Register<IPMBase, ExpenseExcelImportPM>("ExpenseExcelImportPM");
             _container.Register<IPMBase, SalesBudgetImportPM>("SalesBudgetImportPM");
             _container.Register<IPMBase, BudgetManagementParameterPM>("BudgetManagementParameterPM");
+            _container.Register<IPMBase, BudgetWorkbookPM>("BudgetWorkbookPM");
         }
 
         private void RegisterReports()

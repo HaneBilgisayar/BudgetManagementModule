@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
-<SentezMetaData Application="3035" Version="1.0.2" >
+<SentezMetaData Application="3035" Version="1.0.3" >
   <Tables>
     <Table Id="3501" Name="Erp_BudgetMainGroup" Description="Bütçe Ana Grup Tanımları" PrimaryKey="RecId" KeyField="BudgetGroupCode" Caption="Bütçe Ana Grup">
       <Fields>

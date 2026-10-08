@@ -251,10 +251,25 @@
       ALTER TABLE [Erp_BudgetMainGroup] ADD [ExpenseOrderNo] [dbo].[UdtInt32] NULL
       GO
     </Script>
+    <Version>
+      <Build>3</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_BudgetMainGroup' AND COLUMN_NAME='IncomeOrderNo')
+      ALTER TABLE [Erp_BudgetMainGroup] ADD [IncomeOrderNo] [dbo].[UdtInt32] NULL
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_BudgetMainGroup' AND COLUMN_NAME='ExpenseOrderNo')
+      ALTER TABLE [Erp_BudgetMainGroup] ADD [ExpenseOrderNo] [dbo].[UdtInt32] NULL
+      GO
+    </Script>
   </Updates>
   <CreateScript>
     <DbVersion>
-      <Build>2</Build>
+      <Build>3</Build>
       <Major>1</Major>
       <Minor>0</Minor>
       <Revision>-1</Revision>

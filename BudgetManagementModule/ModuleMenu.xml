@@ -49,6 +49,9 @@
 			</MenuItem>
 			<MenuItem CommandName="ModuleDefault" Caption="Raporlar" WebLink="" WebVisible="false">
 				<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.Reports" />
+				<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Rapor Kitabı" WebLink="" Visible="true">
+					<CommandParam viewname="BudgetWorkbookViewW" pmname="BudgetWorkbookPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.Workbook" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+				</MenuItem>
 				<MenuItem CommandName="DefaultReport" Caption="Bütçe Kapak">
 					<CommandParam boname="BudgetCoverRpr" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.CoverReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 				</MenuItem>
