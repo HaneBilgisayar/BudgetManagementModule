@@ -2,18 +2,22 @@
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
+using BudgetManagementModule.Services.Workbook;
 using ClosedXML.Excel;
 using Sentez.Localization;
 
 namespace BudgetManagementModule.Services
 {
-    /// <summary>Rapor kitabı sayfalarını renk ve sayı biçimleri korunarak tek Excel dosyasına (her sayfa bir sekme) yazar.</summary>
+    /// <summary>
+    /// Rapor kitabı sayfalarını tek Excel dosyasına yazar (her sayfa bir sekme). Sayılar değer olarak, sayfa biçimiyle yazılır.
+    /// Satır renkleri ekranla aynıdır; kapakta fiili satırı italik yazılmaz. Gelir dip şeridi tablonun altına eklenir.
+    /// </summary>
     public static class BudgetWorkbookExcel
     {
         const int TitleRow = 1;
         const int HeaderRow = 3;
 
-        public static string Save(string path, IList<WorkbookResult> results, string subtitle)
+        public static string Save(string path, IList<WorkbookResult> results, Func<WorkbookResult, string> subtitle)
         {
             try
             {
@@ -21,7 +25,13 @@ namespace BudgetManagementModule.Services
                 {
                     HashSet<string> names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     foreach (WorkbookResult result in results)
-                        WriteSheet(workbook.Worksheets.Add(SheetName(result.Sheet.Title, names)), result, subtitle);
+                    {
+                        string text = subtitle(result);
+                        foreach (WorkbookResult sheet in result.ExcelSheets ?? new List<WorkbookResult> { result })
+                            WriteSheet(workbook.Worksheets.Add(SheetName(sheet.Title, names)), sheet, text);
+                    }
+                    if (workbook.Worksheets.Count == 0)
+                        workbook.Worksheets.Add("Sayfa");
                     workbook.SaveAs(path);
                 }
                 return null;
@@ -35,6 +45,8 @@ namespace BudgetManagementModule.Services
         static string SheetName(string title, HashSet<string> used)
         {
             string name = new string((title ?? "Sayfa").Select(c => "[]:*?/\\".IndexOf(c) >= 0 ? ' ' : c).ToArray()).Trim();
+            if (name.Length == 0)
+                name = "Sayfa";
             if (name.Length > 31)
                 name = name.Substring(0, 31);
             string candidate = name;
@@ -45,8 +57,9 @@ namespace BudgetManagementModule.Services
 
         static void WriteSheet(IXLWorksheet sheet, WorkbookResult result, string subtitle)
         {
+            WorkbookTheme theme = result.Page.Theme;
             List<WorkbookColumn> columns = result.Columns;
-            sheet.Cell(TitleRow, 1).Value = result.Sheet.Title;
+            sheet.Cell(TitleRow, 1).Value = result.Title;
             sheet.Cell(TitleRow, 1).Style.Font.Bold = true;
             sheet.Cell(TitleRow, 1).Style.Font.FontSize = 14;
             sheet.Cell(TitleRow + 1, 1).Value = subtitle;
@@ -56,8 +69,8 @@ namespace BudgetManagementModule.Services
                 IXLCell cell = sheet.Cell(HeaderRow, c + 1);
                 cell.Value = columns[c].Caption;
                 cell.Style.Font.Bold = true;
-                cell.Style.Font.FontColor = XLColor.White;
-                cell.Style.Fill.BackgroundColor = XLColor.FromHtml(WorkbookColors.HeaderBack);
+                cell.Style.Font.FontColor = XLColor.FromHtml(columns[c].HeaderFore ?? WorkbookPalette.HeaderFore(theme));
+                cell.Style.Fill.BackgroundColor = XLColor.FromHtml(columns[c].HeaderBack ?? WorkbookPalette.HeaderBack(theme));
                 cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
                 cell.Style.Alignment.WrapText = true;
             }
@@ -65,89 +78,103 @@ namespace BudgetManagementModule.Services
             int rowIndex = HeaderRow;
             foreach (DataRow row in result.Table.Rows)
             {
+                string kind = Convert.ToString(row[WorkbookTable.KindColumn]);
+                if (result.ExcelSkipReel && kind == WorkbookKinds.Reel)
+                    continue;
                 rowIndex++;
-                string kind = Convert.ToString(row[BudgetWorkbookBuilder.KindColumn]);
-                string format = Convert.ToString(row[BudgetWorkbookBuilder.FormatColumn]);
+                string format = Convert.ToString(row[WorkbookTable.FormatColumn]);
+                RowLook look = WorkbookPalette.Look(theme, kind, Convert.ToString(row[WorkbookTable.ToneColumn]));
                 IXLRange range = sheet.Range(rowIndex, 1, rowIndex, columns.Count);
-                range.Style.Fill.BackgroundColor = XLColor.FromHtml(WorkbookColors.Back(kind));
-                range.Style.Font.FontColor = XLColor.FromHtml(WorkbookColors.Fore(kind));
-                range.Style.Font.Bold = WorkbookColors.Bold(kind);
-                range.Style.Font.Italic = kind == WorkbookKinds.Reel;
+                if (look != null)
+                {
+                    range.Style.Fill.BackgroundColor = XLColor.FromHtml(look.Back);
+                    if (!string.IsNullOrEmpty(look.Fore))
+                        range.Style.Font.FontColor = XLColor.FromHtml(look.Fore);
+                    range.Style.Font.Bold = look.IsBold;
+                    range.Style.Font.Italic = look.Italic && theme != WorkbookTheme.Cover;
+                }
 
                 for (int c = 0; c < columns.Count; c++)
                 {
-                    object value = row[columns[c].Field];
-                    if (value == null || value == DBNull.Value)
-                        continue;
+                    WorkbookColumn column = columns[c];
                     IXLCell cell = sheet.Cell(rowIndex, c + 1);
-                    if (columns[c].IsNumber)
+                    if (look == null && !string.IsNullOrEmpty(column.CellBack))
+                        cell.Style.Fill.BackgroundColor = XLColor.FromHtml(column.CellBack);
+                    if (column.Bold)
+                        cell.Style.Font.Bold = true;
+                    object value = row[column.Field];
+                    if (value == null || value == DBNull.Value)
+                    {
+                        if (column.IsNumber && !string.IsNullOrEmpty(column.NullText) && kind != WorkbookKinds.Header && kind != WorkbookKinds.Section)
+                        {
+                            cell.Value = column.NullText;
+                            cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
+                        }
+                        continue;
+                    }
+                    if (column.IsNumber)
                     {
                         cell.Value = Convert.ToDecimal(value);
-                        cell.Style.NumberFormat.Format = columns[c].IsPercent ? "#,##0.00\" %\"" : ExcelFormat(format);
+                        cell.Style.NumberFormat.Format = WorkbookFormats.Excel(string.IsNullOrEmpty(column.Format) ? format : column.Format);
                     }
                     else
                         cell.Value = Convert.ToString(value);
                 }
             }
 
-            IXLRange table = sheet.Range(HeaderRow, 1, Math.Max(rowIndex, HeaderRow), columns.Count);
+            IXLRange table = sheet.Range(HeaderRow, 1, Math.Max(rowIndex, HeaderRow), Math.Max(1, columns.Count));
+            string grid = theme == WorkbookTheme.Cover ? WorkbookPalette.CoverGrid : WorkbookPalette.Grid;
             table.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
             table.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
-            table.Style.Border.InsideBorderColor = XLColor.FromHtml(WorkbookColors.Grid);
-            table.Style.Border.OutsideBorderColor = XLColor.FromHtml(WorkbookColors.Grid);
+            table.Style.Border.InsideBorderColor = XLColor.FromHtml(grid);
+            table.Style.Border.OutsideBorderColor = XLColor.FromHtml(grid);
+
+            if (result.Footer.Count > 0)
+                WriteFooter(sheet, result.Footer, rowIndex + 2);
 
             for (int c = 0; c < columns.Count; c++)
                 sheet.Column(c + 1).Width = Math.Max(8, columns[c].Width / 7);
             sheet.SheetView.Freeze(HeaderRow, columns.TakeWhile(col => !col.IsNumber).Count());
         }
 
-        static string ExcelFormat(string format)
+        static void WriteFooter(IXLWorksheet sheet, IList<WorkbookFooterLine> footer, int startRow)
         {
-            switch (format)
+            string[] captions = { string.Empty, "Bütçe", "Fiili", "Fark", "Sapma" };
+            for (int c = 0; c < captions.Length; c++)
             {
-                case "N0":
-                    return "#,##0";
-                case "N4":
-                    return "#,##0.0000";
-                default:
-                    return "#,##0.00";
+                IXLCell cell = sheet.Cell(startRow, c + 1);
+                cell.Value = SLanguage.GetString(captions[c]);
+                cell.Style.Font.Bold = true;
             }
-        }
-    }
-
-    /// <summary>Rapor kitabı satır renkleri (ekran ve Excel ortak).</summary>
-    public static class WorkbookColors
-    {
-        public const string HeaderBack = "#F97316";
-        public const string Grid = "#FDBA74";
-
-        public static string Back(string kind)
-        {
-            switch (kind)
+            int row = startRow;
+            foreach (WorkbookFooterLine line in footer)
             {
-                case CoverKinds.Meta:
-                    return "#FED7AA";
-                case CoverKinds.Header:
-                    return "#1D4ED8";
-                case CoverKinds.Total:
-                    return "#93C5FD";
-                case CoverKinds.Ratio:
-                    return "#FEF08A";
-                case WorkbookKinds.Reel:
-                    return "#ECFDF5";
-                default:
-                    return "#FFF7ED";
+                row++;
+                IXLRange range = sheet.Range(row, 1, row, captions.Length);
+                range.Style.Fill.BackgroundColor = XLColor.FromHtml(line.Back);
+                range.Style.Font.Bold = line.IsBold;
+                sheet.Cell(row, 1).Value = line.Label;
+                SetMoney(sheet.Cell(row, 2), line.Budget);
+                SetMoney(sheet.Cell(row, 3), line.Actual);
+                SetMoney(sheet.Cell(row, 4), line.Actual - line.Budget);
+                IXLCell rate = sheet.Cell(row, 5);
+                if (line.Budget == 0m)
+                {
+                    rate.Value = WorkbookFormats.Dash;
+                    rate.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
+                }
+                else
+                {
+                    rate.Value = (line.Actual - line.Budget) / line.Budget;
+                    rate.Style.NumberFormat.Format = WorkbookFormats.Excel(WorkbookFormats.P1);
+                }
             }
         }
 
-        public static string Fore(string kind)
+        static void SetMoney(IXLCell cell, decimal value)
         {
-            return kind == CoverKinds.Header ? "#FFFFFF" : "#000000";
-        }
-
-        public static bool Bold(string kind)
-        {
-            return kind == CoverKinds.Header || kind == CoverKinds.Total || kind == CoverKinds.Meta || kind == CoverKinds.Ratio;
+            cell.Value = value;
+            cell.Style.NumberFormat.Format = WorkbookFormats.Excel(WorkbookFormats.Money2);
         }
     }
 }

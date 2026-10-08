@@ -8,12 +8,27 @@
     Tag="BudgetWorkbookViewW">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
+        <Style x:Key="TabItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="12,4"/>
+            <Setter Property="Margin" Value="0,0,2,0"/>
+            <Setter Property="BorderBrush" Value="#FDBA74"/>
+            <Setter Property="Background" Value="#FFF7ED"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#F97316"/>
+                    <Setter Property="Foreground" Value="White"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
@@ -23,32 +38,80 @@
             <live:LiveComboBoxEdit Width="80" Margin="0,0,12,0" ItemsSource="{Binding YearList}" EditValue="{Binding Year, Mode=TwoWay}"/>
             <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Dönem}"/>
             <ComboBox Width="100" Margin="0,0,12,0" VerticalAlignment="Center" ItemsSource="{Binding SpanList}" SelectedIndex="{Binding SpanIndex, Mode=TwoWay}"/>
-            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Veri gösterim şekli}"/>
-            <ComboBox Width="100" Margin="0,0,12,0" VerticalAlignment="Center" ItemsSource="{Binding LayoutList}" SelectedIndex="{Binding LayoutIndex, Mode=TwoWay}"/>
-            <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Bütçe 0 gelmeyecek}" IsChecked="{Binding HideZeroBudget, Mode=TwoWay}"/>
-            <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Fiili 0 gelmeyecek}" IsChecked="{Binding HideZeroActual, Mode=TwoWay}"/>
-            <CheckBox VerticalAlignment="Center" Margin="0,0,16,0" Content="{lange:TranslateExtension Hareketsizler Gelmesin}" IsChecked="{Binding HideIdle, Mode=TwoWay}"/>
-            <live:LiveButton MinWidth="110" Margin="0,0,6,0" Content="{lange:TranslateExtension 'Veri alma (Fiili)'}" Command="{Binding CmdList[WorkbookActualCommand]}"/>
+            <StackPanel Orientation="Horizontal" Visibility="{Binding HasLayout, Converter={StaticResource BoolToVisibility}}">
+                <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Veri gösterim şekli}"/>
+                <ComboBox Width="90" Margin="0,0,12,0" VerticalAlignment="Center" ItemsSource="{Binding LayoutList}" SelectedIndex="{Binding LayoutIndex, Mode=TwoWay}"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Visibility="{Binding HasCompareType, Converter={StaticResource BoolToVisibility}}">
+                <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Bütçe tipi}"/>
+                <ComboBox Width="250" Margin="0,0,12,0" VerticalAlignment="Center" ItemsSource="{Binding CompareTypeList}" SelectedIndex="{Binding CompareTypeIndex, Mode=TwoWay}"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Visibility="{Binding HasRowFilters, Converter={StaticResource BoolToVisibility}}">
+                <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Bütçe 0 gelmeyecek}" IsChecked="{Binding HideZeroBudget, Mode=TwoWay}"/>
+                <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Fiili 0 gelmeyecek}" IsChecked="{Binding HideZeroActual, Mode=TwoWay}"/>
+                <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Hareketsizler Gelmesin}" IsChecked="{Binding HideIdle, Mode=TwoWay}"/>
+            </StackPanel>
+            <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Sıfır bakiyeler gelmesin}" IsChecked="{Binding HideZeroBalance, Mode=TwoWay}"
+                      Visibility="{Binding HasBalanceFilter, Converter={StaticResource BoolToVisibility}}"/>
+            <StackPanel Orientation="Horizontal" Visibility="{Binding HasAccountToggles, Converter={StaticResource BoolToVisibility}}">
+                <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Ana grup}" IsChecked="{Binding ShowMainGroup, Mode=TwoWay}"/>
+                <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Masraf yeri}" IsChecked="{Binding ShowCostCenter, Mode=TwoWay}"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Visibility="{Binding HasMeasures, Converter={StaticResource BoolToVisibility}}">
+                <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Tutar}" IsChecked="{Binding ShowAmount, Mode=TwoWay}"/>
+                <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Tonaj}" IsChecked="{Binding ShowQuantity, Mode=TwoWay}"/>
+                <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Fiyat}" IsChecked="{Binding ShowPrice, Mode=TwoWay}"/>
+            </StackPanel>
+            <live:LiveButton MinWidth="110" Margin="6,0,6,0" Content="{lange:TranslateExtension 'Veri alma (Fiili)'}" Command="{Binding CmdList[WorkbookActualCommand]}"
+                             Visibility="{Binding HasActualButton, Converter={StaticResource BoolToVisibility}}"/>
             <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Yenile}" Command="{Binding CmdList[WorkbookRefreshCommand]}"/>
             <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Önizleme}" Command="{Binding CmdList[WorkbookPreviewCommand]}"/>
-            <live:LiveButton MinWidth="100" Content="{lange:TranslateExtension &quot;Excel'e aktar&quot;}" Command="{Binding CmdList[WorkbookExcelCommand]}"/>
+            <live:LiveButton MinWidth="100" Margin="0,0,6,0" Content="{lange:TranslateExtension &quot;Excel'e aktar&quot;}" Command="{Binding CmdList[WorkbookExcelCommand]}"/>
+            <live:LiveButton MinWidth="120" Margin="0,0,6,0" Content="{lange:TranslateExtension Gider bütçe girişi}" Command="{Binding CmdList[WorkbookExpenseEntryCommand]}"
+                             Visibility="{Binding HasExpenseEntry, Converter={StaticResource BoolToVisibility}}"/>
+            <StackPanel Orientation="Horizontal" Visibility="{Binding HasIncomeEntry, Converter={StaticResource BoolToVisibility}}">
+                <live:LiveButton MinWidth="120" Margin="0,0,6,0" Content="{lange:TranslateExtension Gelir bütçe girişi}" Command="{Binding CmdList[WorkbookIncomeEntryCommand]}"/>
+                <live:LiveButton MinWidth="110" Margin="0,0,6,0" Content="{lange:TranslateExtension İskelet oluştur}" Command="{Binding CmdList[WorkbookIncomeSkeletonCommand]}"/>
+            </StackPanel>
         </WrapPanel>
 
-        <ItemsControl Grid.Row="1" Margin="5,0,5,4" ItemsSource="{Binding MonthChoices}"
-                      Visibility="{Binding IsSeasonal, Converter={StaticResource BoolToVisibility}}">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <WrapPanel Orientation="Horizontal"/>
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <CheckBox Margin="0,0,10,0" Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <WrapPanel Grid.Row="1" Margin="5,0,5,4" Orientation="Horizontal" Visibility="{Binding IsSeasonal, Converter={StaticResource BoolToVisibility}}">
+            <CheckBox Margin="0,0,14,0" FontWeight="SemiBold" Content="{lange:TranslateExtension Tüm aylar}" IsChecked="{Binding AllMonths, Mode=TwoWay}"/>
+            <ItemsControl ItemsSource="{Binding MonthChoices}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <CheckBox Margin="0,0,10,0" Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </WrapPanel>
 
-        <dxg:GridControl Grid.Row="2" x:Name="gridWorkbook" Margin="5,0,5,0" SelectionMode="Cell">
+        <ListBox Grid.Row="2" Margin="5,0,5,2" ItemsSource="{Binding SubTabs}" SelectedItem="{Binding SelectedSubTab, Mode=TwoWay}"
+                 Visibility="{Binding HasSubTabs, Converter={StaticResource BoolToVisibility}}"
+                 BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal"/>
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem" BasedOn="{StaticResource TabItemStyle}">
+                    <Setter Property="BorderThickness" Value="1,1,1,0"/>
+                </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding Title}"/>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <dxg:GridControl Grid.Row="3" x:Name="gridWorkbook" Margin="5,0,5,0" SelectionMode="Cell">
             <dxg:GridControl.View>
                 <dxg:TableView AllowEditing="False"
                                ShowGroupPanel="False"
@@ -59,40 +122,35 @@
                                AutoWidth="False"
                                NavigationStyle="Cell"
                                ShowHorizontalLines="True"
-                               ShowVerticalLines="True">
-                    <dxg:TableView.RowStyle>
-                        <Style TargetType="{x:Type dxg:RowControl}">
-                            <Setter Property="Background" Value="#FFF7ED"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Row.Kind}" Value="Meta">
-                                    <Setter Property="Background" Value="#FED7AA"/>
-                                    <Setter Property="FontWeight" Value="SemiBold"/>
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding Row.Kind}" Value="Header">
-                                    <Setter Property="Background" Value="#1D4ED8"/>
-                                    <Setter Property="Foreground" Value="White"/>
-                                    <Setter Property="FontWeight" Value="Bold"/>
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding Row.Kind}" Value="Total">
-                                    <Setter Property="Background" Value="#93C5FD"/>
-                                    <Setter Property="FontWeight" Value="Bold"/>
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding Row.Kind}" Value="Ratio">
-                                    <Setter Property="Background" Value="#FEF08A"/>
-                                    <Setter Property="FontWeight" Value="SemiBold"/>
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding Row.Kind}" Value="Reel">
-                                    <Setter Property="Background" Value="#ECFDF5"/>
-                                    <Setter Property="FontStyle" Value="Italic"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </dxg:TableView.RowStyle>
-                </dxg:TableView>
+                               ShowVerticalLines="True"/>
             </dxg:GridControl.View>
         </dxg:GridControl>
 
-        <ListBox Grid.Row="3" Margin="5,2,5,0" ItemsSource="{Binding Sheets}" SelectedItem="{Binding SelectedSheet, Mode=TwoWay}"
+        <ItemsControl Grid.Row="4" Margin="5,4,5,0" ItemsSource="{Binding FooterLines}"
+                      Visibility="{Binding HasFooter, Converter={StaticResource BoolToVisibility}}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Background="{Binding Back}" BorderBrush="#CBD5E1" BorderThickness="1,0,1,1" Padding="6,3">
+                        <Grid TextBlock.FontWeight="{Binding Weight}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="160"/>
+                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="90"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{Binding Label}"/>
+                            <TextBlock Grid.Column="1" TextAlignment="Right" Text="{Binding BudgetText}"/>
+                            <TextBlock Grid.Column="2" TextAlignment="Right" Text="{Binding ActualText}"/>
+                            <TextBlock Grid.Column="3" TextAlignment="Right" Text="{Binding DiffText}"/>
+                            <TextBlock Grid.Column="4" TextAlignment="Right" Text="{Binding RateText}"/>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <ListBox Grid.Row="5" Margin="5,2,5,0" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage, Mode=TwoWay}"
                  BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Auto">
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
@@ -100,19 +158,8 @@
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
             <ListBox.ItemContainerStyle>
-                <Style TargetType="ListBoxItem">
-                    <Setter Property="Padding" Value="12,4"/>
-                    <Setter Property="Margin" Value="0,0,2,0"/>
-                    <Setter Property="BorderBrush" Value="#FDBA74"/>
+                <Style TargetType="ListBoxItem" BasedOn="{StaticResource TabItemStyle}">
                     <Setter Property="BorderThickness" Value="1,0,1,1"/>
-                    <Setter Property="Background" Value="#FFF7ED"/>
-                    <Style.Triggers>
-                        <Trigger Property="IsSelected" Value="True">
-                            <Setter Property="Background" Value="#F97316"/>
-                            <Setter Property="Foreground" Value="White"/>
-                            <Setter Property="FontWeight" Value="Bold"/>
-                        </Trigger>
-                    </Style.Triggers>
                 </Style>
             </ListBox.ItemContainerStyle>
             <ListBox.ItemTemplate>
@@ -122,6 +169,6 @@
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <TextBlock Grid.Row="4" Margin="6,4,6,6" Text="{Binding StatusText}"/>
+        <TextBlock Grid.Row="6" Margin="6,4,6,6" TextWrapping="Wrap" Text="{Binding StatusText}"/>
     </Grid>
 </UserControl>
