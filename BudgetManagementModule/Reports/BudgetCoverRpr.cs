@@ -27,6 +27,8 @@ namespace BudgetManagementModule.Reports
             public int RecId;
             public string Code;
             public string Name;
+            public int IncomeOrder;
+            public int ExpenseOrder;
             public decimal[] Months = new decimal[13];
         }
 
@@ -99,7 +101,7 @@ namespace BudgetManagementModule.Reports
         List<GroupTotal> ReadGroups()
         {
             DataTable table = BudgetDb.Query("CoverGroups", @"
-SELECT RecId, ISNULL(BudgetGroupCode, N'') AS Code, ISNULL(BudgetGroupName, N'') AS Name
+SELECT RecId, ISNULL(BudgetGroupCode, N'') AS Code, ISNULL(BudgetGroupName, N'') AS Name, IncomeOrderNo, ExpenseOrderNo
 FROM Erp_BudgetMainGroup WITH (NOLOCK)
 WHERE CompanyId = @CompanyId AND ISNULL(IsDeleted, 0) = 0
 ORDER BY BudgetGroupCode, RecId", BudgetDb.Args("CompanyId", ActiveCompanyId));
@@ -107,7 +109,9 @@ ORDER BY BudgetGroupCode, RecId", BudgetDb.Args("CompanyId", ActiveCompanyId));
             {
                 RecId = BudgetDb.Int(r["RecId"]),
                 Code = BudgetDb.Str(r["Code"]).Trim(),
-                Name = BudgetDb.Str(r["Name"]).Trim()
+                Name = BudgetDb.Str(r["Name"]).Trim(),
+                IncomeOrder = BudgetGroupOrder.Key(r["IncomeOrderNo"]),
+                ExpenseOrder = BudgetGroupOrder.Key(r["ExpenseOrderNo"])
             }).ToList();
         }
 
@@ -287,8 +291,8 @@ ORDER BY CASE WHEN ForexCode LIKE N'%EUR%' THEN 0 ELSE 1 END, ForexCode");
             rows.Add(kurRow);
             rows.Add(Header("GELIR_HDR", Caption("GELİRLER")));
 
-            List<GroupTotal> income = groups.Where(IsIncome).OrderBy(g => g.Code, StringComparer.OrdinalIgnoreCase).ThenBy(g => g.RecId).ToList();
-            List<GroupTotal> expense = groups.Where(g => !IsIncome(g)).OrderBy(ExpenseRank).ThenBy(g => g.Code, StringComparer.OrdinalIgnoreCase).ThenBy(g => g.RecId).ToList();
+            List<GroupTotal> income = groups.Where(IsIncome).OrderBy(g => g.IncomeOrder).ThenBy(g => g.Code, StringComparer.OrdinalIgnoreCase).ThenBy(g => g.RecId).ToList();
+            List<GroupTotal> expense = groups.Where(g => !IsIncome(g)).OrderBy(g => g.ExpenseOrder).ThenBy(ExpenseRank).ThenBy(g => g.Code, StringComparer.OrdinalIgnoreCase).ThenBy(g => g.RecId).ToList();
 
             foreach (GroupTotal group in income)
                 rows.Add(Detail(group));

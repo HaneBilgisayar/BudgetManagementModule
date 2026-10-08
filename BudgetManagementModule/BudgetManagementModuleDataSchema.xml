@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
-<SentezMetaData Application="3035" Version="1.0.1" >
+<SentezMetaData Application="3035" Version="1.0.2" >
   <Tables>
     <Table Id="3501" Name="Erp_BudgetMainGroup" Description="Bütçe Ana Grup Tanımları" PrimaryKey="RecId" KeyField="BudgetGroupCode" Caption="Bütçe Ana Grup">
       <Fields>
@@ -19,6 +19,8 @@
         <Field Id="14" Name="IsDeleted" Description="Silindi Bilgisi" DataType="Boolean" Ordinal="35" UdtType="UdtBool" Caption="Silindi" Precision="3" />
         <Field Id="15" Name="DeletedAt" Description="Silme Zamanı" DataType="DateTime" Ordinal="36" UdtType="UdtDateTime" FieldUsage="DateTime" Caption="Silme Zamanı" />
         <Field Id="16" Name="DeletedBy" Description="Silen" DataType="Int32" Ordinal="37" UdtType="UdtInt32" Caption="Silen" Precision="10" />
+        <Field Id="17" Name="IncomeOrderNo" Description="Gelir Rapor Sıra Numarası" DataType="Int32" Ordinal="38" UdtType="UdtInt32" Caption="Gelir Sıra No" Precision="10" IsFilterField="True" />
+        <Field Id="18" Name="ExpenseOrderNo" Description="Gider Rapor Sıra Numarası" DataType="Int32" Ordinal="39" UdtType="UdtInt32" Caption="Gider Sıra No" Precision="10" IsFilterField="True" />
       </Fields>
       <Indexes>
         <Index Id="2" Name="Erp_BudgetMainGroup_IX0" Ordinal="2" isUnique="True">

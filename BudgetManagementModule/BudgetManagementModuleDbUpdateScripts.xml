@@ -236,10 +236,25 @@
       UPDATE [Erp_Budget] SET [BudgetType] = 2 WHERE [BudgetType] = 50
       GO
     </Script>
+    <Version>
+      <Build>2</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_BudgetMainGroup' AND COLUMN_NAME='IncomeOrderNo')
+      ALTER TABLE [Erp_BudgetMainGroup] ADD [IncomeOrderNo] [dbo].[UdtInt32] NULL
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_BudgetMainGroup' AND COLUMN_NAME='ExpenseOrderNo')
+      ALTER TABLE [Erp_BudgetMainGroup] ADD [ExpenseOrderNo] [dbo].[UdtInt32] NULL
+      GO
+    </Script>
   </Updates>
   <CreateScript>
     <DbVersion>
-      <Build>1</Build>
+      <Build>2</Build>
       <Major>1</Major>
       <Minor>0</Minor>
       <Revision>-1</Revision>
@@ -264,6 +279,8 @@
       ,[IsDeleted] [dbo].[UdtBool] NULL
       ,[DeletedAt] [dbo].[UdtDateTime] NULL
       ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,[IncomeOrderNo] [dbo].[UdtInt32] NULL
+      ,[ExpenseOrderNo] [dbo].[UdtInt32] NULL
       ,CONSTRAINT [PK_Erp_BudgetMainGroup] PRIMARY KEY CLUSTERED ([RecId] ASC)
       WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
       ) ON [PRIMARY]

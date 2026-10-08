@@ -102,7 +102,7 @@ namespace BudgetManagementModule.Reports
         {
         }
 
-        protected override string SortExpression => "ISNULL(mg.BudgetGroupCode, N'') + N'|' + ISNULL(a.AccountCode, N'') + N'|' + ISNULL(cc.CostCenterCode, N'')";
+        protected override string SortExpression => "MIN(" + BudgetGroupOrder.Sql("mg", false) + ") + N'|' + ISNULL(mg.BudgetGroupCode, N'') + N'|' + ISNULL(a.AccountCode, N'') + N'|' + ISNULL(cc.CostCenterCode, N'')";
 
         protected override void AddColumns(Statement statement)
         {

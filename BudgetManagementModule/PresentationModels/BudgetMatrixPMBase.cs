@@ -372,8 +372,11 @@ GROUP BY ISNULL(i.AccountId, 0), ISNULL(i.CostCenterId, 0), ISNULL(i.ProjectId, 
         protected virtual string GroupSortKey(string groupKey)
         {
             int groupId = ToInt(groupKey.TrimStart('G'));
-            string code = GroupMap.TryGetValue(groupId, out DataRow group) ? BudgetDb.Str(group["BudgetGroupCode"]) : "~";
-            return code + "#" + groupKey;
+            if (!GroupMap.TryGetValue(groupId, out DataRow group))
+                return BudgetGroupOrder.KeyText(null) + "|~#" + groupKey;
+            string orderColumn = BudgetGroupOrder.Column(!ExpenseSide);
+            object orderNo = group.Table.Columns.Contains(orderColumn) ? group[orderColumn] : null;
+            return BudgetGroupOrder.KeyText(orderNo) + "|" + BudgetDb.Str(group["BudgetGroupCode"]) + "#" + groupKey;
         }
 
         protected virtual string GroupAncestors(string groupKey)

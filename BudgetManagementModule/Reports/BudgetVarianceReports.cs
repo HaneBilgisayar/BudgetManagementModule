@@ -90,18 +90,19 @@ namespace BudgetManagementModule.Reports
         {
             get
             {
+                string groupOrder = "MIN(" + BudgetGroupOrder.Sql("mg", Income) + ") + N'|' + ISNULL(mg.BudgetGroupCode, N'')";
                 switch (Dimension)
                 {
                     case BudgetVarianceDimension.Group:
-                        return "ISNULL(mg.BudgetGroupCode, N'')";
+                        return groupOrder;
                     case BudgetVarianceDimension.CostCenter:
                         return "ISNULL(cc.CostCenterCode, N'')";
                     case BudgetVarianceDimension.Project:
                         return "ISNULL(p.ProjectCode, N'')";
                     default:
                         return AccountOnly
-                            ? "ISNULL(a.AccountCode, N'')"
-                            : "ISNULL(a.AccountCode, N'') + N'|' + ISNULL(p.ProjectCode, N'') + N'|' + ISNULL(cc.CostCenterCode, N'')";
+                            ? groupOrder + " + N'|' + ISNULL(a.AccountCode, N'')"
+                            : groupOrder + " + N'|' + ISNULL(a.AccountCode, N'') + N'|' + ISNULL(p.ProjectCode, N'') + N'|' + ISNULL(cc.CostCenterCode, N'')";
                 }
             }
         }

@@ -33,6 +33,8 @@ namespace BudgetManagementModule.BoExtensions
                     message = SLanguage.GetString("Bütçe tipi seçin.");
                 else if (row.IsNull("CDType"))
                     message = SLanguage.GetString("Gelir / Gider seçin.");
+                else if (IsNegative(row, "IncomeOrderNo") || IsNegative(row, "ExpenseOrderNo"))
+                    message = SLanguage.GetString("Sıra no negatif olamaz.");
 
                 if (message != null)
                 {
@@ -44,6 +46,11 @@ namespace BudgetManagementModule.BoExtensions
                 if (row.IsNull("CompanyId") && BusinessObject.ActiveSession?.ActiveCompany?.RecId != null)
                     row["CompanyId"] = BusinessObject.ActiveSession.ActiveCompany.RecId.Value;
             }
+        }
+
+        static bool IsNegative(DataRow row, string column)
+        {
+            return row.Table.Columns.Contains(column) && !row.IsNull(column) && System.Convert.ToInt64(row[column]) < 0;
         }
     }
 }

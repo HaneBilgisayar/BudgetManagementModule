@@ -32,6 +32,8 @@ namespace BudgetManagementModule.WorkList
             statement.AddColMandatory("BudgetGroupName", "erp_budgetmaingroup", SLanguage.GetString("Grup Adı"));
             statement.AddCol("BudgetType", "erp_budgetmaingroup", SLanguage.GetString("Bütçe Tipi"));
             statement.AddCol("CDType", "erp_budgetmaingroup", SLanguage.GetString("Gelir / Gider"));
+            statement.AddCol("IncomeOrderNo", "erp_budgetmaingroup", SLanguage.GetString("Gelir Sıra No"));
+            statement.AddCol("ExpenseOrderNo", "erp_budgetmaingroup", SLanguage.GetString("Gider Sıra No"));
             statement.AddCol("Explanation", "erp_budgetmaingroup", SLanguage.GetString("Açıklama"));
             statement.AddColMandatory("InUse", "erp_budgetmaingroup", SLanguage.GetString("Kullanımda"));
             statement.AddMandatoryFilters(activeSession);

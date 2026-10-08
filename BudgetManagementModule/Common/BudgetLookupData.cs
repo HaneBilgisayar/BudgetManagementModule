@@ -80,7 +80,8 @@ ORDER BY ISNULL(f.ItemOrder, 0), f.ForexCode");
         public static DataTable MainGroups()
         {
             return BudgetDb.Query("MainGroups", @"
-SELECT g.RecId, g.BudgetGroupCode, g.BudgetGroupName, g.BudgetGroupCode + N' - ' + ISNULL(g.BudgetGroupName, N'') AS Display, ISNULL(g.CDType, 1) AS CDType
+SELECT g.RecId, g.BudgetGroupCode, g.BudgetGroupName, g.BudgetGroupCode + N' - ' + ISNULL(g.BudgetGroupName, N'') AS Display, ISNULL(g.CDType, 1) AS CDType,
+       g.IncomeOrderNo, g.ExpenseOrderNo
 FROM Erp_BudgetMainGroup g WITH (NOLOCK)
 WHERE g.CompanyId = @CompanyId AND ISNULL(g.IsDeleted, 0) = 0
 ORDER BY g.BudgetGroupCode", BudgetDb.Args("CompanyId", BudgetDb.CompanyId));

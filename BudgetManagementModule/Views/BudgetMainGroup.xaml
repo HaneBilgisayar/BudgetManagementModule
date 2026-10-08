@@ -19,6 +19,8 @@
                 <UtilCore:ReceiptColumn ColumnName="BudgetGroupName" Caption="Grup Adı" EditorType="TextEditor" Width="260"/>
                 <UtilCore:ReceiptColumn ColumnName="BudgetType" Caption="Bütçe Tipi" EditorType="ComboBox" ComboLookup="BudgetModuleTypeList" ComboDisplayMember="Display" ComboValueMember="Value" Width="150"/>
                 <UtilCore:ReceiptColumn ColumnName="CDType" Caption="Gelir / Gider" EditorType="ComboBox" ComboLookup="BudgetCDTypeList" ComboDisplayMember="Display" ComboValueMember="Value" Width="100"/>
+                <UtilCore:ReceiptColumn ColumnName="IncomeOrderNo" Caption="Gelir Sıra No" EditorType="TextEditor" UdtType="UdtInt32" Width="90"/>
+                <UtilCore:ReceiptColumn ColumnName="ExpenseOrderNo" Caption="Gider Sıra No" EditorType="TextEditor" UdtType="UdtInt32" Width="90"/>
                 <UtilCore:ReceiptColumn ColumnName="WorkplaceId" Caption="İşyeri" EditorType="ComboBox" ComboLookup="BudgetWorkplaceList" ComboDisplayMember="WorkplaceName" ComboValueMember="RecId" Width="180"/>
                 <UtilCore:ReceiptColumn ColumnName="Explanation" Caption="Açıklama" EditorType="TextEditor" Width="280"/>
                 <UtilCore:ReceiptColumn ColumnName="InUse" Caption="Kullanımda" EditorType="CheckBox" Width="80"/>
