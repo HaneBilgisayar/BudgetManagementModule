@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Data;
 using Sentez.Common.Utilities;
 
@@ -73,7 +73,7 @@ ORDER BY d.DepartmentCode", BudgetDb.Args("CompanyId", BudgetDb.CompanyId));
             return BudgetDb.Query("Forexes", @"
 SELECT f.RecId, f.ForexCode, f.ForexName, f.ForexCode + N' - ' + ISNULL(f.ForexName, N'') AS Display, ISNULL(f.BudgetInUse, 0) AS BudgetInUse
 FROM Meta_Forex f WITH (NOLOCK)
-WHERE ISNULL(f.IsDeleted, 0) = 0" + (onlyBudgetInUse ? " AND ISNULL(f.BudgetInUse, 0) = 1" : string.Empty) + @"
+WHERE ISNULL(f.IsDeleted, 0) = 0 AND ISNULL(f.InUse, 0) = 1" + (onlyBudgetInUse ? " AND ISNULL(f.BudgetInUse, 0) = 1" : string.Empty) + @"
 ORDER BY ISNULL(f.ItemOrder, 0), f.ForexCode");
         }
 

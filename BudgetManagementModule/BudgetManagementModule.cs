@@ -1,4 +1,4 @@
-﻿using BudgetManagementModule.Common;
+using BudgetManagementModule.Common;
 using BudgetManagementModule.Models;
 using BudgetManagementModule.Parameters;
 using BudgetManagementModule.PresentationModels;
@@ -93,6 +93,10 @@ SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
             ELSE 0 END");
                 if (BudgetDb.Int(missing) == 1)
                     ShowMessage(SLanguage.GetString("Bütçe modülü veritabanı güncellemesi yapılmamış; \"Gelir Sıra No\" ve \"Gider Sıra No\" alanları eksik. Uygulama yeniden açılıp veritabanı güncellemesi çalıştırılmalı."), ConstantStr.Warning);
+
+                object coverMissing = BudgetDb.Scalar("SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetCoverLine', N'U') IS NULL THEN 1 ELSE 0 END");
+                if (BudgetDb.Int(coverMissing) == 1)
+                    ShowMessage(SLanguage.GetString("Bütçe modülü veritabanı güncellemesi yapılmamış; kapak satır şablonu tablosu (Erp_BudgetCoverLine) eksik. Uygulama yeniden açılıp veritabanı güncellemesi çalıştırılmalı."), ConstantStr.Warning);
             }
             catch (Exception)
             {
@@ -130,6 +134,15 @@ SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
             AddView("BudgetDepartmentTabViewW", "BudgetDepartmentTabView");
             AddView("BudgetManagementParameterViewW", "BudgetManagementParameterView");
             AddView("BudgetWorkbookViewW", "BudgetWorkbookView");
+            AddView("ActualEntryViewW", "ActualEntryView");
+            AddView("IncomeBreakdownViewW", "IncomeBreakdownView");
+            AddView("PriorYearTransferViewW", "PriorYearTransferView");
+            AddView("ArchiveListViewW", "ArchiveListView");
+            AddView("YearCompareViewW", "YearCompareView");
+            AddView("ExpenseSummaryCompareViewW", "ExpenseSummaryCompareView");
+            AddView("AntBudgetScreenViewW", "AntBudgetScreenView");
+            AddView("PlaceActualViewW", "PlaceActualView");
+            AddView("CoverTemplateViewW", "CoverTemplateView");
         }
 
         static void AddView(string resourceName, string fileName)
@@ -151,6 +164,18 @@ SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
             _container.Register<IPMBase, SalesBudgetImportPM>("SalesBudgetImportPM");
             _container.Register<IPMBase, BudgetManagementParameterPM>("BudgetManagementParameterPM");
             _container.Register<IPMBase, BudgetWorkbookPM>("BudgetWorkbookPM");
+            _container.Register<IPMBase, ActualEntryPM>("ActualEntryPM");
+            _container.Register<IPMBase, IncomeBreakdownPM>("IncomeBreakdownPM");
+            _container.Register<IPMBase, PriorYearTransferPM>("PriorYearTransferPM");
+            _container.Register<IPMBase, ArchiveListPM>("ArchiveListPM");
+            _container.Register<IPMBase, YearComparePM>("YearComparePM");
+            _container.Register<IPMBase, ExpenseSummaryComparePM>("ExpenseSummaryComparePM");
+            _container.Register<IPMBase, AntGrupBudgetScreenPM>("AntGrupBudgetScreenPM");
+            _container.Register<IPMBase, AntYonetimBudgetScreenPM>("AntYonetimBudgetScreenPM");
+            _container.Register<IPMBase, AntHizmet740BudgetScreenPM>("AntHizmet740BudgetScreenPM");
+            _container.Register<IPMBase, AntSatisBudgetScreenPM>("AntSatisBudgetScreenPM");
+            _container.Register<IPMBase, PlaceActualPM>("PlaceActualPM");
+            _container.Register<IPMBase, CoverTemplatePM>("CoverTemplatePM");
         }
 
         private void RegisterReports()
@@ -164,11 +189,16 @@ SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
             _container.Register<IReport, BudgetAccountRpr>(BudgetAccountRpr.ReportName);
             _container.Register<IReport, IncomeBudgetRpr>(IncomeBudgetRpr.ReportName);
             _container.Register<IReport, ExpensePlaceRpr>(ExpensePlaceRpr.ReportName);
+            _container.Register<IReport, AntGrupRpr>(AntGrupRpr.ReportName);
+            _container.Register<IReport, AntYonetimRpr>(AntYonetimRpr.ReportName);
+            _container.Register<IReport, AntHizmet740Rpr>(AntHizmet740Rpr.ReportName);
+            _container.Register<IReport, AntSatisRpr>(AntSatisRpr.ReportName);
             _container.Register<IReport, CustomerTonajRpr>(CustomerTonajRpr.ReportName);
             _container.Register<IReport, SalesTonajRpr>(SalesTonajRpr.ReportName);
             _container.Register<IReport, MainGroupExpenseRpr>(MainGroupExpenseRpr.ReportName);
             _container.Register<IReport, InvoiceTonajRpr>(InvoiceTonajRpr.ReportName);
             _container.Register<IReport, DistributionRpr>(DistributionRpr.ReportName);
+            _container.Register<IReport, DistributionSummaryRpr>(DistributionSummaryRpr.ReportName);
         }
 
         public void RegisterCoreDocuments()

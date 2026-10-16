@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
@@ -69,6 +69,39 @@ GROUP BY gi.AccountId, ISNULL(gi.CostCenterId, 0), ISNULL(gi.ProjectId, 0), MONT
                 decimal debit = BudgetDb.Dec(row["Debit"]);
                 decimal credit = BudgetDb.Dec(row["Credit"]);
                 months[month] += expense ? debit - credit : credit - debit;
+            }
+            return map;
+        }
+
+        /// <summary>Fiili giriş (tip 20) tutarları. Anahtar ve işaret, fiş okumasıyla aynıdır; tutar kayıttaki Amount değeridir.</summary>
+        public static Dictionary<string, decimal[]> EnteredByDimension(int year, bool expense)
+        {
+            string accountFilter = expense ? ExpenseAccountFilter : IncomeAccountFilter;
+            byte cdType = expense ? BudgetManagementConsts.CDTypeExpense : BudgetManagementConsts.CDTypeIncome;
+            string sql = @"
+SELECT COALESCE(NULLIF(i.ItemId, 0), i.AccountId) AS AccountId, ISNULL(i.CostCenterId, 0) AS CostCenterId, ISNULL(i.ProjectId, 0) AS ProjectId,
+       MONTH(i.StartDate) AS Mon, SUM(ISNULL(i.Amount, 0)) AS Amount
+FROM Erp_BudgetItem i WITH (NOLOCK)
+INNER JOIN Erp_Budget b WITH (NOLOCK) ON b.RecId = i.BudgetId
+INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = COALESCE(NULLIF(i.ItemId, 0), i.AccountId)
+WHERE b.CompanyId = @CompanyId AND b.BudgetType = @BudgetType AND i.Pax IS NULL
+  AND ISNULL(i.CDType, @CDType) = @CDType
+  AND i.StartDate >= DATEFROMPARTS(@Year, 1, 1) AND i.StartDate < DATEFROMPARTS(@Year + 1, 1, 1)" + BudgetWriter.ActiveBudgetFilter + accountFilter + @"
+GROUP BY COALESCE(NULLIF(i.ItemId, 0), i.AccountId), ISNULL(i.CostCenterId, 0), ISNULL(i.ProjectId, 0), MONTH(i.StartDate)";
+            Dictionary<string, decimal[]> map = new Dictionary<string, decimal[]>();
+            foreach (DataRow row in BudgetDb.Query("EnteredActual", sql, BudgetDb.Args(
+                "CompanyId", BudgetDb.CompanyId, "Year", year, "BudgetType", BudgetManagementConsts.ActualBudgetType, "CDType", cdType)).Rows)
+            {
+                int month = BudgetDb.Int(row["Mon"]);
+                if (month < 1 || month > 12)
+                    continue;
+                string key = Key(BudgetDb.Int(row["AccountId"]), BudgetDb.Int(row["CostCenterId"]), BudgetDb.Int(row["ProjectId"]));
+                if (!map.TryGetValue(key, out decimal[] months))
+                {
+                    months = new decimal[13];
+                    map[key] = months;
+                }
+                months[month] += BudgetDb.Dec(row["Amount"]);
             }
             return map;
         }

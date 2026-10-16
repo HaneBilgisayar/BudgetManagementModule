@@ -1,5 +1,5 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
-<SentezMetaData Application="3035" Version="1.0.3" >
+<?xml version="1.0" encoding="utf-8" ?>
+<SentezMetaData Application="3035" Version="1.0.4" >
   <Tables>
     <Table Id="3501" Name="Erp_BudgetMainGroup" Description="Bütçe Ana Grup Tanımları" PrimaryKey="RecId" KeyField="BudgetGroupCode" Caption="Bütçe Ana Grup">
       <Fields>
@@ -229,6 +229,50 @@
       <Indexes>
       </Indexes>
       <Relations>
+      </Relations>
+    </Table>
+    <Table Id="3504" Name="Erp_BudgetCoverLine" Description="Bütçe Kapak Satır Şablonu" PrimaryKey="RecId" KeyField="LineCode" Caption="Kapak Satır Şablonu">
+      <Fields>
+        <Field Id="1" Name="RecId" Description="Kayıt Numarası" DataType="Int32" Ordinal="1" UdtType="UdtRecId32" Caption="Kayıt Numarası" IsNullable="False" Precision="10" />
+        <Field Id="2" Name="CompanyId" Description="Şirket Kayıt Numarası" DataType="Int32" Ordinal="2" UdtType="UdtInt32" Caption="Şirket" Precision="10" IsFilterField="True" />
+        <Field Id="3" Name="ReportCode" Description="Rapor Kodu" DataType="String" Ordinal="3" UdtType="UdtCode" Caption="Rapor" Size="25" IsFilterField="True" IsDefaultFilterField="True" />
+        <Field Id="4" Name="LineCode" Description="Satır Kodu" DataType="String" Ordinal="4" UdtType="UdtCode" Caption="Kod" Size="25" IsFilterField="True" IsDefaultFilterField="True" />
+        <Field Id="5" Name="Label" Description="Kalem Adı" DataType="String" Ordinal="5" UdtType="UdtName" Caption="Kalem" Size="50" IsFilterField="True" />
+        <Field Id="6" Name="SortOrder" Description="Sıra Numarası" DataType="Int32" Ordinal="6" UdtType="UdtInt32" Caption="Sıra" Precision="10" IsFilterField="True" />
+        <Field Id="7" Name="Section" Description="Bölüm" DataType="String" Ordinal="7" UdtType="UdtCode" Caption="Bölüm" Size="25" IsFilterField="True" />
+        <Field Id="8" Name="Kind" Description="Satır Türü" DataType="String" Ordinal="8" UdtType="UdtCode" Caption="Tür" Size="25" IsFilterField="True" />
+        <Field Id="9" Name="Format" Description="Biçim" DataType="String" Ordinal="9" UdtType="UdtCode" Caption="Biçim" Size="25" />
+        <Field Id="10" Name="SourceKind" Description="Kaynak" DataType="String" Ordinal="10" UdtType="UdtCode" Caption="Kaynak" Size="25" IsFilterField="True" />
+        <Field Id="11" Name="GroupCodes" Description="Grup Kodları" DataType="String" Ordinal="11" UdtType="UdtExpLong" Caption="Grup Kodları" Size="100" />
+        <Field Id="12" Name="BudgetSide" Description="Bütçe Tarafı" DataType="String" Ordinal="12" UdtType="UdtCode" Caption="Bütçe Tarafı" Size="25" />
+        <Field Id="13" Name="Role" Description="Formül Rolü" DataType="String" Ordinal="13" UdtType="UdtCode" Caption="Rol" Size="25" />
+        <Field Id="14" Name="Formula" Description="Ay Formülü" DataType="String" Ordinal="14" UdtType="UdtExpLong" Caption="Ay Formülü" Size="500" />
+        <Field Id="15" Name="YearFormula" Description="Yıl Formülü" DataType="String" Ordinal="15" UdtType="UdtExpLong" Caption="Yıl Formülü" Size="500" />
+        <Field Id="16" Name="YearRule" Description="Yıl Kuralı" DataType="String" Ordinal="16" UdtType="UdtCode" Caption="Yıl Kuralı" Size="25" />
+        <Field Id="17" Name="InUse" Description="Kullanımda" DataType="Boolean" Ordinal="17" UdtType="UdtBool" Caption="Kullanımda" Precision="3" IsFilterField="True" ReportEditorType="ListSelector" ReportListName="YesNo" ReportDefaultNullSelection="Yes" />
+        <Field Id="18" Name="InsertedAt" Description="Kayıt Zamanı" DataType="DateTime" Ordinal="18" UdtType="UdtDateTime" FieldUsage="DateTime" Caption="Kayıt Zamanı" />
+        <Field Id="19" Name="InsertedBy" Description="Kayıt Eden" DataType="Int32" Ordinal="19" UdtType="UdtInt32" Caption="Kayıt Eden" Precision="10" />
+        <Field Id="20" Name="UpdatedAt" Description="Değişiklik Zamanı" DataType="DateTime" Ordinal="20" UdtType="UdtDateTime" FieldUsage="DateTime" Caption="Değişiklik Zamanı" />
+        <Field Id="21" Name="UpdatedBy" Description="Değiştiren" DataType="Int32" Ordinal="21" UdtType="UdtInt32" Caption="Değiştiren" Precision="10" />
+        <Field Id="22" Name="IsDeleted" Description="Silindi" DataType="Boolean" Ordinal="22" UdtType="UdtBool" Caption="Silindi" Precision="3" />
+        <Field Id="23" Name="DeletedAt" Description="Silme Zamanı" DataType="DateTime" Ordinal="23" UdtType="UdtDateTime" FieldUsage="DateTime" Caption="Silme Zamanı" />
+        <Field Id="24" Name="DeletedBy" Description="Silen" DataType="Int32" Ordinal="24" UdtType="UdtInt32" Caption="Silen" Precision="10" />
+      </Fields>
+      <Indexes>
+        <Index Id="2" Name="Erp_BudgetCoverLine_IX0" Ordinal="2" isUnique="True">
+          <IndexFields>
+            <IndexField Id="1" Name="CompanyId" Ordinal="1" />
+            <IndexField Id="2" Name="ReportCode" Ordinal="2" />
+            <IndexField Id="3" Name="LineCode" Ordinal="3" />
+          </IndexFields>
+        </Index>
+      </Indexes>
+      <Relations>
+        <Relation Id="0" Name="FK_Erp_BudgetCoverLine_Erp_Company" DestinationTable="Erp_Company" CheckExistingData="False" EnforceForReplication="False">
+          <RelationFields>
+            <RelationField Id="1" Name="CompanyId" DestinationField="RecId" />
+          </RelationFields>
+        </Relation>
       </Relations>
     </Table>
   </Tables>

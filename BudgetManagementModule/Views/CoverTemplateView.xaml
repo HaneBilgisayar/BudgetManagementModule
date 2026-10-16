@@ -1,0 +1,70 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:system="clr-namespace:System;assembly=mscorlib"
+    xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
+    xmlns:UtilCore="clr-namespace:Sentez.Common.Utilities;assembly=LiveCore"
+    xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    x:Name="CoverTemplateView"
+    Tag="CoverTemplateViewW">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="5">
+            <RadioButton Margin="0,0,12,0" VerticalAlignment="Center" Content="{lange:TranslateExtension &quot;Kapak İcmal&quot;}"
+                         IsChecked="{Binding IsIcmalTab, Mode=TwoWay}"/>
+            <RadioButton Margin="0,0,12,0" VerticalAlignment="Center" Content="{lange:TranslateExtension &quot;Bütçe Kapak&quot;}"
+                         IsChecked="{Binding IsKapakTab, Mode=TwoWay}"/>
+        </StackPanel>
+
+        <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="5,0,5,4">
+            <live:LiveButton MinWidth="70" Margin="0,0,6,0" Content="{lange:TranslateExtension Yenile}" Command="{Binding CmdList[CoverTplRefreshCommand]}"/>
+            <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension &quot;Yeni satır&quot;}" Command="{Binding CmdList[CoverTplNewCommand]}"/>
+            <live:LiveButton MinWidth="70" Margin="0,0,6,0" Content="{lange:TranslateExtension Yukarı}" Command="{Binding CmdList[CoverTplUpCommand]}"/>
+            <live:LiveButton MinWidth="70" Margin="0,0,6,0" Content="{lange:TranslateExtension Aşağı}" Command="{Binding CmdList[CoverTplDownCommand]}"/>
+            <live:LiveButton MinWidth="90" Margin="0,0,6,0" Content="{lange:TranslateExtension &quot;Kullanım dışı&quot;}" Command="{Binding CmdList[CoverTplDisableCommand]}"/>
+            <live:LiveButton MinWidth="90" Margin="0,0,6,0" Content="{lange:TranslateExtension &quot;Kullanıma al&quot;}" Command="{Binding CmdList[CoverTplEnableCommand]}"/>
+            <live:LiveButton MinWidth="60" Margin="0,0,6,0" Content="{lange:TranslateExtension Sil}" Command="{Binding CmdList[CoverTplDeleteCommand]}"/>
+            <live:LiveButton MinWidth="70" Margin="0,0,6,0" Content="{lange:TranslateExtension Kaydet}" Command="{Binding CmdList[CoverTplSaveCommand]}"/>
+            <live:LiveButton MinWidth="110" Margin="0,0,6,0" Content="{lange:TranslateExtension &quot;Varsayılana dön&quot;}" Command="{Binding CmdList[CoverTplResetCommand]}"/>
+        </WrapPanel>
+
+        <live:LiveGridControl x:Name="gridCoverTemplate"
+                              Grid.Row="2"
+                              Margin="5,0,5,0"
+                              ShowBorder="False"
+                              SelectionMode="Row"
+                              AllowNewRow="False"
+                              AllowDeleteRow="False"
+                              EnableSaveLayout="True"
+                              TableName="CoverTemplateList"
+                              ItemsSource="{Binding LinesView}">
+            <live:LiveGridControl.View>
+                <live:ReceiptView/>
+            </live:LiveGridControl.View>
+            <live:LiveGridControl.ColumnDefinitions>
+                <UtilCore:ReceiptColumn ColumnName="SortOrder" Caption="Sıra" Width="55" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="LineCode" Caption="Kod" Width="110" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Label" Caption="Kalem" Width="200" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Section" Caption="Bölüm" Width="70" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Kind" Caption="Tür" Width="70" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Format" Caption="Biçim" Width="70" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="SourceKind" Caption="Kaynak" Width="90" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="GroupCodes" Caption="Grup kodları" Width="110" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="BudgetSide" Caption="Bütçe tarafı" Width="100" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Role" Caption="Rol" Width="100" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Formula" Caption="Ay formülü" Width="180" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="YearFormula" Caption="Yıl formülü" Width="160" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="YearRule" Caption="Yıl kuralı" Width="90" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="InUse" Caption="Kullanım" Width="70" EditorType="CheckBox" DataType="{x:Type system:Boolean}" UdtType="UdtBool"/>
+            </live:LiveGridControl.ColumnDefinitions>
+        </live:LiveGridControl>
+
+        <TextBlock Grid.Row="3" Margin="6,4,6,6" TextWrapping="Wrap" Text="{Binding StatusText}"/>
+    </Grid>
+</UserControl>

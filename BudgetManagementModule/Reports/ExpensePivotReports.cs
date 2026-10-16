@@ -1,7 +1,11 @@
-﻿using System.Text;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
 using BudgetManagementModule.Common;
 using BudgetManagementModule.Services;
+using BudgetManagementModule.Services.Workbook;
 using Prism.Ioc;
+using Reeb.SqlOM;
 using Sentez.Common.Report;
 using Sentez.Common.SqlBuilder;
 using Sentez.Data.MetaData;
@@ -30,6 +34,7 @@ namespace BudgetManagementModule.Reports
             value.AddItem(1, "Fiili");
             value.AddItem(2, "Fark (Fiili - Bütçe)");
             value.SelItem(0);
+            LoadWorkbookOptions(WorkbookFeatures.Layout | WorkbookFeatures.RowFilters);
         }
 
         protected abstract string SortExpression { get; }
@@ -39,34 +44,46 @@ namespace BudgetManagementModule.Reports
             base.LoadReportSubInformation();
             int kind = ReadInt(ValueOption, 0);
             AddReportSubInformation(Caption("Değer") + " :", Caption(kind == 1 ? "Fiili" : kind == 2 ? "Fark (Fiili - Bütçe)" : "Bütçe"));
+            AppendWorkbookSubInformation(true);
         }
 
         protected override string BuildSql()
         {
+            string create =
+                "CREATE TABLE " + ResultTable + " (SortKey NVARCHAR(200), ProjectCode NVARCHAR(25), ProjectName NVARCHAR(100), GroupCode NVARCHAR(25), GroupName NVARCHAR(100)," +
+                "  CostCenterCode NVARCHAR(25), CostCenterName NVARCHAR(100), AccountCode NVARCHAR(50), AccountName NVARCHAR(100), " + MonthDdl("M") + ", Total DECIMAL(28,2));";
+            if (ReportNoMonthSelected)
+                return EmptyResultSql(create);
+
             int kind = ReadInt(ValueOption, 0);
             string valueExpr = kind == 1 ? "s.Act" : kind == 2 ? "(s.Act - s.Bud)" : "s.Bud";
             string accountFilter = BudgetActualService.ExpenseAccountFilter;
+            List<int> columns = ReportColumnMonths.ToList();
+            string totalExpr = ReportSpan == WorkbookSpan.Seasonal && columns.Count > 0
+                ? string.Join(" + ", columns.Select(m => "ISNULL(" + Col("M", m) + ", 0)"))
+                : MonthSum("M");
 
             StringBuilder sb = new StringBuilder();
-            sb.AppendLine("CREATE TABLE " + ResultTable + " (SortKey NVARCHAR(200), ProjectCode NVARCHAR(25), ProjectName NVARCHAR(100), GroupCode NVARCHAR(25), GroupName NVARCHAR(100),");
-            sb.AppendLine("  CostCenterCode NVARCHAR(25), CostCenterName NVARCHAR(100), AccountCode NVARCHAR(50), AccountName NVARCHAR(100), " + MonthDdl("M") + ", Total DECIMAL(28,2));");
+            sb.AppendLine(create);
             sb.AppendLine(";WITH Src (AccountId, CostCenterId, ProjectId, Mon, Bud, Act) AS (");
-            sb.AppendLine("  SELECT i.AccountId, ISNULL(i.CostCenterId, 0), ISNULL(i.ProjectId, 0), MONTH(i.StartDate), ISNULL(i.Amount, 0), CAST(0 AS DECIMAL(28,8))");
+            sb.AppendLine("  SELECT " + BudgetManagementConsts.BudgetAccountExpr + ", ISNULL(i.CostCenterId, 0), ISNULL(i.ProjectId, 0), MONTH(i.StartDate), ISNULL(i.Amount, 0), CAST(0 AS DECIMAL(28,8))");
             sb.AppendLine("  FROM Erp_BudgetItem i WITH (NOLOCK)");
             sb.AppendLine("  INNER JOIN Erp_Budget b WITH (NOLOCK) ON b.RecId = i.BudgetId");
-            sb.AppendLine("  INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = i.AccountId");
+            sb.AppendLine("  INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = " + BudgetManagementConsts.BudgetAccountExpr);
             sb.AppendLine("  WHERE b.CompanyId = " + CompanySql + " AND b.BudgetType = " + BudgetManagementConsts.GLAccountBudgetType);
             sb.AppendLine("    AND i.StartDate >= " + YearStart + " AND i.StartDate < " + YearEnd + " AND i.Pax IS NULL");
-            sb.AppendLine("    AND ISNULL(i.CDType, 1) = 1" + BudgetWriter.ActiveBudgetFilter + accountFilter);
+            sb.AppendLine("    AND ISNULL(i.CDType, 1) = 1" + BudgetWriter.ActiveBudgetFilter + accountFilter + BudgetSettings.PersonnelLikeSql("a", false));
+            sb.AppendLine("  UNION ALL");
+            sb.AppendLine("  SELECT COALESCE(NULLIF(i.ItemId, 0), i.AccountId), 0, ISNULL(i.ProjectId, 0), MONTH(i.StartDate), ISNULL(i.Amount, 0), CAST(0 AS DECIMAL(28,8))");
+            sb.AppendLine("  FROM Erp_BudgetItem i WITH (NOLOCK)");
+            sb.AppendLine("  INNER JOIN Erp_Budget b WITH (NOLOCK) ON b.RecId = i.BudgetId");
+            sb.AppendLine("  INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = COALESCE(NULLIF(i.ItemId, 0), i.AccountId)");
+            sb.AppendLine("  WHERE b.CompanyId = " + CompanySql + " AND b.BudgetType = " + BudgetManagementConsts.PersonnelBudgetType);
+            sb.AppendLine("    AND ISNULL(i.AccountId, 0) > 0 AND i.StartDate >= " + YearStart + " AND i.StartDate < " + YearEnd + BudgetWriter.ActiveBudgetFilter + BudgetSettings.PersonnelLikeSql("a", true));
             if (kind != 0)
             {
                 sb.AppendLine("  UNION ALL");
-                sb.AppendLine("  SELECT gi.AccountId, ISNULL(gi.CostCenterId, 0), ISNULL(gi.ProjectId, 0), MONTH(gi.ReceiptDate), 0, ISNULL(gi.Debit, 0) - ISNULL(gi.Credit, 0)");
-                sb.AppendLine("  FROM Erp_GLReceiptItem gi WITH (NOLOCK)");
-                sb.AppendLine("  INNER JOIN Erp_GLReceipt g WITH (NOLOCK) ON g.RecId = gi.GLReceiptId");
-                sb.AppendLine("  INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gi.AccountId");
-                sb.AppendLine("  WHERE g.CompanyId = " + CompanySql);
-                sb.AppendLine("    AND gi.ReceiptDate >= " + YearStart + " AND gi.ReceiptDate < " + YearEnd + BudgetActualService.ReceiptFilter + accountFilter);
+                sb.Append(ActualEntryService.ReportSelect(CompanySql, YearStart, YearEnd, accountFilter, "ISNULL(i.CostCenterId, 0), ISNULL(i.ProjectId, 0)", BudgetManagementConsts.CDTypeExpense));
             }
             sb.AppendLine(")");
             sb.AppendLine("INSERT INTO " + ResultTable + " (SortKey, ProjectCode, ProjectName, GroupCode, GroupName, CostCenterCode, CostCenterName, AccountCode, AccountName, " + MonthList("M") + ")");
@@ -78,17 +95,28 @@ namespace BudgetManagementModule.Reports
             sb.AppendLine("LEFT JOIN Erp_CostCenter cc WITH (NOLOCK) ON cc.RecId = NULLIF(s.CostCenterId, 0)");
             sb.AppendLine("LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = NULLIF(s.ProjectId, 0)");
             sb.AppendLine("LEFT JOIN Erp_BudgetMainGroup mg WITH (NOLOCK) ON mg.RecId = COALESCE(NULLIF(a.BudgetGroupId, 0), NULLIF(cc.BudgetGroupId, 0)) AND ISNULL(mg.IsDeleted, 0) = 0");
-            sb.AppendLine("WHERE s.Mon BETWEEN 1 AND 12");
+            sb.AppendLine("WHERE " + ReportMonthSql("s.Mon"));
             sb.AppendLine("GROUP BY ISNULL(p.ProjectCode, N''), ISNULL(p.ProjectName, N''), ISNULL(mg.BudgetGroupCode, N''), ISNULL(mg.BudgetGroupName, N''),");
             sb.AppendLine("  ISNULL(cc.CostCenterCode, N''), ISNULL(cc.CostCenterName, N''), ISNULL(a.AccountCode, N''), ISNULL(a.AccountName, N'');");
-            sb.AppendLine("UPDATE " + ResultTable + " SET Total = " + MonthSum("M") + ";");
-            sb.AppendLine("DELETE FROM " + ResultTable + " WHERE " + Months(m => "ISNULL(" + Col("M", m) + ", 0) = 0", " AND ") + ";");
+            sb.AppendLine("UPDATE " + ResultTable + " SET Total = " + totalExpr + ";");
+            if (ReportHideIdle)
+                sb.AppendLine("DELETE FROM " + ResultTable + " WHERE ISNULL(Total, 0) = 0;");
+            else
+                sb.AppendLine("DELETE FROM " + ResultTable + " WHERE " + Months(m => "ISNULL(" + Col("M", m) + ", 0) = 0", " AND ") + ";");
+            if (kind == 0 && ReportHideZeroBudget)
+                sb.AppendLine("DELETE FROM " + ResultTable + " WHERE ISNULL(Total, 0) = 0;");
+            if (kind == 1 && ReportHideZeroActual)
+                sb.AppendLine("DELETE FROM " + ResultTable + " WHERE ISNULL(Total, 0) = 0;");
             return sb.ToString();
         }
 
         protected void AddMonthColumns(Statement statement)
         {
-            AddMonths(statement, "M", null);
+            for (int m = 1; m <= 12; m++)
+            {
+                string caption = Caption(BudgetManagementConsts.MonthName(m));
+                statement.AddCol(Col("M", m), Alias, caption, 0, SqlAggregationFunction.None, ReportMonthVisible(m), false, FieldUsage.Amount);
+            }
             AddNumber(statement, "Total", "Toplam");
         }
     }

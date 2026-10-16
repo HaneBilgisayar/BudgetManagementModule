@@ -1,9 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Windows;
 using BudgetManagementModule.Common;
+using BudgetManagementModule.Services.Workbook;
 using Prism.Ioc;
 using Reeb.SqlOM;
 using Sentez.Common.Report;
@@ -14,12 +16,18 @@ using Sentez.Localization;
 namespace BudgetManagementModule.Reports
 {
     /// <summary>
-    /// Bütçe raporlarının ortak tabanı: yıl seçeneği, #BudgetRpr geçici tablosu ve ay kolonu yardımcıları.
-    /// SQL yalnızca SQL Server (T-SQL) içindir.
+    /// Bütçe raporlarının ortak tabanı: yıl seçeneği, kitap seçenekleri, #BudgetRpr geçici tablosu ve ay kolonu yardımcıları.
+    /// SQL yalnızca SQL Server (T-SQL) içindir. OptionsGroup1–3 anlamı korunur; kitap seçenekleri OptionsGroup10’dan başlar.
     /// </summary>
     public abstract class BudgetReportBase : ReportBase
     {
         protected const string YearOption = "OptionsGroup1";
+        protected const string SpanOption = "OptionsGroup10";
+        protected const string LayoutOption = "OptionsGroup11";
+        protected const string FilterOption = "OptionsGroup12";
+        protected const string MonthOptionPrefix = "BudgetMonth";
+        protected const string MeasureOption = "OptionsGroup13";
+        protected const string AccountToggleOption = "OptionsGroup14";
         protected const string ResultTable = "#BudgetRpr";
         protected const string Alias = "BudgetRpr";
 
@@ -90,6 +98,17 @@ namespace BudgetManagementModule.Reports
                 years.AddItem(y, y.ToString(CultureInfo.InvariantCulture));
             years.SelItem(current);
             LoadExtraOptions();
+        }
+
+        /// <summary>
+        /// Kod Standart şablonu yeni kolon listesiyle kurulur. Şirkette kayıtlı Standart varsa o seçili kalır;
+        /// yeni ay/yerleşim kolonlarının görünmesi için Standart bir kez yeniden kaydedilir (kullanıcı şablonları silinmez).
+        /// </summary>
+        public override void LoadStandartReports()
+        {
+            base.LoadStandartReports();
+            if (DefaultDef != null && DefaultDef.RecID < 0)
+                DefaultDef.Explanation = (Title ?? Name) + " — 2026-10-12";
         }
 
         public override void LoadReportSubInformation()
@@ -186,6 +205,203 @@ namespace BudgetManagementModule.Reports
                 sb.AppendLine(string.Join(",\r\n", rows.Skip(start).Take(900)) + ";");
             }
             return sb.ToString();
+        }
+
+        /// <summary>Kitap araç çubuğundaki seçenekleri Rapor Seçenekleri paneline ekler. Bayrak WorkbookFeatures ile aynıdır.</summary>
+        protected void LoadWorkbookOptions(WorkbookFeatures features)
+        {
+            bool layout = (features & WorkbookFeatures.Layout) == WorkbookFeatures.Layout;
+            bool filters = (features & WorkbookFeatures.RowFilters) == WorkbookFeatures.RowFilters;
+            bool balance = (features & WorkbookFeatures.BalanceFilter) == WorkbookFeatures.BalanceFilter;
+            bool measures = (features & WorkbookFeatures.Measures) == WorkbookFeatures.Measures;
+            bool toggles = (features & WorkbookFeatures.AccountToggles) == WorkbookFeatures.AccountToggles;
+
+            RepOps span = AddOptionGroup(SpanOption, Caption("Dönem"), false, EditorType.ComboBox);
+            span.AddItem(0, Caption("Yıllık"));
+            span.AddItem(1, Caption("Aylık"));
+            span.AddItem(2, Caption("Dönemsel"));
+            span.SelItem(1);
+
+            RepOps months = AddOptionGroup("OptionsGroup15", Caption("Dönemsel Aylar"), true, EditorType.CheckBox);
+            for (int m = 1; m <= 12; m++)
+            {
+                RepOps box = months.AddOption(MonthOptionPrefix + m.ToString("00", CultureInfo.InvariantCulture), Caption(BudgetManagementConsts.MonthName(m)), Visibility.Visible);
+                box.IsChecked = true;
+            }
+
+            if (layout)
+            {
+                RepOps place = AddOptionGroup(LayoutOption, Caption("Yerleşim"), false, EditorType.ComboBox);
+                place.AddItem(0, Caption("Satır"));
+                place.AddItem(1, Caption("Sütun"));
+                place.SelItem(1);
+            }
+
+            if (filters || balance)
+            {
+                RepOps filter = AddOptionGroup(FilterOption, Caption("Filtre"), true, EditorType.CheckBox);
+                if (filters)
+                {
+                    filter.AddOption("HideIdle", Caption("Boş satır gizle"), Visibility.Visible).IsChecked = true;
+                    filter.AddOption("HideZeroBudget", Caption("Bütçesi sıfır gizle"), Visibility.Visible).IsChecked = false;
+                    filter.AddOption("HideZeroActual", Caption("Fiili sıfır gizle"), Visibility.Visible).IsChecked = false;
+                }
+                if (balance)
+                    filter.AddOption("HideZeroBalance", Caption("Sıfır bakiye gizle"), Visibility.Visible).IsChecked = false;
+            }
+
+            if (toggles)
+            {
+                RepOps cols = AddOptionGroup(AccountToggleOption, Caption("Kolon"), true, EditorType.CheckBox);
+                cols.AddOption("ShowMainGroup", Caption("Ana grup"), Visibility.Visible).IsChecked = true;
+                cols.AddOption("ShowCostCenter", Caption("Masraf yeri"), Visibility.Visible).IsChecked = true;
+            }
+
+            if (measures)
+            {
+                RepOps measure = AddOptionGroup(MeasureOption, Caption("Ölçü"), true, EditorType.CheckBox);
+                measure.AddOption("ShowAmount", Caption("Tutar"), Visibility.Visible).IsChecked = true;
+                measure.AddOption("ShowQuantity", Caption("Miktar"), Visibility.Visible).IsChecked = true;
+                measure.AddOption("ShowPrice", Caption("Fiyat"), Visibility.Visible).IsChecked = true;
+            }
+        }
+
+        protected WorkbookSpan ReportSpan
+        {
+            get
+            {
+                int value = ReadInt(SpanOption, 1);
+                if (value == 0)
+                    return WorkbookSpan.Yearly;
+                if (value == 2)
+                    return WorkbookSpan.Seasonal;
+                return WorkbookSpan.Monthly;
+            }
+        }
+
+        protected bool ReportBeside => ReadInt(LayoutOption, 1) == 1;
+
+        protected bool ReportHideIdle => IsOpsChecked("HideIdle");
+        protected bool ReportHideZeroBudget => IsOpsChecked("HideZeroBudget");
+        protected bool ReportHideZeroActual => IsOpsChecked("HideZeroActual");
+        protected bool ReportHideZeroBalance => IsOpsChecked("HideZeroBalance");
+        protected bool ReportShowMainGroup => IsOpsChecked("ShowMainGroup");
+        protected bool ReportShowCostCenter => IsOpsChecked("ShowCostCenter");
+        protected bool ReportShowAmount => IsOpsChecked("ShowAmount");
+        protected bool ReportShowQuantity => IsOpsChecked("ShowQuantity");
+        protected bool ReportShowPrice => IsOpsChecked("ShowPrice");
+
+        /// <summary>Toplama giren aylar: yıllık/aylık 1–12; dönemselde Ocak–son işaretli ay. İşaret yoksa hepsi false.</summary>
+        protected bool[] ReportTotalMonths
+        {
+            get
+            {
+                if (ReportSpan != WorkbookSpan.Seasonal)
+                    return WorkbookMath.AllMonths();
+                int last = 0;
+                for (int m = 1; m <= 12; m++)
+                    if (IsOpsChecked(MonthOptionPrefix + m.ToString("00", CultureInfo.InvariantCulture)))
+                        last = m;
+                bool[] window = new bool[13];
+                for (int m = 1; m <= last; m++)
+                    window[m] = true;
+                return window;
+            }
+        }
+
+        /// <summary>Kolonu yazılacak aylar. Yıllıkta boş; dönemselde işaretliler; aylıkta 1–12.</summary>
+        protected IEnumerable<int> ReportColumnMonths
+        {
+            get
+            {
+                if (ReportSpan == WorkbookSpan.Yearly)
+                    return Enumerable.Empty<int>();
+                if (ReportSpan == WorkbookSpan.Seasonal)
+                    return Enumerable.Range(1, 12).Where(m => IsOpsChecked(MonthOptionPrefix + m.ToString("00", CultureInfo.InvariantCulture)));
+                return Enumerable.Range(1, 12);
+            }
+        }
+
+        protected bool ReportNoMonthSelected => ReportSpan == WorkbookSpan.Seasonal && !ReportColumnMonths.Any();
+
+        protected bool ReportMonthVisible(int month, bool monthlyEnabled = true)
+        {
+            if (!monthlyEnabled || ReportSpan == WorkbookSpan.Yearly)
+                return false;
+            if (ReportSpan == WorkbookSpan.Seasonal)
+                return ReportColumnMonths.Contains(month);
+            return true;
+        }
+
+        /// <summary>SQL WHERE için ay filtresi. Dönemselde işaretli aylar; işaret yoksa 1=0.</summary>
+        protected string ReportMonthSql(string monthExpr = "s.Mon")
+        {
+            if (ReportNoMonthSelected)
+                return "1 = 0";
+            if (ReportSpan != WorkbookSpan.Seasonal)
+                return monthExpr + " BETWEEN 1 AND 12";
+            return monthExpr + " IN (" + string.Join(", ", ReportColumnMonths) + ")";
+        }
+
+        /// <summary>Dağıtım gibi aralık isteyen raporlarda dönemsel min–max; aksi halde 1–12.</summary>
+        protected void ReportMonthRange(out int startMonth, out int endMonth)
+        {
+            startMonth = 1;
+            endMonth = 12;
+            if (ReportSpan != WorkbookSpan.Seasonal)
+                return;
+            List<int> months = ReportColumnMonths.ToList();
+            if (months.Count == 0)
+            {
+                startMonth = 0;
+                endMonth = 0;
+                return;
+            }
+            startMonth = months.Min();
+            endMonth = months.Max();
+        }
+
+        protected bool ReportKeep(decimal budget, decimal actual)
+        {
+            if ((ReportHideIdle || ReportHideZeroBalance) && budget == 0m && actual == 0m)
+                return false;
+            if (ReportHideZeroBudget && budget == 0m)
+                return false;
+            if (ReportHideZeroActual && actual == 0m)
+                return false;
+            return true;
+        }
+
+        protected string ReportKeepDeleteSql(string budgetCol = "BudgetTotal", string actualCol = "ActualTotal")
+        {
+            StringBuilder sb = new StringBuilder();
+            if (ReportHideIdle || ReportHideZeroBalance)
+                sb.AppendLine("DELETE FROM " + ResultTable + " WHERE ISNULL(" + budgetCol + ", 0) = 0 AND ISNULL(" + actualCol + ", 0) = 0;");
+            if (ReportHideZeroBudget)
+                sb.AppendLine("DELETE FROM " + ResultTable + " WHERE ISNULL(" + budgetCol + ", 0) = 0;");
+            if (ReportHideZeroActual)
+                sb.AppendLine("DELETE FROM " + ResultTable + " WHERE ISNULL(" + actualCol + ", 0) = 0;");
+            return sb.ToString();
+        }
+
+        protected string EmptyResultSql(string createTableSql)
+        {
+            return createTableSql + Environment.NewLine;
+        }
+
+        protected void AppendWorkbookSubInformation(bool showLayout)
+        {
+            string spanName = ReportSpan == WorkbookSpan.Yearly ? "Yıllık" : ReportSpan == WorkbookSpan.Seasonal ? "Dönemsel" : "Aylık";
+            AddReportSubInformation(Caption("Dönem") + " :", Caption(spanName));
+            if (ReportSpan == WorkbookSpan.Seasonal)
+            {
+                if (ReportNoMonthSelected)
+                    AddReportSubInformation(Caption("Ay") + " :", Caption("Ay seçilmedi"));
+                else
+                    AddReportSubInformation(Caption("Aylar") + " :", string.Join(", ", ReportColumnMonths.Select(m => Caption(BudgetManagementConsts.MonthName(m)))));
+            }
+            if (showLayout)
+                AddReportSubInformation(Caption("Yerleşim") + " :", Caption(ReportBeside ? "Sütun" : "Satır"));
         }
     }
 }

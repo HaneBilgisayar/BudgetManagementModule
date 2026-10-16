@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
     xmlns:sye="clr-namespace:Sentez.Common.Extension;assembly=LiveCore.Desktop"
@@ -32,6 +32,10 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
                             <Grid.ColumnDefinitions>
@@ -58,6 +62,18 @@
 
                             <live:LiveLabel Grid.Row="6" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Fatura Tonaj Cari Ticari Grup No}"/>
                             <live:LiveTextEdit Grid.Row="6" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="120" EditValue="{sye:SBinding Path=BudgetManagementParameters.InvoiceTonajTradingGroupId}"/>
+
+                            <live:LiveLabel Grid.Row="7" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Satış Tonaj Hizmet Özel Kodu}"/>
+                            <live:LiveTextEdit Grid.Row="7" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="220" EditValue="{sye:SBinding Path=BudgetManagementParameters.SalesServiceSpecialCode}" ToolTip="{lange:TranslateExtension Boşsa Bütçe}"/>
+
+                            <live:LiveLabel Grid.Row="8" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Fatura Satırı Kg Kolonu}"/>
+                            <live:LiveTextEdit Grid.Row="8" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="220" EditValue="{sye:SBinding Path=BudgetManagementParameters.InvoiceLineKgColumn}" ToolTip="{lange:TranslateExtension Boşsa UD_KG}"/>
+
+                            <live:LiveLabel Grid.Row="9" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Gelir Bütçe Serisi}"/>
+                            <live:LiveTextEdit Grid.Row="9" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="80" EditValue="{sye:SBinding Path=BudgetManagementParameters.IncomeBudgetSeries}" ToolTip="{lange:TranslateExtension 'İki hane. Örnek 00, numara GL00202601'}"/>
+
+                            <live:LiveLabel Grid.Row="10" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Gider Bütçe Serisi}"/>
+                            <live:LiveTextEdit Grid.Row="10" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="80" EditValue="{sye:SBinding Path=BudgetManagementParameters.ExpenseBudgetSeries}" ToolTip="{lange:TranslateExtension 'İki hane. Örnek 01, numara GD01202612'}"/>
                         </Grid>
                     </ScrollViewer>
                 </live:LiveTabItem>

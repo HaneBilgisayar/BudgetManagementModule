@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -269,7 +269,7 @@ namespace BudgetManagementModule.PresentationModels
             RefreshGrid(TransferGrid);
             StatusText = _transferLines.Count == 0
                 ? Text("Bu ay için çizelge girişi yok.")
-                : Text("Önizleme hazır. Onaylarsanız fiili kişi sayısı projenin kişi sayısı bütçe satırına yazılır.");
+                : Text("Önizleme hazır. Onaylarsanız fiili kişi sayısı personel bütçesindeki fiili kişi alanına yazılır. Tutar değişmez.");
         }
 
         void Transfer()

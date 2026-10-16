@@ -1,8 +1,9 @@
-﻿using System;
+using System;
 using System.Globalization;
 using System.Text;
 using BudgetManagementModule.Common;
 using BudgetManagementModule.Services;
+using BudgetManagementModule.Services.Workbook;
 using Prism.Ioc;
 using Reeb.SqlOM;
 using Sentez.Common.Report;
@@ -18,48 +19,43 @@ namespace BudgetManagementModule.Reports
     public class DistributionRpr : BudgetReportBase
     {
         public const string ReportName = "DistributionRpr";
-        const string StartMonthOption = "OptionsGroup2";
-        const string EndMonthOption = "OptionsGroup3";
 
         public DistributionRpr(IContainerExtension container) : base(container, ReportName, "Dağıtım Tablosu")
         {
         }
 
-        int StartMonth => Math.Min(12, Math.Max(1, ReadInt(StartMonthOption, 1)));
-
-        int EndMonth => Math.Max(StartMonth, Math.Min(12, ReadInt(EndMonthOption, 12)));
-
         protected override string OrderBy => "AccountCode, ReceiptDate, ReceiptNo, ItemOrderNo";
 
         protected override void LoadExtraOptions()
         {
-            RepOps start = AddOptionGroup(StartMonthOption, Caption("Başlangıç Ayı"), false, EditorType.ComboBox);
-            RepOps end = AddOptionGroup(EndMonthOption, Caption("Bitiş Ayı"), false, EditorType.ComboBox);
-            for (int m = 1; m <= 12; m++)
-            {
-                start.AddItem(m, BudgetManagementConsts.MonthName(m));
-                end.AddItem(m, BudgetManagementConsts.MonthName(m));
-            }
-            start.SelItem(1);
-            end.SelItem(DateTime.Today.Month);
+            LoadWorkbookOptions(WorkbookFeatures.None);
         }
 
         public override void LoadReportSubInformation()
         {
             base.LoadReportSubInformation();
-            AddReportSubInformation(Caption("Dönem") + " :", Caption(BudgetManagementConsts.MonthName(StartMonth)) + " - " + Caption(BudgetManagementConsts.MonthName(EndMonth)));
+            AppendWorkbookSubInformation(false);
         }
 
         protected override string BuildSql()
         {
+            string create =
+                "CREATE TABLE " + ResultTable + " (ProjectCode NVARCHAR(25), ProjectName NVARCHAR(100), Mon INT, MonthName NVARCHAR(20), CostCenterCode NVARCHAR(25), CostCenterName NVARCHAR(100)," +
+                "  MainAccount NVARCHAR(10), AccountCode NVARCHAR(50), AccountName NVARCHAR(100), ReceiptNo NVARCHAR(50), DocumentNo NVARCHAR(50), ReceiptTypeName NVARCHAR(30)," +
+                "  ReceiptDate DATETIME, ItemOrderNo INT, Explanation NVARCHAR(200), Debit DECIMAL(28,2), Credit DECIMAL(28,2), Net DECIMAL(28,2));";
+            if (ReportNoMonthSelected)
+                return EmptyResultSql(create);
+
+            ReportMonthRange(out int startMonth, out int endMonth);
+            if (startMonth <= 0 || endMonth <= 0)
+                return EmptyResultSql(create);
+
             string year = Year.ToString(CultureInfo.InvariantCulture);
-            string from = "DATEFROMPARTS(" + year + ", " + StartMonth + ", 1)";
-            string to = EndMonth >= 12 ? YearEnd : "DATEFROMPARTS(" + year + ", " + (EndMonth + 1) + ", 1)";
+            string from = "DATEFROMPARTS(" + year + ", " + startMonth + ", 1)";
+            string to = endMonth >= 12 ? YearEnd : "DATEFROMPARTS(" + year + ", " + (endMonth + 1) + ", 1)";
 
             StringBuilder sb = new StringBuilder();
-            sb.AppendLine("CREATE TABLE " + ResultTable + " (ProjectCode NVARCHAR(25), ProjectName NVARCHAR(100), Mon INT, MonthName NVARCHAR(20), CostCenterCode NVARCHAR(25), CostCenterName NVARCHAR(100),");
-            sb.AppendLine("  MainAccount NVARCHAR(10), AccountCode NVARCHAR(50), AccountName NVARCHAR(100), ReceiptNo NVARCHAR(50), DocumentNo NVARCHAR(50), ReceiptTypeName NVARCHAR(30),");
-            sb.AppendLine("  ReceiptDate DATETIME, ItemOrderNo INT, Explanation NVARCHAR(200), Debit DECIMAL(28,2), Credit DECIMAL(28,2), Net DECIMAL(28,2));");
+            sb.AppendLine(create);
             sb.AppendLine("INSERT INTO " + ResultTable + " (ProjectCode, ProjectName, Mon, MonthName, CostCenterCode, CostCenterName, MainAccount, AccountCode, AccountName, ReceiptNo, DocumentNo,");
             sb.AppendLine("  ReceiptTypeName, ReceiptDate, ItemOrderNo, Explanation, Debit, Credit, Net)");
             sb.AppendLine("SELECT ISNULL(p.ProjectCode, N''), ISNULL(p.ProjectName, N''), MONTH(gi.ReceiptDate), CASE MONTH(gi.ReceiptDate) " + CustomerTonajRpr.MonthNameCase() + " END,");
@@ -75,7 +71,10 @@ namespace BudgetManagementModule.Reports
             sb.AppendLine("LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = gi.ProjectId");
             sb.AppendLine("LEFT JOIN Erp_CostCenter cc WITH (NOLOCK) ON cc.RecId = gi.CostCenterId");
             sb.AppendLine("WHERE g.CompanyId = " + CompanySql);
-            sb.AppendLine("  AND gi.ReceiptDate >= " + from + " AND gi.ReceiptDate < " + to + BudgetActualService.ReceiptFilter + BudgetActualService.ExpenseAccountFilter + ";");
+            sb.AppendLine("  AND gi.ReceiptDate >= " + from + " AND gi.ReceiptDate < " + to + BudgetActualService.ReceiptFilter + BudgetActualService.ExpenseAccountFilter);
+            if (ReportSpan == WorkbookSpan.Seasonal)
+                sb.AppendLine("  AND " + ReportMonthSql("MONTH(gi.ReceiptDate)"));
+            sb.AppendLine(";");
             return sb.ToString();
         }
 
@@ -83,7 +82,7 @@ namespace BudgetManagementModule.Reports
         {
             AddText(statement, "ProjectCode", "Gider Yeri Kodu");
             AddText(statement, "ProjectName", "Gider Yeri Adı");
-            AddText(statement, "MonthName", "Ay");
+            AddText(statement, "MonthName", "Ay", ReportSpan != WorkbookSpan.Yearly);
             AddText(statement, "CostCenterCode", "Masraf Yeri Kodu");
             AddText(statement, "CostCenterName", "Masraf Yeri Adı");
             AddText(statement, "MainAccount", "Ana Hesap");

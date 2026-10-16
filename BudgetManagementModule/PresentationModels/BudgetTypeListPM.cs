@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using System.Windows;
 using BudgetManagementModule.Common;
 using LiveCore.Desktop.UI.Controls;
@@ -28,7 +28,8 @@ namespace BudgetManagementModule.PresentationModels
             Types.Columns.Add("TypeName", typeof(string));
             Types.Columns.Add("Explanation", typeof(string));
             Types.Rows.Add(BudgetManagementConsts.SalesBudgetType, Text("Satış Bütçesi"), Text("Satış (tonaj) bütçe fişleri. Live Satış Bütçe Tanımları ekranından girilir."));
-            Types.Rows.Add(BudgetManagementConsts.GLAccountBudgetType, Text("Muhasebe Bütçesi"), Text("Gider, gelir ve personel bütçesi. Aylık yyyyAA numaralı başlıklarda tutulur."));
+            Types.Rows.Add(BudgetManagementConsts.GLAccountBudgetType, Text("Muhasebe Bütçesi"), Text("Gider ve gelir bütçesi. Gelir GL, gider GD numaralı başlıklarda tutulur."));
+            Types.Rows.Add(BudgetManagementConsts.PersonnelBudgetType, Text("Personel Bütçesi"), Text("Personel gideri. Ay numarası yyyyAA. Tutar ve kişi sayısı aynı satırdadır."));
             Types.Rows.Add(BudgetManagementConsts.ForexBudgetType, Text("Döviz Kuru Bütçesi"), Text("Bütçede kullanılan dövizlerin aylık ortalama kur tahmini."));
             Types.Rows.Add(BudgetManagementConsts.OtherBudgetType, Text("Diğer"), Text("Diğer bütçe kayıtları."));
             OnPropertyChanged(nameof(TypesView));

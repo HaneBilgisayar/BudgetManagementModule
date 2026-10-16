@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -118,12 +118,9 @@ namespace BudgetManagementModule.Services.Workbook
             reel["BT"] = actualTotal;
         }
 
-        static decimal Sum(decimal[] months)
+        decimal Sum(decimal[] months)
         {
-            decimal total = 0m;
-            for (int m = 1; m <= 12; m++)
-                total += months[m];
-            return total;
+            return WorkbookMath.Sum(months, _state.UsedMonths);
         }
     }
 }

@@ -1,6 +1,9 @@
-﻿using System.Text;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
 using BudgetManagementModule.Common;
 using BudgetManagementModule.Services;
+using BudgetManagementModule.Services.Workbook;
 using Prism.Ioc;
 using Reeb.SqlOM;
 using Sentez.Common.Report;
@@ -44,6 +47,16 @@ namespace BudgetManagementModule.Reports
             view.AddItem(0, "Aylık bütçe, fiili ve fark");
             view.AddItem(1, "Yalnız yıl toplamları");
             view.SelItem(0);
+            WorkbookFeatures features = WorkbookFeatures.Layout | WorkbookFeatures.RowFilters;
+            if (Dimension == BudgetVarianceDimension.Account && !Income)
+                features |= WorkbookFeatures.BalanceFilter | WorkbookFeatures.AccountToggles;
+            LoadWorkbookOptions(features);
+        }
+
+        public override void LoadReportSubInformation()
+        {
+            base.LoadReportSubInformation();
+            AppendWorkbookSubInformation(true);
         }
 
         string DimensionColumns
@@ -109,32 +122,48 @@ namespace BudgetManagementModule.Reports
 
         protected override string BuildSql()
         {
+            string create =
+                "CREATE TABLE " + ResultTable + " (SortKey NVARCHAR(200), GroupCode NVARCHAR(25), GroupName NVARCHAR(100), ProjectCode NVARCHAR(25), ProjectName NVARCHAR(100)," +
+                "  CostCenterCode NVARCHAR(25), CostCenterName NVARCHAR(100), AccountCode NVARCHAR(50), AccountName NVARCHAR(100)," +
+                "  " + MonthDdl("B") + ", " + MonthDdl("A") + ", " + MonthDdl("D") + "," +
+                "  BudgetTotal DECIMAL(28,2), ActualTotal DECIMAL(28,2), DiffTotal DECIMAL(28,2), DiffRate DECIMAL(28,2));";
+            if (ReportNoMonthSelected)
+                return EmptyResultSql(create);
+
             string accountFilter = Income ? BudgetActualService.IncomeAccountFilter : BudgetActualService.ExpenseAccountFilter;
             byte cdType = Income ? BudgetManagementConsts.CDTypeIncome : BudgetManagementConsts.CDTypeExpense;
-            string actualValue = Income ? "ISNULL(gi.Credit, 0) - ISNULL(gi.Debit, 0)" : "ISNULL(gi.Debit, 0) - ISNULL(gi.Credit, 0)";
             string dims = AccountOnly ? "0, 0" : "ISNULL(i.CostCenterId, 0), ISNULL(i.ProjectId, 0)";
-            string actualDims = AccountOnly ? "0, 0" : "ISNULL(gi.CostCenterId, 0), ISNULL(gi.ProjectId, 0)";
+            string actualDims = AccountOnly ? "0, 0" : "ISNULL(i.CostCenterId, 0), ISNULL(i.ProjectId, 0)";
+            List<int> columns = ReportColumnMonths.ToList();
+            string budgetTotal = ReportSpan == WorkbookSpan.Seasonal && columns.Count > 0
+                ? string.Join(" + ", columns.Select(m => "ISNULL(" + Col("B", m) + ", 0)"))
+                : MonthSum("B");
+            string actualTotal = ReportSpan == WorkbookSpan.Seasonal && columns.Count > 0
+                ? string.Join(" + ", columns.Select(m => "ISNULL(" + Col("A", m) + ", 0)"))
+                : MonthSum("A");
 
             StringBuilder sb = new StringBuilder();
-            sb.AppendLine("CREATE TABLE " + ResultTable + " (SortKey NVARCHAR(200), GroupCode NVARCHAR(25), GroupName NVARCHAR(100), ProjectCode NVARCHAR(25), ProjectName NVARCHAR(100),");
-            sb.AppendLine("  CostCenterCode NVARCHAR(25), CostCenterName NVARCHAR(100), AccountCode NVARCHAR(50), AccountName NVARCHAR(100),");
-            sb.AppendLine("  " + MonthDdl("B") + ", " + MonthDdl("A") + ", " + MonthDdl("D") + ",");
-            sb.AppendLine("  BudgetTotal DECIMAL(28,2), ActualTotal DECIMAL(28,2), DiffTotal DECIMAL(28,2), DiffRate DECIMAL(28,2));");
+            sb.AppendLine(create);
             sb.AppendLine(";WITH Src (AccountId, CostCenterId, ProjectId, Mon, Bud, Act) AS (");
-            sb.AppendLine("  SELECT i.AccountId, " + dims + ", MONTH(i.StartDate), ISNULL(i.Amount, 0), CAST(0 AS DECIMAL(28,8))");
+            sb.AppendLine("  SELECT " + BudgetManagementConsts.BudgetAccountExpr + ", " + dims + ", MONTH(i.StartDate), ISNULL(i.Amount, 0), CAST(0 AS DECIMAL(28,8))");
             sb.AppendLine("  FROM Erp_BudgetItem i WITH (NOLOCK)");
             sb.AppendLine("  INNER JOIN Erp_Budget b WITH (NOLOCK) ON b.RecId = i.BudgetId");
-            sb.AppendLine("  INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = i.AccountId");
+            sb.AppendLine("  INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = " + BudgetManagementConsts.BudgetAccountExpr);
             sb.AppendLine("  WHERE b.CompanyId = " + CompanySql + " AND b.BudgetType = " + BudgetManagementConsts.GLAccountBudgetType);
             sb.AppendLine("    AND i.StartDate >= " + YearStart + " AND i.StartDate < " + YearEnd + " AND i.Pax IS NULL");
-            sb.AppendLine("    AND ISNULL(i.CDType, " + cdType + ") = " + cdType + BudgetWriter.ActiveBudgetFilter + accountFilter);
+            sb.AppendLine("    AND ISNULL(i.CDType, " + cdType + ") = " + cdType + BudgetWriter.ActiveBudgetFilter + accountFilter + (Income ? string.Empty : BudgetSettings.PersonnelLikeSql("a", false)));
+            if (!Income)
+            {
+                sb.AppendLine("  UNION ALL");
+                sb.AppendLine("  SELECT COALESCE(NULLIF(i.ItemId, 0), i.AccountId), " + dims + ", MONTH(i.StartDate), ISNULL(i.Amount, 0), CAST(0 AS DECIMAL(28,8))");
+                sb.AppendLine("  FROM Erp_BudgetItem i WITH (NOLOCK)");
+                sb.AppendLine("  INNER JOIN Erp_Budget b WITH (NOLOCK) ON b.RecId = i.BudgetId");
+                sb.AppendLine("  INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = COALESCE(NULLIF(i.ItemId, 0), i.AccountId)");
+                sb.AppendLine("  WHERE b.CompanyId = " + CompanySql + " AND b.BudgetType = " + BudgetManagementConsts.PersonnelBudgetType);
+                sb.AppendLine("    AND ISNULL(i.AccountId, 0) > 0 AND i.StartDate >= " + YearStart + " AND i.StartDate < " + YearEnd + BudgetWriter.ActiveBudgetFilter + BudgetSettings.PersonnelLikeSql("a", true));
+            }
             sb.AppendLine("  UNION ALL");
-            sb.AppendLine("  SELECT gi.AccountId, " + actualDims + ", MONTH(gi.ReceiptDate), 0, " + actualValue);
-            sb.AppendLine("  FROM Erp_GLReceiptItem gi WITH (NOLOCK)");
-            sb.AppendLine("  INNER JOIN Erp_GLReceipt g WITH (NOLOCK) ON g.RecId = gi.GLReceiptId");
-            sb.AppendLine("  INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gi.AccountId");
-            sb.AppendLine("  WHERE g.CompanyId = " + CompanySql);
-            sb.AppendLine("    AND gi.ReceiptDate >= " + YearStart + " AND gi.ReceiptDate < " + YearEnd + BudgetActualService.ReceiptFilter + accountFilter);
+            sb.Append(ActualEntryService.ReportSelect(CompanySql, YearStart, YearEnd, accountFilter, actualDims, cdType));
             sb.AppendLine(")");
             sb.AppendLine("INSERT INTO " + ResultTable + " (SortKey, " + InsertColumns + ", " + MonthList("B") + ", " + MonthList("A") + ")");
             sb.AppendLine("SELECT " + SortExpression + ", " + DimensionColumns + ",");
@@ -145,19 +174,23 @@ namespace BudgetManagementModule.Reports
             sb.AppendLine("LEFT JOIN Erp_CostCenter cc WITH (NOLOCK) ON cc.RecId = NULLIF(s.CostCenterId, 0)");
             sb.AppendLine("LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = NULLIF(s.ProjectId, 0)");
             sb.AppendLine("LEFT JOIN Erp_BudgetMainGroup mg WITH (NOLOCK) ON mg.RecId = COALESCE(NULLIF(a.BudgetGroupId, 0), NULLIF(cc.BudgetGroupId, 0)) AND ISNULL(mg.IsDeleted, 0) = 0");
-            sb.AppendLine("WHERE s.Mon BETWEEN 1 AND 12");
+            sb.AppendLine("WHERE " + ReportMonthSql("s.Mon"));
             sb.AppendLine("GROUP BY " + DimensionColumns + ";");
             sb.AppendLine("UPDATE " + ResultTable + " SET " + Months(m => Col("D", m) + " = ISNULL(" + Col("A", m) + ", 0) - ISNULL(" + Col("B", m) + ", 0)") + ",");
-            sb.AppendLine("  BudgetTotal = " + MonthSum("B") + ", ActualTotal = " + MonthSum("A") + ";");
+            sb.AppendLine("  BudgetTotal = " + budgetTotal + ", ActualTotal = " + actualTotal + ";");
             sb.AppendLine("UPDATE " + ResultTable + " SET DiffTotal = ActualTotal - BudgetTotal,");
             sb.AppendLine("  DiffRate = CASE WHEN BudgetTotal <> 0 THEN (ActualTotal - BudgetTotal) * 100 / ABS(BudgetTotal) ELSE NULL END;");
-            sb.AppendLine("DELETE FROM " + ResultTable + " WHERE BudgetTotal = 0 AND ActualTotal = 0;");
+            string keep = ReportKeepDeleteSql();
+            if (string.IsNullOrEmpty(keep))
+                sb.AppendLine("DELETE FROM " + ResultTable + " WHERE BudgetTotal = 0 AND ActualTotal = 0;");
+            else
+                sb.Append(keep);
             return sb.ToString();
         }
 
         protected override void AddColumns(Statement statement)
         {
-            bool monthly = MonthlyVisible;
+            bool accountExpense = Dimension == BudgetVarianceDimension.Account && !Income;
             switch (Dimension)
             {
                 case BudgetVarianceDimension.Group:
@@ -174,11 +207,11 @@ namespace BudgetManagementModule.Reports
                     break;
                 default:
                     AddText(statement, "GroupCode", "Grup Kodu", false);
-                    AddText(statement, "GroupName", "Grup Adı");
+                    AddText(statement, "GroupName", "Grup Adı", !accountExpense || ReportShowMainGroup);
                     if (!AccountOnly)
                     {
                         AddText(statement, "ProjectCode", "Proje Kodu");
-                        AddText(statement, "CostCenterCode", "Masraf Yeri Kodu");
+                        AddText(statement, "CostCenterCode", "Masraf Yeri Kodu", !accountExpense || ReportShowCostCenter);
                     }
                     AddText(statement, "AccountCode", "Hesap Kodu");
                     AddText(statement, "AccountName", "Hesap Adı");
@@ -186,10 +219,11 @@ namespace BudgetManagementModule.Reports
             }
             for (int m = 1; m <= 12; m++)
             {
+                bool visible = ReportMonthVisible(m, MonthlyVisible);
                 string month = Caption(BudgetManagementConsts.MonthName(m));
-                statement.AddCol(Col("B", m), Alias, month + " " + Caption("Bütçe"), 0, SqlAggregationFunction.None, monthly, false, FieldUsage.Amount);
-                statement.AddCol(Col("A", m), Alias, month + " " + Caption("Fiili"), 0, SqlAggregationFunction.None, monthly, false, FieldUsage.Amount);
-                statement.AddCol(Col("D", m), Alias, month + " " + Caption("Fark"), 0, SqlAggregationFunction.None, monthly, false, FieldUsage.Amount);
+                statement.AddCol(Col("B", m), Alias, month + " " + Caption("Bütçe"), 0, SqlAggregationFunction.None, visible, false, FieldUsage.Amount);
+                statement.AddCol(Col("A", m), Alias, month + " " + Caption("Fiili"), 0, SqlAggregationFunction.None, visible, false, FieldUsage.Amount);
+                statement.AddCol(Col("D", m), Alias, month + " " + Caption("Fark"), 0, SqlAggregationFunction.None, visible, false, FieldUsage.Amount);
             }
             AddNumber(statement, "BudgetTotal", "Toplam Bütçe");
             AddNumber(statement, "ActualTotal", "Toplam Fiili");

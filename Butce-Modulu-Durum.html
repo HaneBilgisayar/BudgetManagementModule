@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<title>Bütçe Yönetimi — Durum ve akış</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 13mm 18mm 13mm;
+    @bottom-left {
+      content: "Bütçe Yönetimi  ·  Live standart bütçe ile modül";
+      font-family: "Segoe UI", sans-serif;
+      font-size: 8.5pt;
+      color: #64748b;
+    }
+    @bottom-right {
+      content: counter(page) " / " counter(pages);
+      font-family: "Segoe UI", sans-serif;
+      font-size: 8.5pt;
+      color: #64748b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Calibri, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.45;
+    color: #1f2937;
+  }
+  h1 { font-size: 22pt; line-height: 1.15; margin: 0 0 8px; color: #fff; font-weight: 650; }
+  h2 {
+    font-size: 14pt;
+    color: #1e3a5f;
+    margin: 22px 0 8px;
+    padding-bottom: 4px;
+    border-bottom: 2px solid #0f766e;
+    page-break-after: avoid;
+  }
+  h3 { font-size: 11.5pt; color: #0f766e; margin: 14px 0 6px; page-break-after: avoid; }
+  p { margin: 0 0 8px; }
+  ul, ol { margin: 4px 0 10px; padding-left: 18px; }
+  li { margin: 0 0 4px; }
+  .cover {
+    background: #1e3a5f;
+    color: #fff;
+    padding: 28px 26px 22px;
+    margin: -2px 0 16px;
+  }
+  .cover .kicker { letter-spacing: 0.08em; text-transform: uppercase; font-size: 9pt; color: #99f6e4; margin-bottom: 10px; }
+  .cover .sub { font-size: 12pt; color: #e2e8f0; margin: 0; max-width: 640px; }
+  .meta { margin-top: 16px; font-size: 9.5pt; color: #cbd5e1; }
+  .lead {
+    background: #f0fdfa;
+    border-left: 4px solid #0f766e;
+    padding: 10px 12px;
+    margin: 0 0 12px;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 9.2pt; page-break-inside: auto; }
+  th, td { border: 1px solid #d6dde6; padding: 5px 6px; vertical-align: top; text-align: left; }
+  th { background: #1e3a5f; color: #fff; font-weight: 600; }
+  tr { page-break-inside: avoid; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .tag { display: inline-block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 3px; padding: 0 5px; font-size: 8.5pt; }
+  .tag-no { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+  .tag-core { background: #eff6ff; color: #1e3a8a; border-color: #bfdbfe; }
+  code, .no { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; background: #f1f5f9; padding: 0 3px; }
+  .flow { display: flex; gap: 6px; align-items: stretch; margin: 8px 0 14px; }
+  .box { flex: 1; background: #f8fafc; border: 1px solid #cbd5e1; border-top: 4px solid #1e3a5f; padding: 8px; font-size: 9pt; }
+  .box strong { display: block; color: #1e3a5f; margin-bottom: 3px; }
+  .arrow { align-self: center; color: #0f766e; font-weight: 700; }
+  .note { font-size: 9.5pt; color: #475569; }
+  .chapter { page-break-before: always; }
+  .keep { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="kicker">Live · Bütçe Yönetimi modülü</div>
+  <h1>Modül ne yapıyor, standart bütçe nasıl değişiyor</h1>
+  <p class="sub">DLL devreye girdiğinde çekirdek bütçe kartı yerinde kalır. Yeni kayıtlar gelir ve gideri ayrı fiş numarasına yazar. Fiili, aynı bütçe tablosunda tip 20 olarak durur.</p>
+  <div class="meta">11 Ekim 2026 · Recep Bey için durum ve akış notu<br />Kapsam: Bütçe Yönetimi harici modülü. Grafik bu belgede yoktur.</div>
+</div>
+
+<div class="lead">
+  <strong>Tek cümle.</strong> Standart Live bütçesi tek fişte her hesabı bir arada tutabilir. Modül açıkken muhasebe gideri ve geliri ayrı başlık olur: örnek <span class="no">GD01202601</span> ve <span class="no">GL00202601</span>. Fiili tutar ayrı tabloya gitmez; aynı fiş tablosunda tipi 20’dir. Raporlar bütçeyi tip 2’den, fiiliyi tip 20’den okur.
+</div>
+
+<h2>1. Standart Live bütçe (modül yokken)</h2>
+<p>Live’ın kendi bütçe kartı durur. Başlık ve satırlar <span class="no">Erp_Budget</span> ile <span class="no">Erp_BudgetItem</span> tablosundadır. Bir fişin tekilliği şirket, bütçe tipi ve bütçe numarasıdır. Başlıkta gelir veya gider alanı yoktur. Satırdaki borç / alacak işareti çekirdekte vardır; modül bunu gelir ve gider diye kullanır.</p>
+<p>Çekirdek tipler kabaca şunlardır: satış 1, muhasebe 2, nakit akış 3, satınalma 4, insan kaynakları 5, diğer 99. Modül bu listeye kolon eklemez. Döviz kuru bütçesi tip 10, elle girilen fiili tip 20 olarak aynı tabloya yazılır.</p>
+<ul>
+  <li>Aynı aya tek numara verilirse 600 gelir satırı ile 740 gider satırı aynı fişte yan yana durur. Ekran görüntüsündeki “2026 7xx gider bütçesi - Ocak” fişi bu yapıdır.</li>
+  <li>Numara çoğu yerde yıl ve aydır: 2026 Ocak için <span class="no">202601</span>.</li>
+  <li>Bütçe kartının yerleşimi, mizan dosyası ve çekirdek şema bu modülle değişmez.</li>
+</ul>
+
+<h2>2. DLL açılınca ne değişir</h2>
+<table>
+  <thead>
+    <tr><th>Konu</th><th>Standart Live</th><th>Modül devrede</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Menü</td><td>Muhasebe bütçe kartı ve listesi</td><td>“Bütçe Yönetimi” menüsü eklenir. Kart silinmez.</td></tr>
+    <tr><td>Gider ve gelir başlığı</td><td>Aynı ay tek fiş olabilir</td><td>Yeni gider kaydı GD, yeni gelir kaydı GL numarası alır. Aynı ayda iki fiş olur.</td></tr>
+    <tr><td>Eski 202601 fişi</td><td>Olduğu gibi</td><td>Numarası değişmez. Rapor, tarihi ve gelir/gider işaretine bakar; eski fiş düşmez.</td></tr>
+    <tr><td>Fiili</td><td>Ayrı bir fiili tipi yok</td><td>Aynı tabloda tip 20. Bütçe tip 2’nin üzerine yazılmaz.</td></tr>
+    <tr><td>Karışık satır</td><td>600 ve 740 aynı fişte kaydolabilir</td><td>GL fişine 7’li hesap, GD fişine 6’lı hesap kaydı engellenir. Kartın ekranı değişmez.</td></tr>
+    <tr><td>Rapor</td><td>Çekirdek bütçe raporları</td><td>Karşılaştırma, kapak, rapor kitabı, tonaj ve gelir dökümü eklenir. Grafik yoktur.</td></tr>
+    <tr><td>Yetki</td><td>Muhasebe bütçe yetkisi</td><td>Ayrıca “Bütçe Yönetimi” ağacı. Eski rol yeni kutuyu kendiliğinden açmaz.</td></tr>
+  </tbody>
+</table>
+
+<div class="flow">
+  <div class="box"><strong>1. Tanım</strong>Ana grup, hesap listesi, parametredeki seri (gelir 00, gider 01).</div>
+  <div class="arrow">→</div>
+  <div class="box"><strong>2. Bütçe</strong>Gider GD, gelir GL. Tip 2. Eski yyyyAA fiş durur.</div>
+  <div class="arrow">→</div>
+  <div class="box"><strong>3. Fiili</strong>Fiili Girişi, tip 20. İstenirse onaylı muhasebe fişinden doldurulur, sonra elle düzeltilir.</div>
+  <div class="arrow">→</div>
+  <div class="box"><strong>4. Rapor</strong>Bütçe tip 2, fiili tip 20. Kapak, kitap ve sapma raporları.</div>
+</div>
+
+<h2 class="chapter">3. Modülün yaptığı işler</h2>
+
+<h3>Tanımlar</h3>
+<ul>
+  <li><strong>Bütçe Ana Grupları.</strong> Rapor sırası ve gelir/gider işareti burada tutulur. Bu işaret çekirdek bütçe başlığına kolon olarak yazılmaz.</li>
+  <li><strong>Bütçe Tipleri.</strong> Modülün kullandığı tiplerin listesi.</li>
+  <li><strong>Gider ve Gelir Bütçe Hesapları.</strong> Hangi hesapların bütçe matrisine gireceği.</li>
+</ul>
+
+<h3>Bütçe girişleri</h3>
+<ul>
+  <li><strong>Muhasebe Gider Bütçesi.</strong> 7’li hesaplar, ay ay. Kayıt tip 2 ve GD numarasıdır. Örnek: seri 01, 2026 Ocak → <span class="no">GD01202601</span>.</li>
+  <li><strong>Muhasebe Gelir Bütçesi.</strong> İki katmanı vardır. 6’lı hesap matrisi tip 2 ve GL numarasına yazılır. Örnek: seri 00, 2026 Ocak → <span class="no">GL00202601</span>. Ekranın altındaki gelir düzeninde yalnız “Manuel” kalemler ayrı tabloya yazılır. “Bütçeden” satırlar mevcut satış (tip 1) ve muhasebe (tip 2) tutarından okunur. Toplam ve oran satırları hesaplanır, elle kaydedilmez.</li>
+  <li><strong>Personel Bütçesi.</strong> Gider tarafıdır, GD numarasına gider.</li>
+  <li><strong>Günlük Personel Çizelgesi.</strong> Proje bazında fiili kişi sayısını ilgili ayın gider bütçe fişine yazar. GD fişi varsa onu kullanır. Yoksa eski yıl-ay fişi duruyorsa ona yazar, ikisi de yoksa yeni GD fişi açar.</li>
+  <li><strong>Ortalama Döviz Kuru Bütçesi.</strong> Tip 10’dur. Numarası yıl-ay olarak kalır; GL/GD şablonuna girmez.</li>
+  <li><strong>Satış Bütçe Tanımları.</strong> Çekirdek satış bütçe listesidir (tip 1). Modül bu listenin yetkisini açmaz; muhasebe “Bütçe” yetkisi gerekir.</li>
+  <li><strong>Fiili Girişi.</strong> Yıl, gider veya gelir, on iki ay. Anahtar ay + hesap + masraf yeri + proje, tutar satırdadır. “Fişten doldur” onaylı muhasebe toplamını getirir; kullanıcı düzeltip kaydeder. Gider borç eksi alacak, gelir alacak eksi borçtur.</li>
+</ul>
+
+<h3>Aktarım ve rapor</h3>
+<ul>
+  <li><strong>Gider Bütçe Excel Aktarımı</strong> tip 2 gider fişine yazar. <strong>Satış Bütçe Excel Aktarımı</strong> satış bütçesine yazar; GL/GD numarası kullanmaz.</li>
+  <li><strong>Bütçe Rapor Kitabı.</strong> Kapak, gider (grup, masraf yeri, proje, hesap), gelir, gider yerleri, cari tonaj, satış tonaj, ana grup gider çeşidi, karşılaştırma. Sütun başlığı lacivert, alt sayfa sekmesi seçiliyken yeşildir.</li>
+  <li><strong>Sapma raporları</strong> (grup, masraf yeri, proje, gider hesap, gelir) bütçe ile fiiliyi yan yana koyar.</li>
+  <li><strong>Gelir Tablosu Dökümü.</strong> Muhasebedeki gelir tablosu tanımını okur. Kalem toplamı durur; altında üç haneli kodlar alt hesap, daha uzun kodlar detaydır. Tutar, tablonun başlangıç ve bitiş tarihi arasındaki onaylı mizan bakiyesidir. Formül satırları alt kalemlerin toplamıdır, hesaba açılmaz.</li>
+  <li><strong>Dağıtım Tablosu</strong> bütçe fiili tipi değildir. Onaylı muhasebe fiş satırlarını listeler.</li>
+  <li><strong>Tonaj.</strong> Kilogram fatura satırındaki kg kolonundan okunur. Varsayılan kolon UD_KG’dir. Bu tutar tip 20 fiili değildir.</li>
+  <li>Menüdeki <strong>Mizan</strong>, <strong>Hesap Ekstresi</strong> ve <strong>Gelir Tablosu</strong> listesi çekirdek muhasebe ekranlarıdır. Modül onları kendi yetkisine taşımaz.</li>
+</ul>
+
+<h2>4. Modülün yapmadığı işler</h2>
+<table>
+  <thead>
+    <tr><th></th><th>Durum</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Başlığa alt tip, üst tip veya yeni gelir/gider kolonu</td><td><span class="tag tag-no">Yok</span> Ayrım fiş numarası ile yapılır.</td></tr>
+    <tr><td>Eski fişlerin toplu yeniden numaralanması</td><td><span class="tag tag-no">Yok</span> 202601 yerinde kalır.</td></tr>
+    <tr><td>Çekirdek bütçe kartının yerleşimini değiştirmek</td><td><span class="tag tag-no">Yok</span> Engel, kayıt anında çalışır.</td></tr>
+    <tr><td>Grafik</td><td><span class="tag tag-no">Yok</span> Raporlar bittikten sonraki iştir.</td></tr>
+    <tr><td>Yeni bir sapma raporu yazmak</td><td><span class="tag tag-no">Yok</span> Menüdeki raporlar duruyor.</td></tr>
+    <tr><td>Fiili için ayrı tablo</td><td><span class="tag tag-no">Yok</span> Tip 20, aynı bütçe tablosu.</td></tr>
+    <tr><td>Bütçe aşımında fişi kesmek</td><td><span class="tag tag-no">Bu sürümde bağlı değil</span> Parametre ekranında “Bütçe Kontrolü Yapılsın” ve “Uyar / Engelle” durur. Muhasebe fişi kaydını henüz uyarmaz veya engellemez.</td></tr>
+    <tr><td>Döviz ve satış bütçesini GL/GD yapmak</td><td><span class="tag tag-no">Yok</span> Yalnız tip 2 ve tip 20.</td></tr>
+    <tr><td>Eski role yeni ekranı kendiliğinden açmak</td><td><span class="tag tag-no">Yok</span> Rolde kutu işaretlenir.</td></tr>
+  </tbody>
+</table>
+
+<h2 class="chapter">5. Fiş numarası</h2>
+<p>On karakterdir. Başlık alanı 25 karakter aldığı için sığar. Seri parametrededir: gelir 00, gider 01. İki hane değişirse numara da değişir.</p>
+<table>
+  <thead>
+    <tr><th>Taraf</th><th>Kalıp</th><th>Örnek</th><th>Anlamı</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Gelir</td><td>GL + seri + yıl + ay</td><td class="no">GL00202601</td><td>Seri 00, 2026 Ocak</td></tr>
+    <tr><td>Gider</td><td>GD + seri + yıl + ay</td><td class="no">GD01202612</td><td>Seri 01, 2026 Aralık</td></tr>
+    <tr><td>Eski kayıt</td><td>yıl + ay</td><td class="no">202601</td><td>Yeniden numaralanmaz</td></tr>
+  </tbody>
+</table>
+<p>Aynı numara tip 2 bütçe ile tip 20 fiili üzerinde ayrı ayrı durabilir. Tekillik tip ile beraberdir. Ocak gider bütçesi <span class="no">GD01202601</span> tip 2, Ocak gider fiili yine <span class="no">GD01202601</span> tip 20’dir. Biri diğerinin satırını silmez.</p>
+<p>Eski fiş hiç açılmazsa raporlarda durur. Aynı ay modülden yeniden kaydedilirse o satır eski fişten kalkar ve yeni numarada tek tutar olarak kalır. Böylece rapor iki kez toplamaz. Eski fişin numarası yine değişmez; dokunulmayan taraf (örneğin yalnız gider kaydedildiyse gelir satırları) eski fişte kalır.</p>
+
+<h2>6. Kayıt akış matrisi</h2>
+<table>
+  <thead>
+    <tr><th>Ne yapılır</th><th>Ekran</th><th>Tip</th><th>Numara</th><th>Sonuç</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Ocak 2026 gider bütçesi kaydı</td><td>Muhasebe Gider Bütçesi</td><td>2</td><td class="no">GD01202601</td><td>7’li hesaplar bu fişte. Gelir fişinden ayrıdır.</td></tr>
+    <tr><td>Ocak 2026 gelir bütçesi, 6’lı hesap</td><td>Muhasebe Gelir Bütçesi</td><td>2</td><td class="no">GL00202601</td><td>6’lı hesaplar bu fişte.</td></tr>
+    <tr><td>Gelir düzeninde manuel kalem</td><td>Muhasebe Gelir Bütçesi, Manuel Kalemleri Kaydet</td><td>—</td><td>—</td><td>Ayrı gelir kalem tablosuna yazılır. GL fiş numarası bu kaleme verilmez.</td></tr>
+    <tr><td>Fiili gider, aynı ay</td><td>Fiili Girişi</td><td>20</td><td class="no">GD01202601</td><td>Tip 2 bütçenin üzerine yazılmaz.</td></tr>
+    <tr><td>Fiili gelir, aynı ay</td><td>Fiili Girişi, gelir</td><td>20</td><td class="no">GL00202601</td><td>Gider fiilisinden ayrı başlıktır.</td></tr>
+    <tr><td>Fişten doldur</td><td>Fiili Girişi</td><td>20</td><td>ilgili taraf</td><td>Onaylı muhasebe toplamı gelir veya gider olarak yazılır. Kullanıcı sonra değiştirir.</td></tr>
+    <tr><td>Personel bütçesi</td><td>Personel Bütçesi</td><td>2</td><td>GD + ay</td><td>Gider başlığı.</td></tr>
+    <tr><td>Günlük puantaj aktarımı</td><td>Günlük Personel Çizelgesi</td><td>2</td><td>GD, yoksa eski yıl-ay</td><td>Proje kişi sayısı. Yeni ayda GD açılır.</td></tr>
+    <tr><td>Döviz kuru</td><td>Ortalama Döviz Kuru Bütçesi</td><td>10</td><td class="no">202601</td><td>GL/GD olmaz.</td></tr>
+    <tr><td>Satış bütçesi</td><td>Satış Bütçe Tanımları / Excel</td><td>1</td><td>satış numarası</td><td>GL/GD olmaz. Yetki muhasebe bütçesindedir.</td></tr>
+    <tr><td>Eski karışık fiş, dokunulmaz</td><td>Çekirdek bütçe kartı</td><td>2</td><td class="no">202601</td><td>Numara değişmez. Raporlarda görünür.</td></tr>
+    <tr><td>GD fişine 600 hesap</td><td>Çekirdek bütçe kartı</td><td>2 veya 20</td><td>GD…</td><td>Kayıt olmaz. Mesaj: GD fişine gelir hesabı yazılamaz.</td></tr>
+    <tr><td>GL fişine 740 hesap</td><td>Çekirdek bütçe kartı</td><td>2 veya 20</td><td>GL…</td><td>Kayıt olmaz. Mesaj: GL fişine gider hesabı yazılamaz.</td></tr>
+  </tbody>
+</table>
+
+<h2 class="chapter">7. Rapor akış matrisi</h2>
+<p>Karşılaştırma raporları bütçe numarasının şekline bakmaz. Yıl içindeki satır tarihine ve gelir/gider işaretine bakar. Bu yüzden eski <span class="no">202601</span> ile yeni GD/GL fişi aynı raporda toplanabilir. Aynı satır iki fişte birden durmasın diye, modülden yeniden kayıt o satırı eski fişten düşürür.</p>
+<table>
+  <thead>
+    <tr><th>Rapor</th><th>Bütçe nereden</th><th>Fiili nereden</th><th>Not</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Bütçe Raporu Grup, Masraf Yeri, Proje, Gider Hesap</td><td>Tip 2, gider</td><td>Tip 20, gider</td><td>Kitapta da aynı sayfalar vardır.</td></tr>
+    <tr><td>Muhasebe Gelir Bütçesi Raporu</td><td>Tip 2, gelir</td><td>Tip 20, gelir</td><td>Gelir kataloğundaki formül satırları bu fiili tipi değildir.</td></tr>
+    <tr><td>Bütçe Kapak ve ana grup</td><td>Tip 2 ve ana grup</td><td>Tip 20 tutarı</td><td>Tonaj kilogramı fatura satırındadır.</td></tr>
+    <tr><td>Gider yerleri, ana grup gider çeşidi</td><td>Tip 2 gider</td><td>Tip 20 gider</td><td>Ana grup sayfasında tutar düzeltmesi yine tip 2 fişine yazılır.</td></tr>
+    <tr><td>Cari ve satış tonaj</td><td>Satış bütçesi, tip 1</td><td>Fatura satırı kg</td><td>Tip 20 tutar kolonuna girmez.</td></tr>
+    <tr><td>Fatura Tonaj Raporu</td><td>—</td><td>Fatura</td><td>Fiş tipi ve ticari grup parametrededir.</td></tr>
+    <tr><td>Dağıtım Tablosu</td><td>—</td><td>Onaylı muhasebe fişi</td><td>Bütçe-fiili karşılaştırması değildir. Fiş listesidir.</td></tr>
+    <tr><td>Gelir Tablosu Dökümü</td><td>—</td><td>Onaylı mizan, tablo tarih aralığı</td><td>Tip 20 okumaz. Gelir tablosu tanımındaki aralıkları açar.</td></tr>
+    <tr><td>Mizan, ekstre, Gelir Tablosu listesi</td><td colspan="2">Çekirdek muhasebe</td><td>Modül menüsünden açılır. Yetki muhasebededir.</td></tr>
+  </tbody>
+</table>
+
+<h2>8. Yetki matrisi</h2>
+<p>Modül açılınca yetki ağacında “Bütçe Yönetimi” oluşur. Fiili Girişi ve Gelir Tablosu Dökümü bu ağaçtadır. Eski roller bu kutuları işaretli getirmez. İşaretsiz rol menüyü açamaz.</p>
+<table>
+  <thead>
+    <tr><th>Menü</th><th>Hangi kutuda açılır</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Fiili Girişi, gider/gelir bütçesi, personel, döviz, excel, rapor kitabı, sapma, tonaj, dağıtım, gelir dökümü, parametre, ana grup</td><td>Bütçe Yönetimi altındaki aynı adlı kutu</td></tr>
+    <tr><td>Satış Bütçe Tanımları</td><td>Muhasebe “Bütçe”. Modüldeki satış kutusu bu menüyü açmaz.</td></tr>
+    <tr><td>Mizan</td><td>Muhasebe mizan</td></tr>
+    <tr><td>Hesap Ekstresi (Muavin)</td><td>Muhasebe ekstre</td></tr>
+    <tr><td>Gelir Tablosu listesi</td><td>Muhasebe finansal tablo. Gelir Tablosu Dökümü ayrıdır ve modül kutusuyladır.</td></tr>
+  </tbody>
+</table>
+<p>Rolde en az şunlar işaretlenir: Fiili Girişi, Gelir Tablosu Dökümü, kullanılan gider ve gelir bütçesi, açılacak raporlar. Muhasebe mizanını menüden açacak kişiye muhasebe mizan yetkisi ayrıca verilir.</p>
+
+<h2>9. Örnek ay: 2026 Ocak</h2>
+<table>
+  <thead>
+    <tr><th>Belge</th><th>Tip</th><th>Numara</th><th>İçinde ne olur</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Eski karışık fiş, kayıt yenilenmedi</td><td>2</td><td class="no">202601</td><td>600 ve 740 aynı başlıkta durabilir. Rapor görür.</td></tr>
+    <tr><td>Yeni gider bütçesi</td><td>2</td><td class="no">GD01202601</td><td>Yalnız gider hesapları.</td></tr>
+    <tr><td>Yeni gelir bütçesi</td><td>2</td><td class="no">GL00202601</td><td>Yalnız gelir hesapları.</td></tr>
+    <tr><td>Gider fiili</td><td>20</td><td class="no">GD01202601</td><td>Bütçe fişinden bağımsız tutar.</td></tr>
+    <tr><td>Gelir fiili</td><td>20</td><td class="no">GL00202601</td><td>Bütçe fişinden bağımsız tutar.</td></tr>
+  </tbody>
+</table>
+<p>Çekirdek kartta GD fişi açılıp 600 yazılırsa kayıt kapanır. GL fişine 740 yazılırsa kayıt kapanır. Kartın ekran düzeni aynıdır.</p>
+
+<h2>10. Kısa cevap</h2>
+<div class="lead">
+  Fiili aynı bütçe tablosunda, tipi 20. Gelir ve gider ayrı başlık: <span class="no">GL00202601</span> / <span class="no">GD01202612</span>. Satırdaki gelir/gider işareti duruyor; başlığa yeni alan açılmadı. Yetki ağacı Bütçe Yönetimi altında; yeni ekranlar rolde işaretlenir. Raporlar menüde hazır. Grafik sonraki iş.
+</div>
+<p class="note">Parametreler: Bütçe Modülü Parametreleri. Gelir bütçe serisi 00, gider bütçe serisi 01. Seri değişirse bundan sonraki yeni fişler yeni numarayı alır; eski fişler yerinde kalır.</p>
+
+</body>
+</html>

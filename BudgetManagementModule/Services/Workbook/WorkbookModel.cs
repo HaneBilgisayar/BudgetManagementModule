@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
@@ -180,13 +180,38 @@ namespace BudgetManagementModule.Services.Workbook
 
         public bool HasMonthColumns => Span != WorkbookSpan.Yearly;
 
-        /// <summary>Toplamlara giren aylar: Yıllık ve Aylık'ta 12 ay, Dönemsel'de seçilenler.</summary>
-        public bool[] UsedMonths => Span == WorkbookSpan.Seasonal ? Months : WorkbookMath.AllMonths();
+        /// <summary>Toplama giren aylar. Dönemselde Ocak'tan işaretli son aya kadar. İşaret yoksa boş. Yıllık ve aylıkta 1-12.</summary>
+        public bool[] UsedMonths
+        {
+            get
+            {
+                if (Span != WorkbookSpan.Seasonal)
+                    return WorkbookMath.AllMonths();
+                int last = 0;
+                for (int m = 1; m <= 12; m++)
+                    if (Months[m])
+                        last = m;
+                bool[] window = new bool[13];
+                for (int m = 1; m <= last; m++)
+                    window[m] = true;
+                return window;
+            }
+        }
 
         public bool NoMonthSelected => Span == WorkbookSpan.Seasonal && !Months.Skip(1).Any(m => m);
 
-        /// <summary>Kolonu kurulan aylar: Yıllık'ta yok.</summary>
-        public IEnumerable<int> ColumnMonths => Span == WorkbookSpan.Yearly ? Enumerable.Empty<int>() : Enumerable.Range(1, 12).Where(m => UsedMonths[m]);
+        /// <summary>Ekranda kolonu olan aylar. Dönemselde yalnız işaretliler. Yıllıkta kolon yok. Aylıkta 1-12.</summary>
+        public IEnumerable<int> ColumnMonths
+        {
+            get
+            {
+                if (Span == WorkbookSpan.Yearly)
+                    return Enumerable.Empty<int>();
+                if (Span == WorkbookSpan.Seasonal)
+                    return Enumerable.Range(1, 12).Where(m => Months[m]);
+                return Enumerable.Range(1, 12);
+            }
+        }
 
         /// <summary>Ortak satır süzgeci: hareketsiz, bütçe 0 ve fiili 0 koşulları birlikte aranır.</summary>
         public bool Keep(decimal budget, decimal actual)

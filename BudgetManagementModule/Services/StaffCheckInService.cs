@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
@@ -152,39 +152,29 @@ WHERE r.Pax > 0
             sb.AppendLine("DECLARE @Pax TABLE (ProjectId INT, ActualPax INT);");
             foreach (StaffTransferLine line in valid)
                 sb.AppendLine("INSERT INTO @Pax VALUES (" + line.ProjectId + ", " + line.ActualPax + ");");
+            string numbers = string.Join(", ", valid.Select(l => l.ProjectId.ToString(CultureInfo.InvariantCulture)));
+            DataTable found = BudgetDb.Query("StaffPax", @"
+SELECT COUNT(*) AS Cnt
+FROM Erp_BudgetItem i WITH (NOLOCK)
+INNER JOIN Erp_Budget b WITH (NOLOCK) ON b.RecId = i.BudgetId
+WHERE b.CompanyId = @CompanyId AND b.BudgetType = @BudgetType AND b.BudgetNo = @BudgetNo AND ISNULL(b.IsDeleted, 0) = 0
+  AND ISNULL(i.IsDeleted, 0) = 0 AND ISNULL(i.AccountId, 0) > 0 AND ISNULL(i.ProjectId, 0) IN (" + numbers + ")",
+                BudgetDb.Args("CompanyId", BudgetDb.CompanyId, "BudgetType", BudgetManagementConsts.PersonnelBudgetType, "BudgetNo", BudgetManagementConsts.BudgetNo(year, month)));
+            if (found.Rows.Count == 0 || BudgetDb.Int(found.Rows[0]["Cnt"]) == 0)
+                return SLanguage.GetString("Bu ayın personel bütçe satırı yok. Önce personel bütçesi kaydedilir.");
+
             sb.AppendLine(@"
-DECLARE @BudgetNo NVARCHAR(25) = CONVERT(NVARCHAR(25), @Year * 100 + @Month);
-DECLARE @Start DATETIME = DATEFROMPARTS(@Year, @Month, 1);
-DECLARE @End DATETIME = EOMONTH(@Start);
-
-IF NOT EXISTS (SELECT 1 FROM Erp_Budget WHERE CompanyId = @CompanyId AND BudgetType = @BudgetType AND BudgetNo = @BudgetNo AND ISNULL(IsDeleted, 0) = 0)
-    INSERT INTO Erp_Budget (CompanyId, BudgetType, BudgetNo, StartDate, EndDate, Explanation, IsChecked, IsApproved, ApprovedAt, ApprovedBy, IsLocked, IsClosed, IsCancelled, IsDeleted, ControlCode, InsertedAt, InsertedBy)
-    VALUES (@CompanyId, @BudgetType, @BudgetNo, @Start, @End, LEFT(@Explanation + N' - ' + @BudgetNo, 100), 0, 1, GETDATE(), @UserId, 0, 0, 0, 0, 0, GETDATE(), @UserId);
-
-DECLARE @BudgetId BIGINT = (SELECT MIN(RecId) FROM Erp_Budget WHERE CompanyId = @CompanyId AND BudgetType = @BudgetType AND BudgetNo = @BudgetNo AND ISNULL(IsDeleted, 0) = 0);
-
 UPDATE i SET ActualPax = p.ActualPax, UpdatedAt = GETDATE(), UpdatedBy = @UserId
 FROM Erp_BudgetItem i
-INNER JOIN @Pax p ON p.ProjectId = i.ProjectId
-WHERE i.BudgetId = @BudgetId AND ISNULL(i.IsDeleted, 0) = 0 AND i.Pax IS NOT NULL
-  AND i.AccountId IS NULL AND i.CostCenterId IS NULL AND i.DepartmentId IS NULL;
-
-INSERT INTO Erp_BudgetItem (BudgetId, StartDate, EndDate, ProjectId, Amount, Quantity, Pax, ActualPax, CDType, Explanation, ItemOrderNo,
-                            IsDeleted, IsCancelled, IsApproved, ApprovedAt, ApprovedBy, ControlCode, InsertedAt, InsertedBy)
-SELECT @BudgetId, @Start, @End, p.ProjectId, 0, 0, 0, p.ActualPax, 1, LEFT(N'Kişi sayısı / ' + ISNULL(pr.ProjectCode, N''), 100),
-       ISNULL((SELECT MAX(x.ItemOrderNo) FROM Erp_BudgetItem x WHERE x.BudgetId = @BudgetId), 0) + ROW_NUMBER() OVER (ORDER BY pr.ProjectCode),
-       0, 0, 1, GETDATE(), @UserId, 0, GETDATE(), @UserId
-FROM @Pax p
-LEFT JOIN Erp_Project pr ON pr.RecId = p.ProjectId
-WHERE NOT EXISTS (SELECT 1 FROM Erp_BudgetItem i WHERE i.BudgetId = @BudgetId AND ISNULL(i.IsDeleted, 0) = 0 AND i.Pax IS NOT NULL
-                    AND i.AccountId IS NULL AND i.CostCenterId IS NULL AND i.DepartmentId IS NULL AND i.ProjectId = p.ProjectId);");
+INNER JOIN Erp_Budget b ON b.RecId = i.BudgetId
+INNER JOIN @Pax p ON p.ProjectId = ISNULL(i.ProjectId, 0)
+WHERE b.CompanyId = @CompanyId AND b.BudgetType = @BudgetType AND b.BudgetNo = @BudgetNo
+  AND ISNULL(b.IsDeleted, 0) = 0 AND ISNULL(i.IsDeleted, 0) = 0 AND ISNULL(i.AccountId, 0) > 0;");
             return BudgetDb.Execute(sb.ToString(), BudgetDb.Args(
                 "CompanyId", BudgetDb.CompanyId,
                 "UserId", BudgetDb.UserId,
-                "Year", year,
-                "Month", month,
-                "BudgetType", BudgetManagementConsts.GLAccountBudgetType,
-                "Explanation", SLanguage.GetString("Personel Bütçesi")));
+                "BudgetType", BudgetManagementConsts.PersonnelBudgetType,
+                "BudgetNo", BudgetManagementConsts.BudgetNo(year, month)));
         }
     }
 }

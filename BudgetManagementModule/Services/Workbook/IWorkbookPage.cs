@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Data;
 
 namespace BudgetManagementModule.Services.Workbook
@@ -32,10 +32,16 @@ namespace BudgetManagementModule.Services.Workbook
     public static class WorkbookPages
     {
         public const string CoverKey = "cover";
+        public const string CoverIcmalKey = "cover.icmal";
 
         public static readonly IReadOnlyList<IWorkbookPage> All = new List<IWorkbookPage>
         {
+            new CoverIcmalPage(),
             new CoverPage(),
+            new AntBudgetPage(AntBudgetKind.Grup),
+            new AntBudgetPage(AntBudgetKind.Yonetim),
+            new AntBudgetPage(AntBudgetKind.Hizmet740),
+            new AntBudgetPage(AntBudgetKind.Satis),
             new ExpensePage(ExpenseView.Group),
             new ExpensePage(ExpenseView.CostCenter),
             new ExpensePage(ExpenseView.Project),

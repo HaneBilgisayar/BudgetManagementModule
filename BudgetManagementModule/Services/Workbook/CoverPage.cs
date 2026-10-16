@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
@@ -35,18 +35,33 @@ namespace BudgetManagementModule.Services.Workbook
             return line.Kind == CoverKinds.Ratio ? WorkbookFormats.PerKg : WorkbookFormats.Money;
         }
 
-        public WorkbookResult Build(WorkbookContext context)
+        public             WorkbookResult Build(WorkbookContext context)
         {
             WorkbookState state = context.State;
             bool[] use = state.UsedMonths;
             bool seasonal = state.Span == WorkbookSpan.Seasonal;
-            CoverData budgetData = context.Cached(BudgetCacheKey, () => BudgetCoverService.ReadBudget(context.CompanyId, context.Year));
-            List<CoverLine> budget = BudgetCoverService.BuildForm(budgetData, use, seasonal);
+            CoverBuildResult budgetBuilt = context.Cached(BudgetCacheKey, () =>
+                BudgetCoverService.BuildReport(CoverReportCodes.Kapak, context.CompanyId, context.Year, use, seasonal, false));
+            if (!string.IsNullOrEmpty(budgetBuilt.Error))
+            {
+                WorkbookTable err = new WorkbookTable(this);
+                err.Text("Label", "Kalem", 400).Bold = true;
+                err.Result.Note = budgetBuilt.Error;
+                DataRow row = err.Add(WorkbookKinds.Header, null, null, "ERR");
+                row["Label"] = budgetBuilt.Error;
+                return err.Result;
+            }
+            List<CoverLine> budget = budgetBuilt.Lines;
             Dictionary<string, CoverLine> actual = null;
             if (state.ActualLoaded)
             {
-                CoverData actualData = context.Cached(ActualCacheKey, () => BudgetCoverService.ReadActual(context.CompanyId, context.Year));
-                actual = BudgetCoverService.BuildForm(actualData, use, seasonal).ToDictionary(l => l.Code, StringComparer.OrdinalIgnoreCase);
+                CoverBuildResult actualBuilt = context.Cached(ActualCacheKey, () =>
+                    BudgetCoverService.BuildReport(CoverReportCodes.Kapak, context.CompanyId, context.Year, use, seasonal, true));
+                if (string.IsNullOrEmpty(actualBuilt.Error))
+                {
+                    actual = actualBuilt.Lines.ToDictionary(l => l.Code, StringComparer.OrdinalIgnoreCase);
+                    BudgetCoverService.MergeActualOnlyDetails(budget, actual);
+                }
             }
 
             WorkbookTable t = new WorkbookTable(this);
@@ -54,12 +69,18 @@ namespace BudgetManagementModule.Services.Workbook
             t.Text("Label", "Kalem", 230).Bold = true;
             bool beside = state.Beside;
             List<int> months = state.ColumnMonths.ToList();
+            bool diff = state.ActualLoaded;
             foreach (int m in months)
             {
                 if (beside)
                 {
                     t.Number("B" + WorkbookMath.Mm(m), WorkbookMath.MonthName(m) + " " + WorkbookMath.T("Bütçe"));
                     t.Number("A" + WorkbookMath.Mm(m), WorkbookMath.MonthName(m) + " " + WorkbookMath.T("Fiili")).IsActual = true;
+                    if (diff)
+                    {
+                        t.Number("D" + WorkbookMath.Mm(m), WorkbookMath.MonthName(m) + " " + WorkbookMath.T("Fark"));
+                        t.Number("S" + WorkbookMath.Mm(m), WorkbookMath.MonthName(m) + " %", WorkbookFormats.P1, 80).NullText = WorkbookFormats.Dash;
+                    }
                 }
                 else
                     t.Number("B" + WorkbookMath.Mm(m), WorkbookMath.MonthName(m));
@@ -70,9 +91,21 @@ namespace BudgetManagementModule.Services.Workbook
                 WorkbookColumn total = t.Number("AT", WorkbookMath.T("Toplam Fiili"), null, 120);
                 total.Bold = true;
                 total.IsActual = true;
+                if (diff)
+                {
+                    t.Number("DT", WorkbookMath.T("Fark"), null, 110).Bold = true;
+                    t.Number("ST", "%", WorkbookFormats.P1, 80).NullText = WorkbookFormats.Dash;
+                }
             }
             else
+            {
                 t.Number("BT", WorkbookMath.T("Toplam"), null, 120).Bold = true;
+                if (diff)
+                {
+                    t.Number("DT", WorkbookMath.T("Fark"), null, 110).Bold = true;
+                    t.Number("ST", "%", WorkbookFormats.P1, 80).NullText = WorkbookFormats.Dash;
+                }
+            }
 
             foreach (CoverLine line in budget)
             {
@@ -107,17 +140,26 @@ namespace BudgetManagementModule.Services.Workbook
                     row["BT"] = hideBudget ? 0m : line.Total;
                     if (showActual)
                         row["AT"] = reel.Total;
+                    if (diff)
+                        WriteDiff(row, months, hideBudget ? null : line, showActual ? reel : null, true);
                     continue;
                 }
 
                 if (!hideBudget)
-                    Fill(t.Add(line.Kind, format, null, line.Code), line.Label, line.Months, line.Total, months);
+                {
+                    DataRow budgetRow = t.Add(line.Kind, format, null, line.Code);
+                    Fill(budgetRow, line.Label, line.Months, line.Total, months);
+                    if (diff)
+                        WriteDiff(budgetRow, months, line, showActual ? reel : null, false);
+                }
                 if (showActual)
                     Fill(t.Add(WorkbookKinds.Reel, format, null, line.Code + ":R"), hideBudget ? line.Label + " · " + WorkbookMath.T("Fiili") : WorkbookMath.T("Fiili"), reel.Months, reel.Total, months);
             }
 
             if (state.ActualLoaded)
                 t.Result.Note = WorkbookMath.T("Yıkama geliri satış bütçesi toplamıdır, fiili tutarlar fiştendir.");
+            if (!string.IsNullOrEmpty(budgetBuilt.StatusNote))
+                t.Result.Note = string.IsNullOrEmpty(t.Result.Note) ? budgetBuilt.StatusNote : t.Result.Note + " " + budgetBuilt.StatusNote;
             return t.Result;
         }
 
@@ -127,6 +169,24 @@ namespace BudgetManagementModule.Services.Workbook
             foreach (int m in months)
                 row["B" + WorkbookMath.Mm(m)] = values[m];
             row["BT"] = total;
+        }
+
+        static void WriteDiff(DataRow row, IEnumerable<int> months, CoverLine budget, CoverLine actual, bool monthColumns)
+        {
+            if (monthColumns)
+            {
+                foreach (int m in months)
+                {
+                    decimal b = budget?.Months[m] ?? 0m;
+                    decimal a = actual?.Months[m] ?? 0m;
+                    row["D" + WorkbookMath.Mm(m)] = a - b;
+                    row["S" + WorkbookMath.Mm(m)] = WorkbookMath.Deviation(b, a);
+                }
+            }
+            decimal budgetTotal = budget?.Total ?? 0m;
+            decimal actualTotal = actual?.Total ?? 0m;
+            row["DT"] = actualTotal - budgetTotal;
+            row["ST"] = WorkbookMath.Deviation(budgetTotal, actualTotal);
         }
     }
 }

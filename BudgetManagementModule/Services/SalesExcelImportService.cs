@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
@@ -39,7 +39,9 @@ namespace BudgetManagementModule.Services
     }
 
     /// <summary>
-    /// Satış (gelir) bütçe Excel aktarımı: A cari kodu, B cari adı, C–N aylık birim fiyat, 15. kolondan itibaren ikişer kolon aylık miktar.
+    /// Satış (gelir) bütçe Excel aktarımı. "BÜTÇE GELİR" sayfasında başlık satırı otel adını taşır:
+    /// cari kodu, otel adı, 12 ay kg fiyatı (önceki yıl Kasım/Aralık fiyatları atlanır), ay bazında tonaj.
+    /// Başlık bulunamazsa eski düzen kullanılır: A cari kodu, B cari adı, C–N aylık fiyat, 15. kolondan itibaren ikişer kolon aylık miktar.
     /// </summary>
     public static class SalesExcelImportService
     {
@@ -56,6 +58,8 @@ namespace BudgetManagementModule.Services
             return SLanguage.GetString(key);
         }
 
+        static readonly string[] MonthKeys = { "OCAK", "SUBAT", "MART", "NISAN", "MAYIS", "HAZIRAN", "TEMMUZ", "AGUSTOS", "EYLUL", "EKIM", "KASIM", "ARALIK" };
+
         public static List<SalesExcelRow> Read(string path, out string error)
         {
             error = null;
@@ -65,7 +69,11 @@ namespace BudgetManagementModule.Services
                 using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                 using (XLWorkbook workbook = new XLWorkbook(stream))
                 {
-                    IXLWorksheet sheet = workbook.Worksheets.FirstOrDefault();
+                    IXLWorksheet sheet = workbook.Worksheets.FirstOrDefault(w =>
+                    {
+                        string key = ExcelCells.Key(w.Name);
+                        return key.Contains("BUTCE") && key.Contains("GELIR");
+                    }) ?? workbook.Worksheets.FirstOrDefault();
                     if (sheet == null)
                     {
                         error = T("Excel sayfası yok.");
@@ -73,21 +81,35 @@ namespace BudgetManagementModule.Services
                     }
 
                     List<Account> accounts = ReadAccounts();
-                    int lastRow = Math.Min(sheet.LastRowUsed()?.RowNumber() ?? 1, 80);
-                    for (int r = 2; r <= lastRow; r++)
+                    if (!TryMap(sheet, out int headerRow, out int codeColumn, out int nameColumn, out int[] priceColumns, out int[] tonajColumns))
                     {
-                        string excelName = ExcelCells.Text(sheet.Cell(r, 2));
+                        headerRow = 1;
+                        codeColumn = 1;
+                        nameColumn = 2;
+                        priceColumns = new int[13];
+                        tonajColumns = new int[13];
+                        for (int m = 1; m <= 12; m++)
+                        {
+                            priceColumns[m] = 2 + m;
+                            tonajColumns[m] = 13 + m * 2;
+                        }
+                    }
+
+                    int lastRow = Math.Min(sheet.LastRowUsed()?.RowNumber() ?? 1, headerRow + 200);
+                    for (int r = headerRow + 1; r <= lastRow; r++)
+                    {
+                        string excelName = ExcelCells.Text(sheet.Cell(r, nameColumn));
                         if (excelName.Length == 0)
                             break;
                         string norm = ExcelCells.Normalize(excelName);
                         if (norm == "GENEL TOPLAM" || norm == "KG / GÜN / AY" || norm == "KG / GUN / AY")
                             break;
 
-                        SalesExcelRow row = new SalesExcelRow { ExcelCode = ExcelCells.Code(sheet.Cell(r, 1)), ExcelName = excelName };
+                        SalesExcelRow row = new SalesExcelRow { ExcelCode = ExcelCells.Code(sheet.Cell(r, codeColumn)), ExcelName = excelName };
                         for (int m = 1; m <= 12; m++)
                         {
-                            row.Prices[m] = ExcelCells.Number(sheet.Cell(r, 2 + m));
-                            row.Quantities[m] = ExcelCells.Number(sheet.Cell(r, 13 + m * 2));
+                            row.Prices[m] = ExcelCells.Number(sheet.Cell(r, priceColumns[m]));
+                            row.Quantities[m] = ExcelCells.Number(sheet.Cell(r, tonajColumns[m]));
                         }
                         MatchAccount(row, norm, accounts);
                         rows.Add(row);
@@ -103,6 +125,56 @@ namespace BudgetManagementModule.Services
             if (rows.Count == 0)
                 error = T("Excel'de otel satırı yok. Otel adı B kolonunda olmalı.");
             return rows;
+        }
+
+        /// <summary>Başlık satırında otel adı, 12 ay fiyatı ve tonaj kolonlarını arar. Önceki yılın Kasım/Aralık fiyatı ve ciro kolonları alınmaz.</summary>
+        static bool TryMap(IXLWorksheet sheet, out int headerRow, out int codeColumn, out int nameColumn, out int[] priceColumns, out int[] tonajColumns)
+        {
+            headerRow = 0;
+            codeColumn = 1;
+            nameColumn = 2;
+            priceColumns = new int[13];
+            tonajColumns = new int[13];
+            int lastRow = Math.Min(sheet.LastRowUsed()?.RowNumber() ?? 1, 15);
+            int lastColumn = Math.Min(sheet.LastColumnUsed()?.ColumnNumber() ?? 1, 60);
+            for (int r = 1; r <= lastRow && headerRow == 0; r++)
+            {
+                for (int c = 1; c <= lastColumn; c++)
+                {
+                    if (ExcelCells.Key(ExcelCells.Text(sheet.Cell(r, c))).StartsWith("OTEL", StringComparison.Ordinal))
+                    {
+                        headerRow = r;
+                        break;
+                    }
+                }
+            }
+            if (headerRow == 0)
+                return false;
+
+            for (int c = 1; c <= lastColumn; c++)
+            {
+                string key = ExcelCells.Key(ExcelCells.Text(sheet.Cell(headerRow, c)));
+                if (key == "KODU" || key == "CARI KODU")
+                    codeColumn = c;
+                else if (key.StartsWith("OTEL", StringComparison.Ordinal))
+                    nameColumn = c;
+                else if (key.Contains("TONAJ") && !key.Contains("TOPLAM"))
+                {
+                    for (int m = 0; m < MonthKeys.Length; m++)
+                        if (key.StartsWith(MonthKeys[m] + " ", StringComparison.Ordinal))
+                            tonajColumns[m + 1] = c;
+                }
+                else
+                {
+                    for (int m = 0; m < MonthKeys.Length; m++)
+                        if (key == MonthKeys[m])
+                            priceColumns[m + 1] = c;
+                }
+            }
+            for (int m = 1; m <= 12; m++)
+                if (priceColumns[m] == 0 || tonajColumns[m] == 0)
+                    return false;
+            return true;
         }
 
         static List<Account> ReadAccounts()
@@ -166,7 +238,7 @@ WHERE CompanyId = @CompanyId AND ISNULL(IsDeleted, 0) = 0", BudgetDb.Args("Compa
             return true;
         }
 
-        /// <summary>Özel kodu "Bütçe" olan hizmet kartları. Kolonlar: RecId, Display, UnitId.</summary>
+        /// <summary>Özel kodu parametredeki değere eşit hizmet kartları (varsayılan "Bütçe"). Kolonlar: RecId, Display, UnitId.</summary>
         public static DataTable Services()
         {
             return BudgetDb.Query("BudgetServices", @"
@@ -177,7 +249,7 @@ OUTER APPLY (
     WHERE i.UnitSetId = s.UnitId AND ISNULL(i.IsDeleted, 0) = 0
     ORDER BY ISNULL(i.IsMainUnit, 0) DESC, i.RecId) u
 WHERE s.CompanyId = @CompanyId AND s.ServiceType = 2 AND s.SpecialCode = @SpecialCode AND ISNULL(s.IsDeleted, 0) = 0
-ORDER BY s.ServiceCode", BudgetDb.Args("CompanyId", BudgetDb.CompanyId, "SpecialCode", BudgetManagementConsts.SalesServiceSpecialCode));
+ORDER BY s.ServiceCode", BudgetDb.Args("CompanyId", BudgetDb.CompanyId, "SpecialCode", BudgetSettings.SalesServiceSpecialCode));
         }
 
         public static int KgUnitId()

@@ -1,9 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
 using System.Linq;
 using BudgetManagementModule.Common;
+using BudgetManagementModule.Services.Workbook;
 using Sentez.Localization;
 
 namespace BudgetManagementModule.Services
@@ -34,20 +35,30 @@ namespace BudgetManagementModule.Services
         internal decimal[] Kur = new decimal[13];
     }
 
+    /// <summary>Kapak satır kovası: hesap önekine göre gelir, indirim (61x) veya gider.</summary>
+    internal enum CoverBucket
+    {
+        None = 0,
+        Income = 1,
+        Discount = 2,
+        Expense = 3
+    }
+
     internal sealed class CoverGroup
     {
         public int RecId;
         public string Code;
         public string Name;
         public int IncomeOrder;
-        public int ExpenseOrder;
+        public int ExpenseOrderRaw;
+        public CoverBucket Bucket;
         public decimal[] Months = new decimal[13];
     }
 
     /// <summary>
     /// Bütçe kapak formu: yılın gelir, gider, tonaj, kur ve kg başı özeti.
-    /// Gelir grubu: kodu "GL" ile başlayan ana grup; diğerleri gider. "YIKAMA GELİRİ" grubunun bütçesi satış bütçesinden (tip 1) gelir.
-    /// Seçilmeyen aylar 0 yazılır. Dönemsel görünümde kur, kg oranları ve döviz gelir toplamı seçili aylardaki sıfır olmayan hücrelerin ortalamasıdır.
+    /// Satır yeri hesap önekiyle (IncomePage.StatementSign) belirlenir; grup kodunun GL/GÇ olmasına bakılmaz.
+    /// 60/64/67 gelir, 61x gelir altında indirim, 62/63/65–69 ve 7xx gider (ekranda artı). Yıkama geliri satış bütçesinden gelir.
     /// </summary>
     public static class BudgetCoverService
     {
@@ -61,12 +72,113 @@ namespace BudgetManagementModule.Services
 
         public static List<CoverLine> Budget(int companyId, int year, bool[] months = null, bool seasonal = false)
         {
-            return BuildForm(ReadBudget(companyId, year), months ?? AllMonths(), seasonal);
+            return BuildFromTemplate(CoverReportCodes.Kapak, companyId, year, months ?? AllMonths(), seasonal, false);
         }
 
         public static List<CoverLine> Actual(int companyId, int year, bool[] months = null, bool seasonal = false)
         {
-            return BuildForm(ReadActual(companyId, year), months ?? AllMonths(), seasonal);
+            return BuildFromTemplate(CoverReportCodes.Kapak, companyId, year, months ?? AllMonths(), seasonal, true);
+        }
+
+        public static List<CoverLine> IcmalBudget(int companyId, int year, bool[] months = null, bool seasonal = false)
+        {
+            return BuildFromTemplate(CoverReportCodes.Icmal, companyId, year, months ?? AllMonths(), seasonal, false);
+        }
+
+        public static List<CoverLine> IcmalActual(int companyId, int year, bool[] months = null, bool seasonal = false)
+        {
+            return BuildFromTemplate(CoverReportCodes.Icmal, companyId, year, months ?? AllMonths(), seasonal, true);
+        }
+
+        public static CoverBuildResult BuildReport(string reportCode, int companyId, int year, bool[] months = null, bool seasonal = false, bool actual = false)
+        {
+            return CoverTemplateEngine.Build(reportCode, companyId, year, months ?? AllMonths(), seasonal, actual);
+        }
+
+        static List<CoverLine> BuildFromTemplate(string reportCode, int companyId, int year, bool[] months, bool seasonal, bool actual)
+        {
+            CoverBuildResult built = CoverTemplateEngine.Build(reportCode, companyId, year, months, seasonal, actual);
+            if (!string.IsNullOrEmpty(built.Error))
+            {
+                return new List<CoverLine>
+                {
+                    new CoverLine { Code = "ERR", Label = built.Error, Kind = CoverKinds.Header }
+                };
+            }
+            return built.Lines;
+        }
+
+        /// <summary>
+        /// Detay kodu G{RecId}B{bucket} (1 gelir, 2 indirim/61x, 3 gider).
+        /// Yalnız-fiili satırlar: gelir → GELİRLER TOPLAMI öncesi; indirim → Net Kg öncesi; gider → GİDERLER TOPLAMI öncesi.
+        /// </summary>
+        public static void MergeActualOnlyDetails(List<CoverLine> budget, IDictionary<string, CoverLine> actual)
+        {
+            if (budget == null || actual == null || actual.Count == 0)
+                return;
+            HashSet<string> existing = new HashSet<string>(budget.Select(l => l.Code), StringComparer.OrdinalIgnoreCase);
+            int gelirTop = IndexOfCode(budget, "GELIR_TOP");
+            int netKg = IndexOfCode(budget, "NET_KG");
+            int giderTop = IndexOfCode(budget, "GIDER_TOP");
+            if (gelirTop < 0)
+                gelirTop = budget.Count;
+            if (netKg < 0)
+                netKg = gelirTop;
+            if (giderTop < 0)
+                giderTop = budget.Count;
+
+            List<CoverLine> incomeExtra = new List<CoverLine>();
+            List<CoverLine> discountExtra = new List<CoverLine>();
+            List<CoverLine> expenseExtra = new List<CoverLine>();
+            foreach (CoverLine reel in actual.Values.Where(l => l.Kind == CoverKinds.Detail).OrderBy(l => l.Label, StringComparer.OrdinalIgnoreCase))
+            {
+                if (existing.Contains(reel.Code))
+                    continue;
+                CoverLine placeholder = new CoverLine
+                {
+                    Code = reel.Code,
+                    Label = reel.Label,
+                    Kind = CoverKinds.Detail,
+                    Months = new decimal[13],
+                    Total = 0m
+                };
+                int bucket = DetailBucket(reel.Code);
+                if (bucket == 1)
+                    incomeExtra.Add(placeholder);
+                else if (bucket == 2)
+                    discountExtra.Add(placeholder);
+                else if (bucket == 3)
+                    expenseExtra.Add(placeholder);
+            }
+
+            if (incomeExtra.Count > 0)
+            {
+                budget.InsertRange(gelirTop, incomeExtra);
+                netKg += incomeExtra.Count;
+                giderTop += incomeExtra.Count;
+            }
+            if (discountExtra.Count > 0)
+            {
+                budget.InsertRange(netKg, discountExtra);
+                giderTop += discountExtra.Count;
+            }
+            if (expenseExtra.Count > 0)
+                budget.InsertRange(giderTop, expenseExtra);
+        }
+
+        static int IndexOfCode(List<CoverLine> rows, string code)
+        {
+            return rows.FindIndex(l => string.Equals(l.Code, code, StringComparison.OrdinalIgnoreCase));
+        }
+
+        static int DetailBucket(string code)
+        {
+            if (string.IsNullOrEmpty(code))
+                return 0;
+            int at = code.LastIndexOf('B');
+            if (at < 0 || at >= code.Length - 1)
+                return 0;
+            return int.TryParse(code.Substring(at + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out int bucket) ? bucket : 0;
         }
 
         public static CoverData ReadBudget(int companyId, int year)
@@ -92,7 +204,7 @@ namespace BudgetManagementModule.Services
 
         #region Okuma
 
-        static List<CoverGroup> ReadGroups(int companyId)
+        static List<CoverGroup> ReadGroupTemplates(int companyId)
         {
             DataTable table = BudgetDb.Query("CoverGroups", @"
 SELECT RecId, ISNULL(BudgetGroupCode, N'') AS Code, ISNULL(BudgetGroupName, N'') AS Name, IncomeOrderNo, ExpenseOrderNo
@@ -104,60 +216,112 @@ ORDER BY BudgetGroupCode, RecId", BudgetDb.Args("CompanyId", companyId));
                 RecId = BudgetDb.Int(r["RecId"]),
                 Code = BudgetDb.Str(r["Code"]).Trim(),
                 Name = BudgetDb.Str(r["Name"]).Trim(),
-                IncomeOrder = BudgetGroupOrder.Key(r["IncomeOrderNo"]),
-                ExpenseOrder = BudgetGroupOrder.Key(r["ExpenseOrderNo"])
+                IncomeOrder = BudgetDb.Int(r["IncomeOrderNo"]),
+                ExpenseOrderRaw = BudgetDb.Int(r["ExpenseOrderNo"])
             }).ToList();
         }
 
-        static void Fill(List<CoverGroup> groups, DataTable amounts)
+        /// <summary>61x indirim; 60/64/67 gelir; 62/63/65–69 ve 7xx gider. StatementSign ile aynı önek tablosu.</summary>
+        internal static CoverBucket BucketOf(string accountCode)
         {
-            Dictionary<int, CoverGroup> byId = groups.ToDictionary(g => g.RecId);
+            string digits = new string((accountCode ?? string.Empty).Where(char.IsDigit).ToArray());
+            if (digits.Length >= 2 && digits.StartsWith("61", StringComparison.Ordinal))
+                return CoverBucket.Discount;
+            if (digits.Length > 0 && digits[0] == '7')
+                return CoverBucket.Expense;
+            int sign = IncomePage.StatementSign(accountCode);
+            if (sign > 0)
+                return CoverBucket.Income;
+            if (sign < 0)
+                return CoverBucket.Expense;
+            return CoverBucket.None;
+        }
+
+        static CoverGroup Ensure(Dictionary<(int, CoverBucket), CoverGroup> map, List<CoverGroup> templates, int groupId, CoverBucket bucket)
+        {
+            var key = (groupId, bucket);
+            if (map.TryGetValue(key, out CoverGroup existing))
+                return existing;
+            CoverGroup template = templates.FirstOrDefault(t => t.RecId == groupId);
+            if (template == null)
+                return null;
+            CoverGroup created = new CoverGroup
+            {
+                RecId = template.RecId,
+                Code = template.Code,
+                Name = template.Name,
+                IncomeOrder = template.IncomeOrder,
+                ExpenseOrderRaw = template.ExpenseOrderRaw,
+                Bucket = bucket,
+                Months = new decimal[13]
+            };
+            map[key] = created;
+            return created;
+        }
+
+        static void Fill(List<CoverGroup> templates, Dictionary<(int, CoverBucket), CoverGroup> map, DataTable amounts)
+        {
             foreach (DataRow row in amounts.Rows)
             {
                 int month = BudgetDb.Int(row["Mon"]);
-                if (month < 1 || month > 12 || !byId.TryGetValue(BudgetDb.Int(row["GroupId"]), out CoverGroup group))
+                if (month < 1 || month > 12)
                     continue;
-                group.Months[month] += BudgetDb.Dec(row["Amount"]);
+                CoverBucket bucket = BucketOf(BudgetDb.Str(row["AccountCode"]));
+                if (bucket == CoverBucket.None)
+                    continue;
+                CoverGroup group = Ensure(map, templates, BudgetDb.Int(row["GroupId"]), bucket);
+                if (group == null)
+                    continue;
+                decimal amount = Math.Abs(BudgetDb.Dec(row["Amount"]));
+                group.Months[month] += amount;
             }
         }
 
-        static List<CoverGroup> ReadBudgetGroups(int companyId, int year)
-        {
-            List<CoverGroup> groups = ReadGroups(companyId);
-            Fill(groups, BudgetDb.Query("CoverBudget", @"
-SELECT mg.RecId AS GroupId, MONTH(i.StartDate) AS Mon, SUM(ISNULL(i.Amount, 0)) AS Amount
+        const string CoverAmountSelect = @"
+SELECT mg.RecId AS GroupId, MONTH(i.StartDate) AS Mon, ISNULL(a.AccountCode, N'') AS AccountCode, SUM(ISNULL(i.Amount, 0)) AS Amount
 FROM Erp_BudgetItem i WITH (NOLOCK)
 INNER JOIN Erp_Budget b WITH (NOLOCK) ON b.RecId = i.BudgetId
-LEFT JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = COALESCE(NULLIF(i.AccountId, 0), NULLIF(i.ItemId, 0))
+LEFT JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = COALESCE(NULLIF(i.ItemId, 0), i.AccountId)
 LEFT JOIN Erp_CostCenter cc WITH (NOLOCK) ON cc.RecId = i.CostCenterId
-INNER JOIN Erp_BudgetMainGroup mg WITH (NOLOCK) ON mg.RecId = COALESCE(NULLIF(a.BudgetGroupId, 0), NULLIF(cc.BudgetGroupId, 0)) AND ISNULL(mg.IsDeleted, 0) = 0
+INNER JOIN Erp_BudgetMainGroup mg WITH (NOLOCK) ON mg.RecId = COALESCE(NULLIF(a.BudgetGroupId, 0), NULLIF(cc.BudgetGroupId, 0)) AND ISNULL(mg.IsDeleted, 0) = 0";
+
+        static List<CoverGroup> ReadBudgetGroups(int companyId, int year)
+        {
+            List<CoverGroup> templates = ReadGroupTemplates(companyId);
+            var map = new Dictionary<(int, CoverBucket), CoverGroup>();
+            Fill(templates, map, BudgetDb.Query("CoverBudget", CoverAmountSelect + @"
 WHERE b.CompanyId = @CompanyId AND b.BudgetType = @BudgetType AND i.Pax IS NULL AND ISNULL(i.IsApproved, 0) = 1
-  AND i.StartDate >= DATEFROMPARTS(@Year, 1, 1) AND i.StartDate < DATEFROMPARTS(@Year + 1, 1, 1)" + BudgetWriter.ActiveBudgetFilter + @"
-GROUP BY mg.RecId, MONTH(i.StartDate)", BudgetDb.Args("CompanyId", companyId, "Year", year, "BudgetType", BudgetManagementConsts.GLAccountBudgetType)));
+  AND i.StartDate >= DATEFROMPARTS(@Year, 1, 1) AND i.StartDate < DATEFROMPARTS(@Year + 1, 1, 1)" + BudgetWriter.ActiveBudgetFilter + BudgetSettings.PersonnelLikeSql("a", false) + @"
+GROUP BY mg.RecId, MONTH(i.StartDate), a.AccountCode", BudgetDb.Args("CompanyId", companyId, "Year", year, "BudgetType", BudgetManagementConsts.GLAccountBudgetType)));
+            Fill(templates, map, BudgetDb.Query("CoverPersonnel", @"
+SELECT mg.RecId AS GroupId, MONTH(i.StartDate) AS Mon, ISNULL(a.AccountCode, N'') AS AccountCode, SUM(ISNULL(i.Amount, 0)) AS Amount
+FROM Erp_BudgetItem i WITH (NOLOCK)
+INNER JOIN Erp_Budget b WITH (NOLOCK) ON b.RecId = i.BudgetId
+INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = COALESCE(NULLIF(i.ItemId, 0), i.AccountId)
+INNER JOIN Erp_BudgetMainGroup mg WITH (NOLOCK) ON mg.RecId = a.BudgetGroupId AND ISNULL(mg.IsDeleted, 0) = 0
+WHERE b.CompanyId = @CompanyId AND b.BudgetType = @BudgetType AND ISNULL(i.AccountId, 0) > 0
+  AND i.StartDate >= DATEFROMPARTS(@Year, 1, 1) AND i.StartDate < DATEFROMPARTS(@Year + 1, 1, 1)" + BudgetWriter.ActiveBudgetFilter + BudgetSettings.PersonnelLikeSql("a", true) + @"
+GROUP BY mg.RecId, MONTH(i.StartDate), a.AccountCode", BudgetDb.Args("CompanyId", companyId, "Year", year, "BudgetType", BudgetManagementConsts.PersonnelBudgetType)));
 
             decimal[] sales = ToArray(ReadSalesBudget(companyId, year, "Amount"));
-            foreach (CoverGroup group in groups.Where(g => IsWashIncome(g.Name)))
-                Array.Copy(sales, group.Months, 13);
-            return groups;
+            foreach (CoverGroup template in templates.Where(g => IsWashIncome(g.Name)))
+            {
+                CoverGroup wash = Ensure(map, templates, template.RecId, CoverBucket.Income);
+                if (wash != null)
+                    Array.Copy(sales, wash.Months, 13);
+            }
+            return map.Values.ToList();
         }
 
         static List<CoverGroup> ReadActualGroups(int companyId, int year)
         {
-            List<CoverGroup> groups = ReadGroups(companyId);
-            Fill(groups, BudgetDb.Query("CoverActual", @"
-SELECT mg.RecId AS GroupId, MONTH(gi.ReceiptDate) AS Mon,
-       SUM(CASE WHEN mg.BudgetGroupCode LIKE N'GÇ%' OR mg.BudgetGroupCode LIKE N'GC%'
-                THEN ISNULL(gi.Debit, 0) - ISNULL(gi.Credit, 0)
-                ELSE ISNULL(gi.Credit, 0) - ISNULL(gi.Debit, 0) END) AS Amount
-FROM Erp_GLReceiptItem gi WITH (NOLOCK)
-INNER JOIN Erp_GLReceipt g WITH (NOLOCK) ON g.RecId = gi.GLReceiptId
-LEFT JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gi.AccountId
-LEFT JOIN Erp_CostCenter cc WITH (NOLOCK) ON cc.RecId = gi.CostCenterId
-INNER JOIN Erp_BudgetMainGroup mg WITH (NOLOCK) ON mg.RecId = COALESCE(NULLIF(a.BudgetGroupId, 0), NULLIF(cc.BudgetGroupId, 0)) AND ISNULL(mg.IsDeleted, 0) = 0
-WHERE g.CompanyId = @CompanyId
-  AND gi.ReceiptDate >= DATEFROMPARTS(@Year, 1, 1) AND gi.ReceiptDate < DATEFROMPARTS(@Year + 1, 1, 1)" + BudgetActualService.ReceiptFilter + @"
-GROUP BY mg.RecId, MONTH(gi.ReceiptDate)", BudgetDb.Args("CompanyId", companyId, "Year", year)));
-            return groups;
+            List<CoverGroup> templates = ReadGroupTemplates(companyId);
+            var map = new Dictionary<(int, CoverBucket), CoverGroup>();
+            Fill(templates, map, BudgetDb.Query("CoverActual", CoverAmountSelect + @"
+WHERE b.CompanyId = @CompanyId AND b.BudgetType = @BudgetType AND i.Pax IS NULL
+  AND i.StartDate >= DATEFROMPARTS(@Year, 1, 1) AND i.StartDate < DATEFROMPARTS(@Year + 1, 1, 1)" + BudgetWriter.ActiveBudgetFilter + @"
+GROUP BY mg.RecId, MONTH(i.StartDate), a.AccountCode", BudgetDb.Args("CompanyId", companyId, "Year", year, "BudgetType", BudgetManagementConsts.ActualBudgetType)));
+            return map.Values.ToList();
         }
 
         /// <summary>Satış bütçesi (tip 1) aylık miktar veya tutar. Carisiz satır, aynı hizmetin carili satırı yoksa sayılır.</summary>
@@ -294,26 +458,38 @@ ORDER BY ForexCode, RecId").Rows.Cast<DataRow>()
 
         #region Form
 
-        static bool IsIncome(CoverGroup group)
-        {
-            return group.Code.StartsWith("GL", StringComparison.OrdinalIgnoreCase);
-        }
-
-        static int ExpenseRank(CoverGroup group)
-        {
-            if (group.Code.StartsWith("GD", StringComparison.OrdinalIgnoreCase))
-                return 0;
-            if (group.Code.StartsWith("GÇ", StringComparison.OrdinalIgnoreCase) || group.Code.StartsWith("GC", StringComparison.OrdinalIgnoreCase))
-                return 1;
-            return 2;
-        }
-
         static decimal[] Mask(decimal[] months, bool[] use)
         {
             decimal[] result = new decimal[13];
             for (int m = 1; m <= 12; m++)
                 result[m] = use[m] ? months[m] : 0m;
             return result;
+        }
+
+        static IEnumerable<CoverGroup> OrderedIncome(IEnumerable<CoverGroup> groups)
+        {
+            return groups.Where(g => g.Bucket == CoverBucket.Income)
+                .OrderBy(g => g.IncomeOrder > 0 ? 0 : 1)
+                .ThenBy(g => g.IncomeOrder > 0 ? g.IncomeOrder : 0)
+                .ThenBy(g => g.Code, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(g => g.RecId);
+        }
+
+        static IEnumerable<CoverGroup> OrderedDiscount(IEnumerable<CoverGroup> groups)
+        {
+            return groups.Where(g => g.Bucket == CoverBucket.Discount)
+                .OrderBy(g => g.Code, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(g => g.RecId);
+        }
+
+        /// <summary>Dolu ExpenseOrderNo önce; boş sıra grup koduna göre gider bloğu içinde kalır.</summary>
+        static IEnumerable<CoverGroup> OrderedExpense(IEnumerable<CoverGroup> groups)
+        {
+            return groups.Where(g => g.Bucket == CoverBucket.Expense)
+                .OrderBy(g => g.ExpenseOrderRaw > 0 ? 0 : 1)
+                .ThenBy(g => g.ExpenseOrderRaw > 0 ? g.ExpenseOrderRaw : 0)
+                .ThenBy(g => g.Code, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(g => g.RecId);
         }
 
         /// <summary>Formu kurar. Seçilmeyen aylar 0 yazılır; seasonal true ise oran ve kur toplamları sıfır olmayan ayların ortalamasıdır.</summary>
@@ -325,7 +501,8 @@ ORDER BY ForexCode, RecId").Rows.Cast<DataRow>()
                 Code = g.Code,
                 Name = g.Name,
                 IncomeOrder = g.IncomeOrder,
-                ExpenseOrder = g.ExpenseOrder,
+                ExpenseOrderRaw = g.ExpenseOrderRaw,
+                Bucket = g.Bucket,
                 Months = Mask(g.Months, use)
             }).ToList();
 
@@ -336,27 +513,34 @@ ORDER BY ForexCode, RecId").Rows.Cast<DataRow>()
             rows.Add(kurRow);
             rows.Add(Header("GELIR_HDR", Caption("GELİRLER")));
 
-            List<CoverGroup> income = groups.Where(IsIncome).OrderBy(g => g.IncomeOrder).ThenBy(g => g.Code, StringComparer.OrdinalIgnoreCase).ThenBy(g => g.RecId).ToList();
-            List<CoverGroup> expense = groups.Where(g => !IsIncome(g)).OrderBy(g => g.ExpenseOrder).ThenBy(ExpenseRank).ThenBy(g => g.Code, StringComparer.OrdinalIgnoreCase).ThenBy(g => g.RecId).ToList();
+            // Gelir tablosu yapısı (2026 GELİR BÜTÇE): brüt satırlar → GELİRLER TOPLAMI → Brüt/Satış Kg → iade/iskonto → Net Kg.
+            // GELİRLER TOPLAMI brüttür; iade/iskonto ayrıca gösterilir ve Net / Kâr hesabından düşülür. Gider toplamına girmez.
+            List<CoverGroup> income = OrderedIncome(groups).ToList();
+            List<CoverGroup> discounts = OrderedDiscount(groups).ToList();
+            List<CoverGroup> expense = OrderedExpense(groups).ToList();
 
             foreach (CoverGroup group in income)
                 rows.Add(Detail(group));
-            decimal[] gelir = SumRows(income);
-            rows.Add(MoneyTotal("GELIR_TOP", Caption("GELİRLER TOPLAMI"), gelir));
 
-            decimal[] diger = SumNamed(groups, "GL13");
-            decimal[] iade = SumNamed(groups, "GD01");
-            decimal[] iskonto = SumNamed(groups, "GD02");
-            decimal[] amortisman = SumNamed(groups, BudgetManagementConsts.AmortizationGroupCode);
-            decimal[] finansman = SumNamed(groups, string.Empty, "FİNANSMAN", "FINANSMAN", "KUR FARK");
+            decimal[] gelirBrut = SumRows(income);
+            decimal[] indirim = SumRows(discounts);
+            rows.Add(MoneyTotal("GELIR_TOP", Caption("GELİRLER TOPLAMI"), gelirBrut));
+
+            decimal[] diger = SumDigerFaaliyetGelir(income);
+            decimal[] amortisman = SumNamed(expense, BudgetManagementConsts.AmortizationGroupCode);
+            decimal[] finansman = SumNamed(expense, string.Empty, "FİNANSMAN", "FINANSMAN", "KUR FARK");
             decimal[] gider = SumRows(expense);
             decimal[] kg = tonajRow.Months;
             decimal[] fx = kurRow.Months;
             decimal kgTotal = tonajRow.Total;
 
-            rows.Add(Ratio("BRUT_KG", Caption("Brüt Gelir Kg"), m => gelir[m], kg, kgTotal, seasonal));
-            rows.Add(Ratio("SATIS_KG", Caption("Satış Fiyat Kg"), m => gelir[m] - diger[m], kg, kgTotal, seasonal));
-            CoverLine net = Ratio("NET_KG", Caption("Net Gelir Kg"), m => gelir[m] - diger[m] - Math.Abs(iade[m]) - Math.Abs(iskonto[m]), kg, kgTotal, seasonal);
+            rows.Add(Ratio("BRUT_KG", Caption("Brüt Gelir Kg"), m => gelirBrut[m], kg, kgTotal, seasonal));
+            rows.Add(Ratio("SATIS_KG", Caption("Satış Fiyat Kg"), m => gelirBrut[m] - diger[m], kg, kgTotal, seasonal));
+
+            foreach (CoverGroup group in discounts)
+                rows.Add(Detail(group));
+
+            CoverLine net = Ratio("NET_KG", Caption("Net Gelir Kg (iade-isk. düşülmüş)"), m => gelirBrut[m] - diger[m] - indirim[m], kg, kgTotal, seasonal);
             rows.Add(net);
             CoverLine fxRow = new CoverLine { Code = "FX_GELIR", Label = Caption("Döviz Gelir"), Kind = CoverKinds.Ratio };
             for (int m = 1; m <= 12; m++)
@@ -374,7 +558,7 @@ ORDER BY ForexCode, RecId").Rows.Cast<DataRow>()
             decimal[] ebitda = new decimal[13];
             for (int m = 1; m <= 12; m++)
             {
-                kar[m] = gelir[m] - gider[m];
+                kar[m] = gelirBrut[m] - indirim[m] - gider[m];
                 amortHaric[m] = kar[m] + amortisman[m];
                 ebitda[m] = amortHaric[m] + finansman[m];
             }
@@ -395,7 +579,8 @@ ORDER BY ForexCode, RecId").Rows.Cast<DataRow>()
 
         static CoverLine Detail(CoverGroup group)
         {
-            CoverLine row = new CoverLine { Code = "G" + group.RecId.ToString(CultureInfo.InvariantCulture), Label = string.IsNullOrWhiteSpace(group.Name) ? group.Code : group.Name, Kind = CoverKinds.Detail };
+            string code = "G" + group.RecId.ToString(CultureInfo.InvariantCulture) + "B" + ((int)group.Bucket).ToString(CultureInfo.InvariantCulture);
+            CoverLine row = new CoverLine { Code = code, Label = string.IsNullOrWhiteSpace(group.Name) ? group.Code : group.Name, Kind = CoverKinds.Detail };
             Array.Copy(group.Months, row.Months, 13);
             row.Total = Sum(row.Months);
             return row;
@@ -456,6 +641,15 @@ ORDER BY ForexCode, RecId").Rows.Cast<DataRow>()
                     total[m] += group.Months[m];
             }
             return total;
+        }
+
+        /// <summary>Satış Fiyat Kg paydasından düşülen diğer faaliyet geliri: GL13 veya adında 64+67 / diğ.faal geçen satır.</summary>
+        static decimal[] SumDigerFaaliyetGelir(IEnumerable<CoverGroup> income)
+        {
+            decimal[] byCode = SumNamed(income, "GL13");
+            if (Sum(byCode) != 0m)
+                return byCode;
+            return SumNamed(income, string.Empty, "64+67", "DİĞ.FAAL", "DIG.FAAL", "DİĞER FAALİYET", "DIGER FAALIYET");
         }
 
         static decimal Sum(decimal[] months)

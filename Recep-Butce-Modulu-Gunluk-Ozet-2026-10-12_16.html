@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"/>
+<title>Bütçe Yönetimi Modülü — Günlük Geliştirme Özeti (Recep Bey)</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", "Calibri", Arial, sans-serif;
+    color: #1a1a1a;
+    font-size: 10.5pt;
+    line-height: 1.45;
+    margin: 0;
+  }
+  .cover {
+    border-bottom: 3px solid #0F2744;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+  }
+  .cover h1 {
+    margin: 0 0 6px 0;
+    font-size: 18pt;
+    color: #0F2744;
+    font-weight: 700;
+  }
+  .meta { color: #445; font-size: 9.5pt; }
+  .meta strong { color: #0F2744; }
+  .intro {
+    background: #f4f7fb;
+    border-left: 4px solid #0F2744;
+    padding: 10px 12px;
+    margin: 14px 0 20px 0;
+  }
+  h2 {
+    font-size: 12.5pt;
+    color: #0F2744;
+    border-bottom: 1.5px solid #c5d0de;
+    padding-bottom: 4px;
+    margin: 22px 0 10px 0;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 10.5pt;
+    color: #1e3a5f;
+    margin: 12px 0 4px 0;
+    page-break-after: avoid;
+  }
+  ul { margin: 4px 0 8px 18px; padding: 0; }
+  li { margin: 2px 0; }
+  .tag {
+    display: inline-block;
+    background: #0F2744;
+    color: #fff;
+    font-size: 8.5pt;
+    padding: 2px 8px;
+    border-radius: 3px;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  .tag.ie { background: #1e5a8a; }
+  .tag.note { background: #6b7280; }
+  .box {
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    padding: 8px 10px;
+    margin: 8px 0;
+    background: #fafafa;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 12px 0;
+    font-size: 9.5pt;
+  }
+  th, td {
+    border: 1px solid #c5d0de;
+    padding: 5px 7px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: #0F2744; color: #fff; }
+  tr:nth-child(even) td { background: #f7f9fc; }
+  .footer {
+    margin-top: 28px;
+    padding-top: 10px;
+    border-top: 1px solid #c5d0de;
+    font-size: 8.5pt;
+    color: #555;
+  }
+  .check { color: #166534; font-weight: 600; }
+  .warn { color: #9a3412; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>Bütçe Yönetimi Modülü — Günlük Geliştirme Özeti</h1>
+  <div class="meta">
+    <div><strong>Kime:</strong> Recep Bey</div>
+    <div><strong>Kimden:</strong> Mustafa Pırpanlar (P01)</div>
+    <div><strong>Kapsam:</strong> BudgetManagementModule (SentezLiveErp harici DLL)</div>
+    <div><strong>Dönem:</strong> 12.10.2026 – 16.10.2026 (bugün dahil)</div>
+    <div><strong>Belge tarihi:</strong> 16.10.2026 Cuma</div>
+  </div>
+</div>
+
+<div class="intro">
+  Bu belge, son bir haftada <strong>Bütçe Yönetimi</strong> modülünde Recep Bey’in iş emirleri ve WhatsApp notlarına göre yapılan geliştirmeleri
+  <strong>gün gün</strong> özetler. Amaç: neyin bittiğini, hangi menüden deneneceğini ve saha / kabul için dikkat noktalarını tek bakışta görmektir.
+  Teknik sınıf adları bilerek sade tutulmuştur; ayrıntılı teknik analiz iş emri belgelerinde durur.
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width:22%">Gün</th>
+      <th>Ana işler (özet)</th>
+      <th style="width:28%">İş emri / kaynak</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>12.10.2026 Pazartesi</strong></td>
+      <td>Kapak 6’lı hesap ayrımı, başlık okunurluğu, menü raporlarına dönem/yerleşim/filtre seçenekleri; Kapak gelir/iade düzeni</td>
+      <td>IS-EMRI Kapak 6’lı + başlık; Rapor Seçenekleri</td>
+    </tr>
+    <tr>
+      <td><strong>13.10.2026 Salı</strong></td>
+      <td>ANT-Yönetim / Hizmet 740 / Satış bütçe sayfaları; Genel Giderler İcmali iş emrinin alınması</td>
+      <td>IS-EMRI-ANT-Butce-Sayfalari; IE-BMM-2026-013</td>
+    </tr>
+    <tr>
+      <td><strong>14–15.10.2026</strong></td>
+      <td>Genel Giderler İcmali Bütçe/Fiili ekranı; Gider Yerleri Fiili tablosu; ANT’nin tablo+sekme ekranı; sekme ve başlık görünüm düzeltmeleri</td>
+      <td>IE-BMM-2026-013; IE-BMM-2026-014 (PlaceActual); Recep notları</td>
+    </tr>
+    <tr>
+      <td><strong>16.10.2026 Cuma (bugün)</strong></td>
+      <td>Kapak satır şablonu; açılış donması hotfix; ANT-GRUP birleşimi + kitap sırası; Kapak İcmal hizmet = ANT-HİZMET</td>
+      <td>IE-014 şablon; Recep log (donma); ANT-GRUP iş emri</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ========== 12 ========== -->
+<h2><span class="tag">12.10</span> Pazartesi — Kapak, başlık ve rapor seçenekleri</h2>
+
+<h3>1) Bütçe Kapak — 6’lı hesapların gelir / gider yeri</h3>
+<ul>
+  <li>Kapakta satırın yeri, grup kodunun GL/GÇ olmasına bakılmadan <strong>hesap öneki</strong> ile belirlendi (gelir tablosu ile aynı mantık).</li>
+  <li><strong>60 / 64 / 67</strong> gelir; <strong>61x</strong> gelir altında indirim (iade/iskonto); <strong>62 / 63 / 65–69</strong> ve <strong>7xx</strong> gider bloğunda (ekranda artı).</li>
+  <li>Yıkama geliri satışı bütçesinden gelmeye devam eder.</li>
+</ul>
+
+<h3>2) Kolon başlıkları — okunurluk</h3>
+<ul>
+  <li>Ay / Bütçe / Fiili / Fark / % başlık bandı koyu zemin + beyaz yazı olacak şekilde düzeltildi (önceki açık zemin + soluk yazı sorunu).</li>
+</ul>
+
+<h3>3) Menü raporlarına kitap seçenekleri</h3>
+<ul>
+  <li>Bütçe Rapor Kitabı’ndaki <strong>Dönem</strong> (yıllık / aylık / dönemsel), dönemsel aylar, <strong>Yerleşim</strong> (satır / sütun) ve satır filtreleri menüden açılan Bütçe Kapak ve diğer bütçe raporlarının <strong>Rapor Seçenekleri</strong> paneline taşındı.</li>
+  <li>Kapakta eski “Görünüm” adı <strong>Fiili</strong> oldu; yerleşim ayrı başlıkta. Panelde iki “Görünüm” kalmadı.</li>
+</ul>
+
+<h3>4) Kapak gelir düzeni (Recep Excel / notlar)</h3>
+<ul>
+  <li>GELİRLER TOPLAMI brüt kaldı; iade/iskonto toplamdan sonra gösterilir, gider toplamına girmez.</li>
+  <li>Bütçede olmayan, yalnız fiilide görünen 61x detayları fiili alınınca listede görünür hale getirildi.</li>
+</ul>
+
+<div class="box">
+  <strong>Not:</strong> Aynı günlerde denenen “Kapak gider hesabı / PERSONEL” iş emri yaması yanlış yön olarak değerlendirildi ve <span class="warn">iptal edilip geri alındı</span>. Personel satırı bu dokümandaki sonraki ANT / fiili işlerinden ayrı tutuldu.
+</div>
+
+<!-- ========== 13 ========== -->
+<h2><span class="tag">13.10</span> Salı — ANT bütçe sayfaları + Genel Giderler İcmali emri</h2>
+
+<h3>1) ANT bütçe sayfaları (kitap + menü)</h3>
+<p>İş emrine göre üç salt okunur sayfa eklendi:</p>
+<table>
+  <thead><tr><th>Sayfa</th><th>Üst başlık</th><th>Projeler (örnek)</th><th>Hesap aralığı</th></tr></thead>
+  <tbody>
+    <tr><td>ANT-YÖNETİM BÜTÇE</td><td>ANT-YÖNETİM</td><td>6100, 6900</td><td>770–779 bandı</td></tr>
+    <tr><td>ANT-HİZMET 740 BÜTÇE</td><td>ANT-HİZMET MALİYET TOPLAMI</td><td>6200–6600</td><td>740–749 bandı</td></tr>
+    <tr><td>ANT-SATIŞ BÜTÇE</td><td>ANT-SATIŞ</td><td>6700</td><td>760–769 bandı</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>Kaynak: onaylı tip 2 gider bütçesi (GD01 öneki ile uyumlu okuma).</li>
+  <li>Proje sekmeleri ve Excel çıktısı ortak kolon düzeniyle.</li>
+  <li>Bu turda yeni bütçe tipi / fiili karşılaştırma kolonu ANT sayfalarına eklenmedi (emir kapsamı).</li>
+</ul>
+
+<h3>2) Genel Giderler İcmali iş emri</h3>
+<ul>
+  <li>Akşam saatlerinde <strong>IE-BMM-2026-013</strong> (Genel Giderler İcmali — Teknik Analiz) alındı; ertesi günlere uygulama planı bağlandı.</li>
+</ul>
+
+<!-- ========== 14-15 ========== -->
+<h2><span class="tag">14–15.10</span> Çarşamba–Perşembe — Fiili raporlar, ANT ekranı, görünüm</h2>
+
+<h3>1) Genel Giderler İcmali Bütçe / Fiili karşılaştırma <span class="tag ie">IE-013</span></h3>
+<ul>
+  <li>Menü: <strong>Raporlar → Fiili Raporlar → Genel Giderler İcmali Bütçe/Fiili Karşılaştırma Tabloları (TL)</strong></li>
+  <li>Yıl / ay seçimi, Getir, masraf yeri sekmeleri, bütçe (GD01) vs fiili (yevmiye), fark ve %, renk kuralları (bütçe 0 → sarı vb.).</li>
+  <li>Excel’e aktarım (aktif sekme / bütün sekmeler).</li>
+  <li>Şablon dışı satırlar ve durum satırı iş emri kabul maddelerine göre.</li>
+</ul>
+
+<h3>2) Gider Yerleri Bazında Genel Giderler (Fiili) <span class="tag ie">IE-014</span></h3>
+<ul>
+  <li>Menü: <strong>Fiili Raporlar → Gider Yerleri Bazında Genel Giderler Tablosu (Fiili)</strong></li>
+  <li>Fiili odaklı tablo; Getir ve Excel.</li>
+</ul>
+
+<h3>3) ANT ekran düzeni (Recep notu)</h3>
+<ul>
+  <li>ANT menü açılışı salt rapor yerine <strong>tablo + üst sekmeler</strong> düzenine alındı (CmdGeneralOpen ekranı).</li>
+  <li>Sekme seçiminde sarı zemin + beyaz yazı sorunu giderildi (okunur koyu/ açık seçim şablonu).</li>
+  <li>Üst başlık bandı koyu lacivert (#0F2744) + beyaz yazı.</li>
+</ul>
+
+<!-- ========== 16 ========== -->
+<h2><span class="tag">16.10</span> Cuma (bugün) — Kapak şablonu, açılış donması, ANT-GRUP</h2>
+
+<h3>A) Kapak / Kapak İcmal satır şablonu <span class="tag ie">IE-014</span></h3>
+<p>Kaynak: Kapak / Kapak İcmal teknik belgeler + WhatsApp (16.10.2026).</p>
+<ul>
+  <li>Satır listesi ve formüller şirket şablonundan okunur (Kapak satır şablonu ekranı).</li>
+  <li>Kitapta <strong>Kapak İcmal</strong> sayfası Kapak’tan önce; şablona bağlanmayan tutarlar eşlenmemiş blokta kalır.</li>
+  <li>Veritabanı güncellemesi (Build 4) ve ilk seed ile saha kurulumu.</li>
+</ul>
+
+<h3>B) Açılış donması (Recep ekran + log) — hotfix yapıldı</h3>
+<p>~02:29–02:32 log özeti:</p>
+<ul>
+  <li><strong>Login penceresi:</strong> DockLayout içinde “Collection was modified” → XamlParseException; login diyaloğu açılırken kırılma. Bu LiveCore / DevExpress DockLayout yarışı; bütçe XAML bu stack’te yok.</li>
+  <li><strong>SQL:</strong> WorkFlowCardItem sorgusunda timeout — açılışı uzatan ikinci kaynak.</li>
+  <li><strong>Ekran:</strong> Gri / “Yanıt Vermiyor” bu iki kaynağın birleşimiyle açıklanır.</li>
+  <li><strong>Bütçe modülü hotfix:</strong> Login sonrası çalıştırılan ağır kapak şablon seed doğrulaması kaldırıldı. Açılışta yalnız hızlı uyarılar kalır (eksik sıra no kolonları, kapak şablon tablosu yoksa). Seed / Reset ve şablon Kaydet kontrolleri login’e bağlı değildir.</li>
+  <li><span class="tag note">Not</span> DockLayout kök düzeltmesi LiveCore ayrı iş; bu DLL login’i hızlandırır / uzatmayı keser, login UI yarışını tek başına bitirmez.</li>
+</ul>
+
+<h3>C) ANT-GRUP birleşimi — yapıldı</h3>
+<p>İş emri: üç ANT’nin tek ANT-GRUP raporda ay ay birleşimi; yapı aynı; 6800 asla yok.</p>
+<table>
+  <thead><tr><th>Sayfa</th><th>Üst başlık</th><th>Projeler</th><th>Hesap</th></tr></thead>
+  <tbody>
+    <tr><td>ANT-GRUP BÜTÇE</td><td>ANT-GRUP</td><td>6100–6700 + 6900 (6800 yok)</td><td>Üç aralık ayrı okunur, ay ay birleşir</td></tr>
+    <tr><td>ANT-YÖNETİM</td><td>ANT-YÖNETİM</td><td>6100, 6900</td><td>770–780</td></tr>
+    <tr><td>ANT-HİZMET 740</td><td>ANT-HİZMET MALİYET TOPLAMI</td><td>6200–6600</td><td>740–750</td></tr>
+    <tr><td>ANT-SATIŞ</td><td>ANT-SATIŞ</td><td>6700</td><td>760–770</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><strong>Kitap sırası:</strong> Kapak İcmal → Kapak → ANT-GRUP → ANT-YÖNETİM → ANT-HİZMET 740 → ANT-SATIŞ → diğerleri. Kitap Kapak İcmal ile açılır.</li>
+  <li><strong>Menü:</strong> Bütçe Raporları → ANT-GRUP BÜTÇE (tablo + proje sekmeleri).</li>
+  <li><strong>6800:</strong> Kapalı listede yok; dört ANT ve Kapak İcmal hizmet satırında hesaplanmaz.</li>
+  <li><strong>Kapak İcmal hizmet:</strong> ANT-HİZMET 740 aylık toplamını okur (6800 bu toplama girmez).</li>
+  <li>Yeni fiş tipi yok. Gider yerleri / Genel Giderler İcmali bu turda değişmedi.</li>
+</ul>
+
+<div class="box">
+  <strong class="check">Kabul (kısa):</strong> 6800’lü GD01 dört ANT + Kapak İcmal hizmette artmamalı.
+  ANT-GRUP ay tutarı = üç parçanın toplamı. Kitap sırası yukarıdaki gibi olmalı.
+</div>
+
+<h2>Nereden denenecek? (kısa yol haritası)</h2>
+<table>
+  <thead><tr><th>Ne</th><th>Menü / yer</th></tr></thead>
+  <tbody>
+    <tr><td>Bütçe Kapak (kitap)</td><td>Bütçe Rapor Kitabı → Kapak İcmal (ilk) → Kapak → ANT-GRUP…</td></tr>
+    <tr><td>Bütçe Kapak (menü raporu)</td><td>Raporlar → Bütçe Kapak</td></tr>
+    <tr><td>Kapak satır şablonu</td><td>Raporlar → Bütçe Raporları → Kapak satır şablonu</td></tr>
+    <tr><td>ANT sayfaları</td><td>Bütçe Raporları → ANT-GRUP / YÖNETİM / HİZMET 740 / SATIŞ</td></tr>
+    <tr><td>Genel Giderler İcmali B/F</td><td>Fiili Raporlar → Genel Giderler İcmali…</td></tr>
+    <tr><td>Gider Yerleri Fiili</td><td>Fiili Raporlar → Gider Yerleri… (Fiili)</td></tr>
+  </tbody>
+</table>
+
+<h2>Bilerek kapsam dışı / durdurulanlar</h2>
+<ul>
+  <li>Kapak-Gider-Hesabi / PERSONEL yaması (iptal).</li>
+  <li>Proje / masraf yerinin Kapak’ta ayrı satır üretmesi (iş emri: tutar gruba akar).</li>
+  <li>ANT’de yeni bütçe tipi yok; karşılaştırma/grafik setine ANT eklenmedi.</li>
+  <li>Login DockLayout kök düzeltmesi LiveCore ayrı iş.</li>
+  <li>Kapak yanındaki fiili kolonlar şablon dışında; mevcut fiili okuma + fark/% aynı kaldı.</li>
+</ul>
+
+<div class="footer">
+  Belge: BudgetManagementModule günlük özet · 12–16 Ekim 2026 · Mustafa Pırpanlar<br/>
+  Dağıtım: Recep Bey (gözden geçirme / kabul). DLL kopyası Live kapalıyken; şablon tablosu için DbUpdate Build 4 şarttır.
+</div>
+
+</body>
+</html>

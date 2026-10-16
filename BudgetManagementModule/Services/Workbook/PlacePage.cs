@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
@@ -154,7 +154,7 @@ namespace BudgetManagementModule.Services.Workbook
             WorkbookState state = context.State;
             bool[] use = state.UsedMonths;
             bool beside = excel || state.Beside;
-            int[] months = excel ? Enumerable.Range(1, 12).ToArray() : state.ColumnMonths.ToArray();
+            int[] months = state.ColumnMonths.ToArray();
 
             WorkbookTable t = new WorkbookTable(this, title);
             t.Text(CostCenterField, "Masraf Yeri", 90);

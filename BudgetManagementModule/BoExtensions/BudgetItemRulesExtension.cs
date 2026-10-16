@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -10,8 +10,8 @@ using Sentez.Localization;
 namespace BudgetManagementModule.BoExtensions
 {
     /// <summary>
-    /// Çekirdek bütçe fişi (BudgetBO): muhasebe bütçesinde satır gelir/gider tipini hesaptan doldurur ve uyumsuzluğu engeller;
-    /// kişi sayısı negatif olamaz.
+    /// Çekirdek bütçe fişi (BudgetBO): muhasebe kartı hesabı ItemId'ye yazar; tip 2 ve 20 kayıtta AccountId ile eşlenir.
+    /// Satır gelir/gider tipi hesaptan dolar. GL başlığına gider, GD başlığına gelir hesabı yazılmaz. Kişi sayısı negatif olamaz.
     /// </summary>
     public class BudgetItemRulesExtension : BoExtensionBase
     {
@@ -34,6 +34,12 @@ namespace BudgetManagementModule.BoExtensions
 
             int budgetType = Convert.ToInt32(header["BudgetType"]);
             DataTable items = BusinessObject.Data.Tables["Erp_BudgetItem"];
+            if (budgetType == BudgetManagementConsts.GLAccountBudgetType || budgetType == BudgetManagementConsts.ActualBudgetType)
+            {
+                foreach (DataRow row in items.Rows.Cast<DataRow>().Where(r => r.RowState != DataRowState.Deleted && r.RowState != DataRowState.Detached))
+                    MirrorAccount(row);
+            }
+
             List<DataRow> rows = items.Rows.Cast<DataRow>()
                 .Where(r => r.RowState == DataRowState.Added || r.RowState == DataRowState.Modified)
                 .ToList();
@@ -47,6 +53,37 @@ namespace BudgetManagementModule.BoExtensions
                     if (!row.IsNull("Pax") && Convert.ToInt32(row["Pax"]) < 0)
                     {
                         BusinessObject.ErrorMessage = SLanguage.GetString("Kişi sayısı eksi olamaz.");
+                        e.Cancel = true;
+                        return;
+                    }
+                }
+            }
+
+            string budgetNo = header.Table.Columns.Contains("BudgetNo") && !header.IsNull("BudgetNo")
+                ? Convert.ToString(header["BudgetNo"]).Trim()
+                : string.Empty;
+            bool incomeHeader = budgetNo.StartsWith("GL", StringComparison.OrdinalIgnoreCase);
+            bool expenseHeader = budgetNo.StartsWith("GD", StringComparison.OrdinalIgnoreCase);
+            if (incomeHeader || expenseHeader)
+            {
+                List<DataRow> current = items.Rows.Cast<DataRow>()
+                    .Where(r => r.RowState != DataRowState.Deleted && r.RowState != DataRowState.Detached)
+                    .ToList();
+                Dictionary<int, string> headerCodes = LoadAccountCodes(current);
+                foreach (DataRow row in current)
+                {
+                    int accountId = AccountOf(row);
+                    if (accountId <= 0 || !headerCodes.TryGetValue(accountId, out string code))
+                        continue;
+                    if (incomeHeader && BudgetCdTypeRules.IsExpense7(code))
+                    {
+                        BusinessObject.ErrorMessage = string.Format(SLanguage.GetString("GL ile başlayan bütçe fişine gider hesabı yazılamaz. ({0})"), code);
+                        e.Cancel = true;
+                        return;
+                    }
+                    if (expenseHeader && BudgetCdTypeRules.IsIncome6(code))
+                    {
+                        BusinessObject.ErrorMessage = string.Format(SLanguage.GetString("GD ile başlayan bütçe fişine gelir hesabı yazılamaz. ({0})"), code);
                         e.Cancel = true;
                         return;
                     }
@@ -80,6 +117,18 @@ namespace BudgetManagementModule.BoExtensions
                     return;
                 }
             }
+        }
+
+        static void MirrorAccount(DataRow row)
+        {
+            if (!row.Table.Columns.Contains("AccountId") || !row.Table.Columns.Contains("ItemId"))
+                return;
+            int accountId = row.IsNull("AccountId") ? 0 : Convert.ToInt32(row["AccountId"]);
+            long itemId = row.IsNull("ItemId") ? 0L : Convert.ToInt64(row["ItemId"]);
+            if (accountId <= 0 && itemId > 0 && itemId <= int.MaxValue)
+                row["AccountId"] = Convert.ToInt32(itemId);
+            else if (itemId <= 0 && accountId > 0)
+                row["ItemId"] = accountId;
         }
 
         static int AccountOf(DataRow row)

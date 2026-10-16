@@ -1,4 +1,4 @@
-﻿namespace Sentez.BudgetManagementModule
+namespace Sentez.BudgetManagementModule
 {
     public enum MenuSubRoots : short
     {
@@ -36,7 +36,20 @@
         MainGroupExpenseReport = 22,
         InvoiceTonajReport = 23,
         DistributionReport = 24,
-        Workbook = 25
+        Workbook = 25,
+        ActualEntry = 26,
+        IncomeBreakdown = 27,
+        PriorYearTransfer = 28,
+        ArchiveList = 29,
+        YearCompare = 30,
+        DistributionSummary = 31,
+        AntYonetimReport = 32,
+        AntHizmet740Report = 33,
+        AntSatisReport = 34,
+        ExpenseSummaryCompare = 35,
+        PlaceActualReport = 36,
+        CoverTemplate = 37,
+        AntGrupReport = 38
     }
 
     public enum BudgetManagementModuleSecuritySubItems : short

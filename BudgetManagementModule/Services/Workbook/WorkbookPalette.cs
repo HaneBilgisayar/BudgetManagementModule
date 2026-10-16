@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 namespace BudgetManagementModule.Services.Workbook
 {
@@ -133,31 +133,16 @@ namespace BudgetManagementModule.Services.Workbook
             return null;
         }
 
+        /// <summary>Kolon başlığı zemini: tüm temalarda koyu lacivert (#0F2744).</summary>
         public static string HeaderBack(WorkbookTheme theme)
         {
-            switch (theme)
-            {
-                case WorkbookTheme.Cover:
-                    return "#F97316";
-                case WorkbookTheme.Tonaj:
-                case WorkbookTheme.Place:
-                    return "#1E3A5F";
-                default:
-                    return "#E4EAF2";
-            }
+            return "#0F2744";
         }
 
+        /// <summary>Kolon başlığı yazısı: tüm temalarda beyaz.</summary>
         public static string HeaderFore(WorkbookTheme theme)
         {
-            switch (theme)
-            {
-                case WorkbookTheme.Cover:
-                case WorkbookTheme.Tonaj:
-                case WorkbookTheme.Place:
-                    return "#FFFFFF";
-                default:
-                    return "#0F172A";
-            }
+            return "#FFFFFF";
         }
 
         /// <summary>Kapak önizleme zemini: tip ve kolonun bütçe/fiili oluşuna göre. Detail satırları şeritli boyanır.</summary>

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -11,6 +11,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
@@ -438,6 +439,7 @@ namespace BudgetManagementModule.PresentationModels
                 return;
             _cache.Remove(CoverPage.BudgetCacheKey);
             _cache.Remove(CoverPage.ActualCacheKey);
+            _cache.Remove(CoverIcmalPage.BudgetCacheKey);
             foreach (string key in _cache.Keys.Where(k => k.StartsWith(MainGroupPage.ActualCacheKey, StringComparison.Ordinal)).ToList())
                 _cache.Remove(key);
             state.ActualLoaded = true;
@@ -470,7 +472,16 @@ namespace BudgetManagementModule.PresentationModels
             }
             SyncSubTabs(_current);
             SyncFooter(_current);
-            BindGrid(_current);
+            try
+            {
+                BindGrid(_current);
+            }
+            catch (Exception ex)
+            {
+                Warn(ex.Message);
+                StatusText = Text("Izgara çizilemedi.") + " " + ex.Message;
+                return;
+            }
             string status = string.Format(Text("{0}: {1} satır. {2}"), _current.Title, _current.Table.Rows.Count, Subtitle(state));
             if (!string.IsNullOrEmpty(_current.Note))
                 status += "   " + _current.Note;
@@ -553,32 +564,90 @@ namespace BudgetManagementModule.PresentationModels
             return (Style)XamlReader.Parse(Xaml(sb.ToString()));
         }
 
-        static Style CellStyle(WorkbookTheme theme, WorkbookColumn column)
+        /// <summary>Özellik hedef tipte varsa yazılır. FontWeight ekli özelliktir; XAML ayrıştırıcısı LightweightCellEditor üzerinde onu kuramıyordu.</summary>
+        static bool CanSet(Type target, DependencyProperty property)
         {
-            StringBuilder sb = new StringBuilder();
-            sb.Append("TargetType=\"{x:Type dxg:LightweightCellEditor}\">");
-            if (!string.IsNullOrEmpty(column.CellBack))
-                sb.Append("<Setter Property=\"Background\" Value=\"").Append(column.CellBack).Append("\"/>");
-            if (column.Bold)
-                sb.Append("<Setter Property=\"FontWeight\" Value=\"Bold\"/>");
-            if (!string.IsNullOrEmpty(column.CellBack))
-            {
-                sb.Append("<Style.Triggers>");
-                AppendTriggers(sb, theme, "RowData.Row.");
-                sb.Append("</Style.Triggers>");
-            }
-            return (Style)XamlReader.Parse(Xaml(sb.ToString()));
+            if (target == null || property == null || property.OwnerType == null)
+                return false;
+            if (property.OwnerType.IsAssignableFrom(target))
+                return true;
+            return property.OwnerType.GetMethod("Get" + property.Name, new[] { typeof(DependencyObject) }) != null;
         }
 
-        static Style HeaderStyle(string back, string fore)
+        static void Set(SetterBaseCollection setters, Type target, DependencyProperty property, object value)
         {
-            StringBuilder sb = new StringBuilder();
-            sb.Append("TargetType=\"{x:Type dxg:BaseGridHeader}\">");
-            sb.Append("<Setter Property=\"Background\" Value=\"").Append(back).Append("\"/>");
-            if (!string.IsNullOrEmpty(fore))
-                sb.Append("<Setter Property=\"Foreground\" Value=\"").Append(fore).Append("\"/>");
-            sb.Append("<Setter Property=\"FontWeight\" Value=\"SemiBold\"/>");
-            return (Style)XamlReader.Parse(Xaml(sb.ToString()));
+            if (value != null && CanSet(target, property))
+                setters.Add(new Setter(property, value));
+        }
+
+        static void SetLook(SetterBaseCollection setters, Type target, RowLook look)
+        {
+            if (!string.IsNullOrEmpty(look.Back))
+                Set(setters, target, Control.BackgroundProperty, BrushOf(look.Back));
+            if (!string.IsNullOrEmpty(look.Fore))
+                Set(setters, target, TextElement.ForegroundProperty, BrushOf(look.Fore));
+            if (look.Weight == "Bold")
+                Set(setters, target, TextElement.FontWeightProperty, FontWeights.Bold);
+            else if (look.Weight == "SemiBold")
+                Set(setters, target, TextElement.FontWeightProperty, FontWeights.SemiBold);
+            if (look.Italic)
+                Set(setters, target, TextElement.FontStyleProperty, FontStyles.Italic);
+        }
+
+        static void AddLookTriggers(Style style, WorkbookTheme theme, string prefix)
+        {
+            Type target = style.TargetType;
+            foreach (KeyValuePair<string, RowLook> tone in WorkbookPalette.Tones(theme))
+            {
+                DataTrigger trigger = new DataTrigger { Binding = new Binding(prefix + "Tone"), Value = tone.Key };
+                SetLook(trigger.Setters, target, tone.Value);
+                if (trigger.Setters.Count > 0)
+                    style.Triggers.Add(trigger);
+            }
+            foreach (KeyValuePair<string, RowLook> kind in WorkbookPalette.Kinds(theme))
+            {
+                DataTrigger trigger = new DataTrigger { Binding = new Binding(prefix + "Kind"), Value = kind.Key };
+                SetLook(trigger.Setters, target, kind.Value);
+                if (trigger.Setters.Count > 0)
+                    style.Triggers.Add(trigger);
+            }
+        }
+
+        static Style CellStyle(WorkbookTheme theme, WorkbookColumn column)
+        {
+            Type target = typeof(LightweightCellEditor);
+            Style style = new Style(target);
+            if (!string.IsNullOrEmpty(column.CellBack))
+                Set(style.Setters, target, Control.BackgroundProperty, BrushOf(column.CellBack));
+            if (column.Bold)
+                Set(style.Setters, target, TextElement.FontWeightProperty, FontWeights.Bold);
+            if (!string.IsNullOrEmpty(column.CellBack))
+                AddLookTriggers(style, theme, "RowData.Row.");
+            return style;
+        }
+
+        /// <summary>
+        /// Başlık metni string kalır (alan adı bozulmasın). Renk DataTemplate içinde sabit yazıyla verilir; Binding kullanılmaz.
+        /// </summary>
+        static DataTemplate HeaderTemplate(string caption, string back, string fore)
+        {
+            Brush backBrush = BrushOf(string.IsNullOrEmpty(back) ? WorkbookPalette.HeaderBack(WorkbookTheme.Cover) : back);
+            Brush foreBrush = BrushOf(string.IsNullOrEmpty(fore) ? WorkbookPalette.HeaderFore(WorkbookTheme.Cover) : fore);
+
+            FrameworkElementFactory border = new FrameworkElementFactory(typeof(Border));
+            border.SetValue(Border.BackgroundProperty, backBrush);
+            border.SetValue(Border.PaddingProperty, new Thickness(4, 3, 4, 3));
+            border.SetValue(Border.HorizontalAlignmentProperty, HorizontalAlignment.Stretch);
+
+            FrameworkElementFactory text = new FrameworkElementFactory(typeof(TextBlock));
+            text.SetValue(TextBlock.TextProperty, caption ?? string.Empty);
+            text.SetValue(TextBlock.ForegroundProperty, foreBrush);
+            text.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold);
+            text.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
+            text.SetValue(TextBlock.TextAlignmentProperty, TextAlignment.Center);
+            text.SetValue(TextBlock.HorizontalAlignmentProperty, HorizontalAlignment.Stretch);
+            border.AppendChild(text);
+            return new DataTemplate { VisualTree = border };
         }
 
         void BindGrid(WorkbookResult result)
@@ -611,6 +680,8 @@ namespace BudgetManagementModule.PresentationModels
                 foreach (WorkbookColumn column in result.Columns)
                 {
                     _columns[column.Field] = column;
+                    string colBack = column.HeaderBack ?? headerBack;
+                    string colFore = column.HeaderFore ?? headerFore;
                     GridColumn gridColumn = new GridColumn
                     {
                         FieldName = column.Field,
@@ -623,9 +694,16 @@ namespace BudgetManagementModule.PresentationModels
                     };
                     if (column.IsNumber)
                         gridColumn.EditSettings = new TextEditSettings { HorizontalContentAlignment = EditSettingsHorizontalAlignment.Right };
-                    if (!string.IsNullOrEmpty(column.CellBack) || column.Bold)
-                        gridColumn.CellStyle = CellStyle(theme, column);
-                    gridColumn.HeaderStyle = HeaderStyle(column.HeaderBack ?? headerBack, column.HeaderFore ?? headerFore);
+                    try
+                    {
+                        if (!string.IsNullOrEmpty(column.CellBack) || column.Bold)
+                            gridColumn.CellStyle = CellStyle(theme, column);
+                        gridColumn.HeaderTemplate = HeaderTemplate(column.Caption, colBack, colFore);
+                    }
+                    catch (Exception ex)
+                    {
+                        StatusText = Text("Kolon başlık stili kurulamadı.") + " " + column.Caption + ": " + ex.Message;
+                    }
                     grid.Columns.Add(gridColumn);
                 }
                 grid.ItemsSource = result.Table.DefaultView;

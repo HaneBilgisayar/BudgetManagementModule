@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
@@ -153,7 +153,7 @@ GROUP BY k.ProjectId, k.AccountId, k.CostCenterId, k.Mon, a.AccountCode, a.Accou
 
         static Dictionary<string, decimal[]> Actuals(WorkbookContext context)
         {
-            return context.Cached(ActualCacheKey, () => BudgetActualService.ByDimension(context.Year, string.Empty, true));
+            return context.Cached(ActualCacheKey, () => BudgetActualService.EnteredByDimension(context.Year, true));
         }
 
         static string GroupKey(SheetRow row)

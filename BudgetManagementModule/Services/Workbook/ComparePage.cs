@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
@@ -60,6 +60,7 @@ namespace BudgetManagementModule.Services.Workbook
                 case 5:
                     t.Text("Account", "Hesap", 240, false);
                     t.Text("Department", "Departman", 200, false);
+                    t.Text("Project", "Proje", 180, false);
                     format = WorkbookFormats.Qty;
                     measure = "Kişi";
                     break;
@@ -82,9 +83,13 @@ namespace BudgetManagementModule.Services.Workbook
             if (type != 5)
                 t.Number("D", WorkbookMath.T("Fark") + " " + caption, format, 130);
 
-            List<Line> lines = Lines(context, type)
+            bool[] show = state.Span == WorkbookSpan.Seasonal ? state.Months : WorkbookMath.AllMonths();
+            List<Line> windowLines = Lines(context, type)
                 .Where(l => l.Month < 1 || l.Month > 12 || use[l.Month])
                 .Where(l => state.Keep(l.Budget, l.Actual))
+                .ToList();
+            List<Line> lines = windowLines
+                .Where(l => l.Month < 1 || l.Month > 12 || show[l.Month])
                 .OrderBy(l => l.Month)
                 .ThenBy(l => l.Account, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(l => l.Service, StringComparer.OrdinalIgnoreCase)
@@ -120,8 +125,8 @@ namespace BudgetManagementModule.Services.Workbook
                 t.Result.Footer.Add(new WorkbookFooterLine
                 {
                     Label = WorkbookMath.T("Toplam tutar"),
-                    Budget = lines.Sum(l => l.BudgetAmount),
-                    Actual = lines.Sum(l => l.ActualAmount),
+                    Budget = windowLines.Sum(l => l.BudgetAmount),
+                    Actual = windowLines.Sum(l => l.ActualAmount),
                     Back = "#DBEAFE",
                     IsBold = true
                 });
@@ -205,20 +210,23 @@ LEFT JOIN Erp_Service s WITH (NOLOCK) ON s.RecId = COALESCE(b.ServiceCardId, a.S
             string sql = @"
 SELECT MONTH(i.StartDate) AS Mon, ISNULL(a.AccountCode, N'') AS AccountCode, ISNULL(a.AccountName, N'') AS AccountName,
        ISNULL(d.DepartmentCode, N'') AS DepartmentCode, ISNULL(d.DepartmentName, N'') AS DepartmentName,
-       SUM(CAST(ISNULL(i.Pax, 0) AS DECIMAL(28,4))) AS Pax, SUM(CAST(ISNULL(i.ActualPax, 0) AS DECIMAL(28,4))) AS ActualPax
+       ISNULL(p.ProjectCode, N'') AS ProjectCode, ISNULL(p.ProjectName, N'') AS ProjectName,
+       MAX(CAST(ISNULL(i.Pax, 0) AS DECIMAL(28,4))) AS Pax, MAX(CAST(ISNULL(i.ActualPax, 0) AS DECIMAL(28,4))) AS ActualPax
 FROM Erp_BudgetItem i WITH (NOLOCK)
 INNER JOIN Erp_Budget b WITH (NOLOCK) ON b.RecId = i.BudgetId
-LEFT JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = COALESCE(NULLIF(i.ItemId, 0), i.AccountId)
+INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = COALESCE(NULLIF(i.ItemId, 0), i.AccountId)
 LEFT JOIN Erp_Department d WITH (NOLOCK) ON d.RecId = NULLIF(i.DepartmentId, 0)
-WHERE b.CompanyId = @CompanyId AND b.BudgetType IN (2, 5) AND i.Pax IS NOT NULL" + BudgetWriter.ActiveBudgetFilter + @"
+LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = NULLIF(i.ProjectId, 0)
+WHERE b.CompanyId = @CompanyId AND b.BudgetType = @BudgetType AND ISNULL(i.AccountId, 0) > 0" + BudgetWriter.ActiveBudgetFilter + BudgetSettings.PersonnelLikeSql("a", true) + @"
   AND i.StartDate >= DATEFROMPARTS(@Year, 1, 1) AND i.StartDate < DATEFROMPARTS(@Year + 1, 1, 1)
-GROUP BY MONTH(i.StartDate), a.AccountCode, a.AccountName, d.DepartmentCode, d.DepartmentName";
-            DataTable table = BudgetDb.Query("ComparePersons", sql, BudgetDb.Args("CompanyId", context.CompanyId, "Year", context.Year));
+GROUP BY MONTH(i.StartDate), a.AccountCode, a.AccountName, d.DepartmentCode, d.DepartmentName, p.ProjectCode, p.ProjectName";
+            DataTable table = BudgetDb.Query("ComparePersons", sql, BudgetDb.Args("CompanyId", context.CompanyId, "Year", context.Year, "BudgetType", BudgetManagementConsts.PersonnelBudgetType));
             return table.Rows.Cast<DataRow>().Select(r => new Line
             {
                 Month = BudgetDb.Int(r["Mon"]),
                 Account = WorkbookMath.Display(BudgetDb.Str(r["AccountCode"]), BudgetDb.Str(r["AccountName"])),
                 Department = WorkbookMath.Display(BudgetDb.Str(r["DepartmentCode"]), BudgetDb.Str(r["DepartmentName"])),
+                Project = WorkbookMath.Display(BudgetDb.Str(r["ProjectCode"]), BudgetDb.Str(r["ProjectName"])),
                 Budget = BudgetDb.Dec(r["Pax"]),
                 Actual = BudgetDb.Dec(r["ActualPax"])
             }).ToList();

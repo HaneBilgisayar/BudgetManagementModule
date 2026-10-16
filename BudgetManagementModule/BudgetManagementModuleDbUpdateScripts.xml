@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <DbScripts xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" Application="3035">
   <Updates>
     <Version>
@@ -266,10 +266,62 @@
       ALTER TABLE [Erp_BudgetMainGroup] ADD [ExpenseOrderNo] [dbo].[UdtInt32] NULL
       GO
     </Script>
+    <Version>
+      <Build>4</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetCoverLine] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[ReportCode] [dbo].[UdtCode] NULL
+      ,[LineCode] [dbo].[UdtCode] NULL
+      ,[Label] [dbo].[UdtName] NULL
+      ,[SortOrder] [dbo].[UdtInt32] NULL
+      ,[Section] [dbo].[UdtCode] NULL
+      ,[Kind] [dbo].[UdtCode] NULL
+      ,[Format] [dbo].[UdtCode] NULL
+      ,[SourceKind] [dbo].[UdtCode] NULL
+      ,[GroupCodes] [nvarchar](100) NULL
+      ,[BudgetSide] [dbo].[UdtCode] NULL
+      ,[Role] [dbo].[UdtCode] NULL
+      ,[Formula] [nvarchar](500) NULL
+      ,[YearFormula] [nvarchar](500) NULL
+      ,[YearRule] [dbo].[UdtCode] NULL
+      ,[InUse] [dbo].[UdtBool] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetCoverLine] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]') AND name = N'Erp_BudgetCoverLine_IX0')
+      CREATE UNIQUE INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine] ([CompanyId] ASC, [ReportCode] ASC, [LineCode] ASC) WHERE ISNULL([IsDeleted], 0) = 0
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetCoverLine_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]'))
+      ALTER TABLE [Erp_BudgetCoverLine] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetCoverLine_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetCoverLine_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]'))
+      ALTER TABLE [Erp_BudgetCoverLine] CHECK CONSTRAINT [FK_Erp_BudgetCoverLine_Erp_Company]
+      GO
+    </Script>
   </Updates>
   <CreateScript>
     <DbVersion>
-      <Build>3</Build>
+      <Build>4</Build>
       <Major>1</Major>
       <Minor>0</Minor>
       <Revision>-1</Revision>
@@ -499,6 +551,51 @@
 
       IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Meta_Forex' AND COLUMN_NAME='BudgetInUse')
       ALTER TABLE [Meta_Forex] ADD [BudgetInUse] [dbo].[UdtBool] NULL
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetCoverLine] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[ReportCode] [dbo].[UdtCode] NULL
+      ,[LineCode] [dbo].[UdtCode] NULL
+      ,[Label] [dbo].[UdtName] NULL
+      ,[SortOrder] [dbo].[UdtInt32] NULL
+      ,[Section] [dbo].[UdtCode] NULL
+      ,[Kind] [dbo].[UdtCode] NULL
+      ,[Format] [dbo].[UdtCode] NULL
+      ,[SourceKind] [dbo].[UdtCode] NULL
+      ,[GroupCodes] [nvarchar](100) NULL
+      ,[BudgetSide] [dbo].[UdtCode] NULL
+      ,[Role] [dbo].[UdtCode] NULL
+      ,[Formula] [nvarchar](500) NULL
+      ,[YearFormula] [nvarchar](500) NULL
+      ,[YearRule] [dbo].[UdtCode] NULL
+      ,[InUse] [dbo].[UdtBool] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetCoverLine] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]') AND name = N'Erp_BudgetCoverLine_IX0')
+      CREATE UNIQUE INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine] ([CompanyId] ASC, [ReportCode] ASC, [LineCode] ASC) WHERE ISNULL([IsDeleted], 0) = 0
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetCoverLine_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]'))
+      ALTER TABLE [Erp_BudgetCoverLine] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetCoverLine_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetCoverLine_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]'))
+      ALTER TABLE [Erp_BudgetCoverLine] CHECK CONSTRAINT [FK_Erp_BudgetCoverLine_Erp_Company]
       GO
     </CreateScript>
   </CreateScript>
