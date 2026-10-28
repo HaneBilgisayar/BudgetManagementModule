@@ -1,0 +1,77 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
+    xmlns:UtilCore="clr-namespace:Sentez.Common.Utilities;assembly=LiveCore"
+    xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    xmlns:sye="clr-namespace:Sentez.Common.Extension;assembly=LiveCore.Desktop"
+    x:Name="BudgetReportRunView"
+    Tag="BudgetReportRunViewW">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="5">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                <live:LiveLabel VerticalAlignment="Center" Margin="0,0,6,0" Content="{lange:TranslateExtension Yıl}"/>
+                <live:LiveComboBoxEdit Width="90" Margin="0,0,12,0"
+                                       ItemsSource="{Binding YearList}"
+                                       EditValue="{Binding Year, Mode=TwoWay}"/>
+                <StackPanel Orientation="Horizontal">
+                    <CheckBox Margin="0,0,12,0" VerticalAlignment="Center" Content="{lange:TranslateExtension Hesap}" IsChecked="{Binding ShowAccount, Mode=TwoWay}" IsEnabled="{Binding IsGenel}"/>
+                    <CheckBox Margin="0,0,12,0" VerticalAlignment="Center" Content="{lange:TranslateExtension &quot;Masraf yeri&quot;}" IsChecked="{Binding ShowCostCenter, Mode=TwoWay}" IsEnabled="{Binding IsGenel}"/>
+                    <CheckBox Margin="0,0,12,0" VerticalAlignment="Center" Content="{lange:TranslateExtension Grupla}" IsChecked="{Binding GroupByReportCard, Mode=TwoWay}" IsEnabled="{Binding IsGenel}"/>
+                </StackPanel>
+                <live:LiveButton MinWidth="70" Margin="0,0,6,0" Content="{lange:TranslateExtension Yenile}" Command="{Binding CmdList[BudgetReportRunRefreshCommand]}"/>
+                <live:LiveButton MinWidth="100" Margin="0,0,6,0" Content="{lange:TranslateExtension &quot;Excel'e aktar&quot;}" Command="{Binding CmdList[BudgetReportRunExcelCommand]}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <live:LiveGridControl x:Name="gridBudgetReportRun" Grid.Row="1" Margin="5,0,5,0" ShowBorder="False"
+                              SelectionMode="Row" AllowNewRow="False" AllowDeleteRow="False" EnableSaveLayout="True"
+                              TableName="BudgetReportResult" ItemsSource="{Binding ResultView}">
+            <live:LiveGridControl.View>
+                <live:ReceiptView/>
+            </live:LiveGridControl.View>
+            <live:LiveGridControl.ColumnDefinitions>
+                <UtilCore:ReceiptColumn ColumnName="Marker" Caption="Sıra" Width="70" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="LineCode" Caption="Kod" Width="90" EditorType="TextEditor" IsVisible="False"/>
+                <UtilCore:ReceiptColumn ColumnName="Label" Caption="Kalem" Width="180" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Account" Caption="Hesap" Width="90" EditorType="TextEditor" IsVisible="False"/>
+                <UtilCore:ReceiptColumn ColumnName="CostCenter" Caption="Masraf" Width="80" EditorType="TextEditor" IsVisible="False"/>
+                <UtilCore:ReceiptColumn ColumnName="M1" Caption="Ocak" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="A1" Caption="Ocak Fiili" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount" IsVisible="False"/>
+                <UtilCore:ReceiptColumn ColumnName="M2" Caption="Şubat" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="A2" Caption="Şubat Fiili" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount" IsVisible="False"/>
+                <UtilCore:ReceiptColumn ColumnName="M3" Caption="Mart" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="A3" Caption="Mart Fiili" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount" IsVisible="False"/>
+                <UtilCore:ReceiptColumn ColumnName="M4" Caption="Nisan" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="A4" Caption="Nisan Fiili" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount" IsVisible="False"/>
+                <UtilCore:ReceiptColumn ColumnName="M5" Caption="Mayıs" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="A5" Caption="Mayıs Fiili" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount" IsVisible="False"/>
+                <UtilCore:ReceiptColumn ColumnName="M6" Caption="Haziran" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="A6" Caption="Haziran Fiili" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount" IsVisible="False"/>
+                <UtilCore:ReceiptColumn ColumnName="M7" Caption="Temmuz" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="A7" Caption="Temmuz Fiili" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount" IsVisible="False"/>
+                <UtilCore:ReceiptColumn ColumnName="M8" Caption="Ağustos" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="A8" Caption="Ağustos Fiili" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount" IsVisible="False"/>
+                <UtilCore:ReceiptColumn ColumnName="M9" Caption="Eylül" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="A9" Caption="Eylül Fiili" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount" IsVisible="False"/>
+                <UtilCore:ReceiptColumn ColumnName="M10" Caption="Ekim" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="A10" Caption="Ekim Fiili" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount" IsVisible="False"/>
+                <UtilCore:ReceiptColumn ColumnName="M11" Caption="Kasım" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="A11" Caption="Kasım Fiili" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount" IsVisible="False"/>
+                <UtilCore:ReceiptColumn ColumnName="M12" Caption="Aralık" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="A12" Caption="Aralık Fiili" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount" IsVisible="False"/>
+                <UtilCore:ReceiptColumn ColumnName="Total" Caption="Toplam" Width="120" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="ActualTotal" Caption="Toplam Fiili" Width="120" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount" IsVisible="False"/>
+                <UtilCore:ReceiptColumn ColumnName="SharePct" Caption="Oran %" Width="80" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+            </live:LiveGridControl.ColumnDefinitions>
+        </live:LiveGridControl>
+
+        <TextBlock Grid.Row="2" Margin="6,4,6,6" TextWrapping="Wrap" Text="{Binding StatusText}"/>
+    </Grid>
+</UserControl>
