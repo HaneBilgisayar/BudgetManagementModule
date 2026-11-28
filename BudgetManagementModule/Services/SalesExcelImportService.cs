@@ -276,7 +276,7 @@ ORDER BY CASE WHEN s.SetCode = N'KILO' THEN 0 ELSE 1 END, u.RecId"));
         static string CustomerBudgetNo(int year, string code)
         {
             string number = year.ToString(CultureInfo.InvariantCulture) + "-" + (code ?? string.Empty).Trim();
-            return number.Length <= 25 ? number : number.Substring(0, 25);
+            return number.Length <= 100 ? number : number.Substring(0, 100);
         }
 
         /// <summary>Eşleşen carileri yazar. Başarıda null, hata halinde mesaj döner.</summary>

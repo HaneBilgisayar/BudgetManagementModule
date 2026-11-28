@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
+using System.IO;
 using System.Text;
 using Sentez.Common.Commands;
 using Sentez.Common.SystemServices;
@@ -47,6 +48,28 @@ namespace BudgetManagementModule.Common
             return table ?? new DataTable(tableName);
         }
 
+        /// <summary>
+        /// Oturum bağlantısından bağımsız okur. Kart kaydı oturum açılışındaki görüntüde kalmış olsa da kaydedilmiş satırı getirir.
+        /// </summary>
+        public static DataTable QueryLive(string tableName, string sql, IDictionary<string, object> values = null)
+        {
+            LiveSession session = Session;
+            DbConnection connection = session.dbInfo.GetNewConnection();
+            try
+            {
+                if (connection.State != ConnectionState.Open)
+                    connection.Open();
+                DataTable table = UtilityFunctions.GetDataTableList(session.dbInfo.DBProvider, connection, null, tableName, "SET NOCOUNT ON;\r\n" + sql, Params(values), 600);
+                return table ?? new DataTable(tableName);
+            }
+            finally
+            {
+                if (connection.State != ConnectionState.Closed)
+                    connection.Close();
+                connection.Dispose();
+            }
+        }
+
         public static object Scalar(string sql, IDictionary<string, object> values = null)
         {
             DataTable table = Query("Scalar", sql, values);
@@ -79,10 +102,48 @@ namespace BudgetManagementModule.Common
             LiveSession session = Session;
             DataTable result = UtilityFunctions.GetDataTableList(session.dbInfo.DBProvider, session.dbInfo.Connection, null, "ExecuteResult", "SET NOCOUNT ON;\r\n" + sb, Params(values), 900);
             if (result == null || result.Rows.Count == 0)
-                return SLanguage.GetString("Veritabanı işlemi tamamlanamadı. Ayrıntı SqlError.Log dosyasındadır.");
+                return SqlFailure();
             if (Convert.ToInt32(result.Rows[0]["Ok"]) == 1)
                 return null;
             return Convert.ToString(result.Rows[0]["Msg"]);
+        }
+
+        static string SqlFailure()
+        {
+            string detail = LastSqlError();
+            string head = SLanguage.GetString("Veritabanı işlemi tamamlanamadı.");
+            return string.IsNullOrWhiteSpace(detail) ? head : head + "\r\n" + detail;
+        }
+
+        static string LastSqlError()
+        {
+            try
+            {
+                string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logs", "SqlError.Log");
+                if (!File.Exists(path))
+                    return null;
+                using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                {
+                    int take = (int)Math.Min(stream.Length, 12000);
+                    if (take <= 0)
+                        return null;
+                    stream.Seek(-take, SeekOrigin.End);
+                    byte[] buffer = new byte[take];
+                    stream.Read(buffer, 0, take);
+                    string text = Encoding.Default.GetString(buffer);
+                    int marker = text.LastIndexOf(" SqlException", StringComparison.Ordinal);
+                    string head = marker < 0 ? text : text.Substring(0, marker);
+                    int stamp = head.LastIndexOf("\r\n ", StringComparison.Ordinal);
+                    string message = (stamp < 0 ? head : head.Substring(stamp)).Trim();
+                    if (message.Length > 1200)
+                        message = message.Substring(0, 1200);
+                    return message;
+                }
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         public static decimal Dec(object value)

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
@@ -21,13 +21,15 @@ namespace BudgetManagementModule.Services
         /// <summary>Yanlışsa aynı şirket ve yıl için bellekteki tanım ve fiş kümesi kullanılır.</summary>
         public bool Reload { get; set; } = true;
 
-        /// <summary>Aynı rapor tanımı fiili fişlerle de çalışır; sonuç satırına aylık fiili yazılır.</summary>
+        /// <summary>Aynı rapor tanımı güncel fiili kaynakla da çalışır; sonuç satırına aylık fiili yazılır.</summary>
         public bool IncludeActual { get; set; }
     }
 
     public sealed class BudgetReportResultRow
     {
         public string Marker { get; set; }
+        /// <summary>Izgaradaki sıra. Tanım işareti (MasrafYeri, Gelir, Hizmet) burada durmaz.</summary>
+        public int Sira { get; set; }
         public string LineCode { get; set; }
         public string Label { get; set; }
         public string Account { get; set; }
@@ -46,6 +48,8 @@ namespace BudgetManagementModule.Services
         public decimal YearValue { get; set; }
         public decimal ActualYear { get; set; }
         public decimal? SharePct { get; set; }
+        /// <summary>Satır Renklendirme anahtarı. Boşsa satır boyanmaz.</summary>
+        public string Tone { get; set; }
     }
 
     public sealed class BudgetReportRunResult
@@ -72,7 +76,50 @@ namespace BudgetManagementModule.Services
             public FactBundle Actual;
         }
 
-        static PreparedFacts _prepared;
+        static readonly object LiveGate = new object();
+        static readonly Dictionary<string, PreparedFacts> PreparedCache = new Dictionary<string, PreparedFacts>(StringComparer.Ordinal);
+        static readonly Dictionary<string, FactBundle> LiveActualCache = new Dictionary<string, FactBundle>(StringComparer.Ordinal);
+        static readonly Dictionary<int, Dictionary<string, string>> CostGroupsByCompany = new Dictionary<int, Dictionary<string, string>>();
+        static int LiveEpoch;
+
+        static string LiveKey(int companyId, int year)
+        {
+            return companyId.ToString(CultureInfo.InvariantCulture) + "|" + year.ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Bu şirket ve yılın tanım ve fiili kümesini düşürür.</summary>
+        public static void Forget(int companyId, int year)
+        {
+            lock (LiveGate)
+            {
+                LiveEpoch++;
+                PreparedCache.Remove(LiveKey(companyId, year));
+                LiveActualCache.Remove(LiveKey(companyId, year));
+                CostGroupsByCompany.Remove(companyId);
+            }
+        }
+
+        static FactBundle CachedLiveActual(int companyId, int year)
+        {
+            string key = LiveKey(companyId, year);
+            int epoch;
+            lock (LiveGate)
+            {
+                if (LiveActualCache.TryGetValue(key, out FactBundle cached))
+                    return cached;
+                epoch = LiveEpoch;
+            }
+            FactBundle loaded = LoadLiveActual(companyId, year);
+            lock (LiveGate)
+            {
+                if (epoch != LiveEpoch)
+                    return loaded;
+                if (LiveActualCache.TryGetValue(key, out FactBundle raced))
+                    return raced;
+                LiveActualCache[key] = loaded;
+                return loaded;
+            }
+        }
 
         public static BudgetReportRunResult Run(BudgetReportRunOptions options)
         {
@@ -115,11 +162,18 @@ namespace BudgetManagementModule.Services
 
         static PreparedFacts Prepare(BudgetReportRunOptions options)
         {
-            if (!options.Reload && _prepared != null && _prepared.CompanyId == options.CompanyId && _prepared.Year == options.Year)
+            if (options.Reload)
+                Forget(options.CompanyId, options.Year);
+
+            string key = LiveKey(options.CompanyId, options.Year);
+            PreparedFacts current = null;
+            lock (LiveGate)
+                PreparedCache.TryGetValue(key, out current);
+            if (!options.Reload && current != null)
             {
-                if (options.IncludeActual && _prepared.Actual == null)
-                    _prepared.Actual = LoadFacts(options.CompanyId, options.Year, true);
-                return _prepared;
+                if (options.IncludeActual && current.Actual == null)
+                    current.Actual = LoadFacts(options.CompanyId, options.Year, true);
+                return current;
             }
             if (!BudgetReportSeed.TableExists())
                 return null;
@@ -133,7 +187,8 @@ namespace BudgetManagementModule.Services
             };
             if (options.IncludeActual)
                 next.Actual = LoadFacts(options.CompanyId, options.Year, true);
-            _prepared = next;
+            lock (LiveGate)
+                PreparedCache[key] = next;
             return next;
         }
 
@@ -407,6 +462,8 @@ ORDER BY SortOrder, RecId", BudgetDb.Args("C", companyId));
             public string CostCenterName;
             public string MainGroupCode;
             public string MainGroupName;
+            public string ProjectCode;
+            public string AccountBudgetGroup;
             public string CostReportCardCode;
             public string CostReportCardName;
             public string ForexCode;
@@ -424,6 +481,9 @@ ORDER BY SortOrder, RecId", BudgetDb.Args("C", companyId));
 
         static FactBundle LoadFacts(int companyId, int year, bool actual)
         {
+            if (actual)
+                return CachedLiveActual(companyId, year);
+
             FactBundle b = new FactBundle();
             string filter = BudgetWriter.ActiveBudgetFilter;
             string acct = BudgetManagementConsts.BudgetAccountExpr;
@@ -468,8 +528,11 @@ FROM Erp_BudgetItem i WITH (NOLOCK)
 INNER JOIN Erp_Budget b WITH (NOLOCK) ON b.RecId = i.BudgetId
 INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = {acct}
 LEFT JOIN Erp_BudgetMainGroup mg WITH (NOLOCK) ON mg.RecId = a.BudgetGroupId AND ISNULL(mg.IsDeleted,0)=0
+LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = NULLIF(i.ProjectId,0)
 WHERE b.CompanyId=@C AND b.BudgetType={glType}
   AND {incomeSide}
+  AND a.AccountCode >= N'6' AND a.AccountCode < N'7'
+  AND ISNULL(p.ProjectCode,N'') <> N'" + BudgetManagementConsts.CanteenProjectCode + @"'
   AND i.StartDate >= DATEFROMPARTS(@Y,1,1) AND i.StartDate < DATEFROMPARTS(@Y+1,1,1){filter}
 GROUP BY MONTH(i.StartDate), ISNULL(a.AccountCode,N''), ISNULL(a.AccountName,N''), ISNULL(mg.BudgetGroupCode,N''), ISNULL(mg.BudgetGroupName,N'')",
                 BudgetDb.Args("C", companyId, "Y", year));
@@ -487,7 +550,7 @@ GROUP BY MONTH(i.StartDate), ISNULL(a.AccountCode,N''), ISNULL(a.AccountName,N''
                     Month = BudgetDb.Int(r["Mon"]),
                     Value = BudgetDb.Dec(r["Amt"]),
                     AccountCode = code,
-                    AccountDigits = Digits(code),
+                    AccountDigits = BudgetCdTypeRules.Digits(code),
                     AccountName = BudgetDb.Str(r["AccountName"]),
                     AccountGroupCode = BudgetDb.Str(r["GroupCode"]),
                     AccountGroupName = BudgetDb.Str(r["GroupName"]),
@@ -499,20 +562,33 @@ GROUP BY MONTH(i.StartDate), ISNULL(a.AccountCode,N''), ISNULL(a.AccountName,N''
 SELECT MONTH(i.StartDate) Mon, SUM(ISNULL(i.Amount,0)) Amt,
   ISNULL(a.AccountCode,N'') AccountCode, ISNULL(a.AccountName,N'') AccountName,
   ISNULL(cc.CostCenterCode,N'') CostCenterCode, ISNULL(cc.CostCenterName,N'') CostCenterName,
-  ISNULL(mg.BudgetGroupCode,N'') GroupCode, ISNULL(mg.BudgetGroupName,N'') GroupName,
+  ISNULL(p.ProjectCode,N'') ProjectCode,
+  CASE WHEN REPLACE(REPLACE(ISNULL(ag.BudgetGroupCode, N''), N'Ç', N'C'), N'ç', N'c') IN (N'GC33', N'GC34')
+       THEN ISNULL(ag.BudgetGroupCode, N'') ELSE ISNULL(mg.BudgetGroupCode, N'') END GroupCode,
+  CASE WHEN REPLACE(REPLACE(ISNULL(ag.BudgetGroupCode, N''), N'Ç', N'C'), N'ç', N'c') IN (N'GC33', N'GC34')
+       THEN ISNULL(ag.BudgetGroupName, N'') ELSE ISNULL(mg.BudgetGroupName, N'') END GroupName,
+  ISNULL(ag.BudgetGroupCode,N'') AccountBudgetGroup,
   ISNULL(rc.BudgetGroupCode,N'') ReportCardCode, ISNULL(rc.BudgetGroupName,N'') ReportCardName
 FROM Erp_BudgetItem i WITH (NOLOCK)
 INNER JOIN Erp_Budget b WITH (NOLOCK) ON b.RecId = i.BudgetId
 INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = {acct}
 LEFT JOIN Erp_CostCenter cc WITH (NOLOCK) ON cc.RecId = i.CostCenterId
+LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = NULLIF(i.ProjectId,0)
 LEFT JOIN Erp_BudgetMainGroup mg WITH (NOLOCK) ON mg.RecId = COALESCE(NULLIF(cc.BudgetGroupId,0), NULLIF(a.BudgetGroupId,0)) AND ISNULL(mg.IsDeleted,0)=0
+LEFT JOIN Erp_BudgetMainGroup ag WITH (NOLOCK) ON ag.RecId = NULLIF(a.BudgetGroupId,0) AND ISNULL(ag.IsDeleted,0)=0
 LEFT JOIN Erp_BudgetMainGroup rc WITH (NOLOCK) ON rc.RecId = cc.BudgetReportId AND ISNULL(rc.IsDeleted,0)=0
 WHERE b.CompanyId=@C AND b.BudgetType={glType}
   AND {expenseSide}
   AND a.AccountCode LIKE N'7%'
+  AND ISNULL(p.ProjectCode,N'') <> N'" + BudgetManagementConsts.CanteenProjectCode + @"'
   AND i.StartDate >= DATEFROMPARTS(@Y,1,1) AND i.StartDate < DATEFROMPARTS(@Y+1,1,1){filter}
 GROUP BY MONTH(i.StartDate), ISNULL(a.AccountCode,N''), ISNULL(a.AccountName,N''),
-  ISNULL(cc.CostCenterCode,N''), ISNULL(cc.CostCenterName,N''), ISNULL(mg.BudgetGroupCode,N''), ISNULL(mg.BudgetGroupName,N''),
+  ISNULL(cc.CostCenterCode,N''), ISNULL(cc.CostCenterName,N''), ISNULL(p.ProjectCode,N''),
+  CASE WHEN REPLACE(REPLACE(ISNULL(ag.BudgetGroupCode, N''), N'Ç', N'C'), N'ç', N'c') IN (N'GC33', N'GC34')
+       THEN ISNULL(ag.BudgetGroupCode, N'') ELSE ISNULL(mg.BudgetGroupCode, N'') END,
+  CASE WHEN REPLACE(REPLACE(ISNULL(ag.BudgetGroupCode, N''), N'Ç', N'C'), N'ç', N'c') IN (N'GC33', N'GC34')
+       THEN ISNULL(ag.BudgetGroupName, N'') ELSE ISNULL(mg.BudgetGroupName, N'') END,
+  ISNULL(ag.BudgetGroupCode,N''),
   ISNULL(rc.BudgetGroupCode,N''), ISNULL(rc.BudgetGroupName,N'')",
                 BudgetDb.Args("C", companyId, "Y", year));
             foreach (DataRow r in expense.Rows)
@@ -526,12 +602,14 @@ GROUP BY MONTH(i.StartDate), ISNULL(a.AccountCode,N''), ISNULL(a.AccountName,N''
                     Month = BudgetDb.Int(r["Mon"]),
                     Value = BudgetDb.Dec(r["Amt"]),
                     AccountCode = code,
-                    AccountDigits = Digits(code),
+                    AccountDigits = BudgetCdTypeRules.Digits(code),
                     AccountName = BudgetDb.Str(r["AccountName"]),
                     CostCenterCode = BudgetDb.Str(r["CostCenterCode"]),
                     CostCenterName = BudgetDb.Str(r["CostCenterName"]),
+                    ProjectCode = BudgetDb.Str(r["ProjectCode"]),
                     MainGroupCode = BudgetDb.Str(r["GroupCode"]),
                     MainGroupName = BudgetDb.Str(r["GroupName"]),
+                    AccountBudgetGroup = BudgetDb.Str(r["AccountBudgetGroup"]),
                     CostReportCardCode = BudgetDb.Str(r["ReportCardCode"]),
                     CostReportCardName = BudgetDb.Str(r["ReportCardName"])
                 });
@@ -566,9 +644,174 @@ ORDER BY MONTH(i.StartDate), i.RecId",
             return b;
         }
 
+        /// <summary>
+        /// Fiili, hazır kümeden okunur. Tonaj ItemType 1, gelir 2, gider 3, kur 4.
+        /// </summary>
+        static FactBundle LoadLiveActual(int companyId, int year)
+        {
+            FactBundle bundle = new FactBundle();
+            Dictionary<string, object> yearArgs = BudgetDb.Args("C", companyId, "Y", year);
+            LoadLiveSales(bundle, yearArgs);
+            LoadLiveLedger(bundle, yearArgs, true);
+            LoadLiveLedger(bundle, yearArgs, false);
+            LoadLiveForex(bundle, yearArgs);
+            return bundle;
+        }
+
+        static void LoadLiveSales(FactBundle bundle, Dictionary<string, object> yearArgs)
+        {
+            Dictionary<string, object> args = new Dictionary<string, object>(yearArgs)
+            {
+                ["TradingGroup"] = BudgetSettings.InvoiceTonnageTradingGroupId
+            };
+            DataTable sales = BudgetDb.Query("SalesLive", @"
+SELECT i.FiscalMonth Mon, SUM(ISNULL(i.Quantity, 0)) Qty,
+  ISNULL(i.ServiceCode, N'') ServiceCode, ISNULL(i.ServiceName, N'') ServiceName,
+  ISNULL(rc.BudgetGroupCode, N'') ReportCardCode, ISNULL(rc.BudgetGroupName, N'') ReportCardName
+FROM Erp_BudgetActualItem i WITH (NOLOCK)
+INNER JOIN Erp_BudgetActual a WITH (NOLOCK) ON a.RecId = i.BudgetActualId
+INNER JOIN Erp_CurrentAccount c WITH (NOLOCK) ON c.RecId = i.CurrentAccountId
+LEFT JOIN Erp_BudgetMainGroup rc WITH (NOLOCK) ON rc.RecId = i.BudgetReportId AND ISNULL(rc.IsDeleted, 0) = 0
+WHERE a.CompanyId = @C AND a.FiscalYear = @Y AND i.ItemType = " + BudgetManagementConsts.ActualItemTonnage + @"
+  AND ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0
+  AND ISNULL(c.TradingGroupId, 0) = @TradingGroup
+GROUP BY i.FiscalMonth, ISNULL(i.ServiceCode, N''), ISNULL(i.ServiceName, N''), ISNULL(rc.BudgetGroupCode, N''), ISNULL(rc.BudgetGroupName, N'')", args);
+            foreach (DataRow row in sales.Rows)
+            {
+                bundle.Sales.Add(new FactRow
+                {
+                    BudgetType = BudgetManagementConsts.SalesBudgetType,
+                    Measure = BudgetReportMeasures.Quantity,
+                    Month = BudgetDb.Int(row["Mon"]),
+                    Value = BudgetDb.Dec(row["Qty"]),
+                    ServiceCode = BudgetDb.Str(row["ServiceCode"]),
+                    ServiceName = BudgetDb.Str(row["ServiceName"]),
+                    ServiceReportCardCode = BudgetDb.Str(row["ReportCardCode"]),
+                    ServiceReportCardName = BudgetDb.Str(row["ReportCardName"])
+                });
+            }
+        }
+
+        static void LoadLiveLedger(FactBundle bundle, Dictionary<string, object> yearArgs, bool income)
+        {
+            string amount = income
+                ? "SUM(ISNULL(gi.Credit, 0) - ISNULL(gi.Debit, 0))"
+                : "SUM(ISNULL(gi.Debit, 0) - ISNULL(gi.Credit, 0))";
+            string accountFilter = income ? BudgetActualService.IncomeAccountFilter : BudgetActualService.ExpenseAccountFilter;
+            string dimensions = income
+                ? @"CAST(N'' AS NVARCHAR(50)) CostCenterCode, CAST(N'' AS NVARCHAR(200)) CostCenterName, CAST(N'' AS NVARCHAR(50)) ProjectCode,
+  CAST(N'' AS NVARCHAR(50)) AccountBudgetGroup, CAST(N'' AS NVARCHAR(50)) ReportCardCode, CAST(N'' AS NVARCHAR(200)) ReportCardName"
+                : @"ISNULL(cc.CostCenterCode, N'') CostCenterCode, ISNULL(cc.CostCenterName, N'') CostCenterName,
+  ISNULL(p.ProjectCode, N'') ProjectCode, ISNULL(ag.BudgetGroupCode, N'') AccountBudgetGroup,
+  ISNULL(rc.BudgetGroupCode, N'') ReportCardCode, ISNULL(rc.BudgetGroupName, N'') ReportCardName";
+            string joins = income
+                ? @"LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = NULLIF(gi.ProjectId, 0)
+LEFT JOIN Erp_BudgetMainGroup mg WITH (NOLOCK) ON mg.RecId = a.BudgetGroupId AND ISNULL(mg.IsDeleted, 0) = 0"
+                : @"LEFT JOIN Erp_CostCenter cc WITH (NOLOCK) ON cc.RecId = NULLIF(gi.CostCenterId, 0)
+LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = NULLIF(gi.ProjectId, 0)
+LEFT JOIN Erp_BudgetMainGroup mg WITH (NOLOCK) ON mg.RecId = COALESCE(NULLIF(cc.BudgetGroupId, 0), NULLIF(a.BudgetGroupId, 0)) AND ISNULL(mg.IsDeleted, 0) = 0
+LEFT JOIN Erp_BudgetMainGroup ag WITH (NOLOCK) ON ag.RecId = NULLIF(a.BudgetGroupId, 0) AND ISNULL(ag.IsDeleted, 0) = 0
+LEFT JOIN Erp_BudgetMainGroup rc WITH (NOLOCK) ON rc.RecId = cc.BudgetReportId AND ISNULL(rc.IsDeleted, 0) = 0";
+            string group = income
+                ? "MONTH(gi.ReceiptDate), ISNULL(a.AccountCode, N''), ISNULL(a.AccountName, N''), ISNULL(mg.BudgetGroupCode, N''), ISNULL(mg.BudgetGroupName, N'')"
+                : @"MONTH(gi.ReceiptDate), ISNULL(a.AccountCode, N''), ISNULL(a.AccountName, N''),
+  ISNULL(cc.CostCenterCode, N''), ISNULL(cc.CostCenterName, N''), ISNULL(p.ProjectCode, N''),
+  CASE WHEN REPLACE(REPLACE(ISNULL(ag.BudgetGroupCode, N''), N'Ç', N'C'), N'ç', N'c') IN (N'GC33', N'GC34')
+       THEN ISNULL(ag.BudgetGroupCode, N'') ELSE ISNULL(mg.BudgetGroupCode, N'') END,
+  CASE WHEN REPLACE(REPLACE(ISNULL(ag.BudgetGroupCode, N''), N'Ç', N'C'), N'ç', N'c') IN (N'GC33', N'GC34')
+       THEN ISNULL(ag.BudgetGroupName, N'') ELSE ISNULL(mg.BudgetGroupName, N'') END,
+  ISNULL(ag.BudgetGroupCode, N''),
+  ISNULL(rc.BudgetGroupCode, N''), ISNULL(rc.BudgetGroupName, N'')";
+            string groupCode = income
+                ? "ISNULL(mg.BudgetGroupCode, N'') GroupCode, ISNULL(mg.BudgetGroupName, N'') GroupName,"
+                : @"CASE WHEN REPLACE(REPLACE(ISNULL(ag.BudgetGroupCode, N''), N'Ç', N'C'), N'ç', N'c') IN (N'GC33', N'GC34')
+       THEN ISNULL(ag.BudgetGroupCode, N'') ELSE ISNULL(mg.BudgetGroupCode, N'') END GroupCode,
+  CASE WHEN REPLACE(REPLACE(ISNULL(ag.BudgetGroupCode, N''), N'Ç', N'C'), N'ç', N'c') IN (N'GC33', N'GC34')
+       THEN ISNULL(ag.BudgetGroupName, N'') ELSE ISNULL(mg.BudgetGroupName, N'') END GroupName,";
+            DataTable table = BudgetDb.Query(income ? "IncomeLive" : "ExpenseLive", @"
+SELECT MONTH(gi.ReceiptDate) Mon, " + amount + @" Amt,
+  ISNULL(a.AccountCode, N'') AccountCode, ISNULL(a.AccountName, N'') AccountName,
+  " + groupCode + @"
+  " + dimensions + @"
+FROM " + BudgetSql.ApprovedActual + @" gi
+INNER JOIN (SELECT a.RecId, a.CompanyId, ISNULL(a.BudgetNo, N'') AS ReceiptNo, CAST(N'' AS nvarchar(50)) AS DocumentNo, CAST(1 AS smallint) AS ReceiptType, ISNULL(a.SpecialCode, N'') AS SpecialCode, CAST(1 AS tinyint) AS IsApproved, CAST(0 AS tinyint) AS IsDeleted, CAST(0 AS tinyint) AS IsCancelled, DATEFROMPARTS(a.FiscalYear, 1, 1) AS ReceiptDate FROM Erp_BudgetActual a WITH (NOLOCK) WHERE ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1) g ON g.RecId = gi.GLReceiptId
+INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gi.AccountId
+" + joins + @"
+WHERE g.CompanyId = @C
+  AND ISNULL(p.ProjectCode, N'') <> N'" + BudgetManagementConsts.CanteenProjectCode + @"'
+  AND gi.ReceiptDate >= DATEFROMPARTS(@Y, 1, 1) AND gi.ReceiptDate < DATEFROMPARTS(@Y + 1, 1, 1)"
+                + BudgetActualService.ReceiptFilter + accountFilter + @"
+GROUP BY " + group, yearArgs);
+            foreach (DataRow row in table.Rows)
+            {
+                string code = BudgetDb.Str(row["AccountCode"]);
+                if (income)
+                {
+                    byte? side = ResolveAccountSide(code);
+                    if (side == null)
+                        continue;
+                    bundle.Income.Add(new FactRow
+                    {
+                        BudgetType = BudgetManagementConsts.GLAccountBudgetType,
+                        CdType = BudgetManagementConsts.CDTypeIncome,
+                        Measure = BudgetReportMeasures.Amount,
+                        Month = BudgetDb.Int(row["Mon"]),
+                        Value = BudgetDb.Dec(row["Amt"]),
+                        AccountCode = code,
+                        AccountDigits = BudgetCdTypeRules.Digits(code),
+                        AccountName = BudgetDb.Str(row["AccountName"]),
+                        AccountGroupCode = BudgetDb.Str(row["GroupCode"]),
+                        AccountGroupName = BudgetDb.Str(row["GroupName"]),
+                        AccountSide = side
+                    });
+                    continue;
+                }
+                bundle.Expense.Add(new FactRow
+                {
+                    BudgetType = BudgetManagementConsts.GLAccountBudgetType,
+                    CdType = BudgetManagementConsts.CDTypeExpense,
+                    Measure = BudgetReportMeasures.Amount,
+                    Month = BudgetDb.Int(row["Mon"]),
+                    Value = BudgetDb.Dec(row["Amt"]),
+                    AccountCode = code,
+                    AccountDigits = BudgetCdTypeRules.Digits(code),
+                    AccountName = BudgetDb.Str(row["AccountName"]),
+                    CostCenterCode = BudgetDb.Str(row["CostCenterCode"]),
+                    CostCenterName = BudgetDb.Str(row["CostCenterName"]),
+                    ProjectCode = BudgetDb.Str(row["ProjectCode"]),
+                    MainGroupCode = BudgetDb.Str(row["GroupCode"]),
+                    MainGroupName = BudgetDb.Str(row["GroupName"]),
+                    AccountBudgetGroup = BudgetDb.Str(row["AccountBudgetGroup"]),
+                    CostReportCardCode = BudgetDb.Str(row["ReportCardCode"]),
+                    CostReportCardName = BudgetDb.Str(row["ReportCardName"])
+                });
+            }
+        }
+
+        static void LoadLiveForex(FactBundle bundle, Dictionary<string, object> yearArgs)
+        {
+            DataTable forex = BudgetDb.Query("ForexLive", @"
+SELECT MONTH(r.RateDate) Mon, AVG(CAST(r.Price AS DECIMAL(28, 8))) Rate, ISNULL(f.ForexCode, N'') ForexCode
+FROM " + BudgetSql.ForexRates + @" r
+INNER JOIN Meta_Forex f WITH (NOLOCK) ON f.RecId = r.ForexId AND ISNULL(f.IsDeleted, 0) = 0 AND ISNULL(f.InUse, 0) = 1
+WHERE r.RateDate >= DATEFROMPARTS(@Y, 1, 1) AND r.RateDate < DATEFROMPARTS(@Y + 1, 1, 1) AND ISNULL(r.Price, 0) <> 0
+GROUP BY MONTH(r.RateDate), ISNULL(f.ForexCode, N'')", yearArgs);
+            foreach (DataRow row in forex.Rows)
+            {
+                bundle.Forex.Add(new FactRow
+                {
+                    BudgetType = BudgetManagementConsts.ForexBudgetType,
+                    Measure = BudgetReportMeasures.ForexRate,
+                    Month = BudgetDb.Int(row["Mon"]),
+                    Value = decimal.Round(BudgetDb.Dec(row["Rate"]), 8, MidpointRounding.AwayFromZero),
+                    ForexCode = BudgetDb.Str(row["ForexCode"])
+                });
+            }
+        }
+
         static byte? ResolveAccountSide(string accountCode)
         {
-            string digits = Digits(accountCode);
+            string digits = BudgetCdTypeRules.Digits(accountCode);
             if (digits.Length < 2 || digits[0] != '6')
                 return null;
             string two = digits.Substring(0, 2);
@@ -577,19 +820,6 @@ ORDER BY MONTH(i.StartDate), i.RecId",
             if (DebitChars.Contains(two))
                 return BudgetReportAccountSides.Debit;
             return null;
-        }
-
-        static string Digits(string code)
-        {
-            if (string.IsNullOrEmpty(code))
-                return string.Empty;
-            StringBuilder sb = new StringBuilder();
-            foreach (char c in code)
-            {
-                if (char.IsDigit(c))
-                    sb.Append(c);
-            }
-            return sb.ToString();
         }
 
         #endregion
@@ -651,11 +881,21 @@ ORDER BY MONTH(i.StartDate), i.RecId",
                 if (formulaRow != null)
                     produced.Add(formulaRow);
 
+                if (formulaRow == null && ClosesSources(line) && produced.Count > 1)
+                    produced = new List<BudgetReportResultRow> { SumSources(line, produced) };
+
                 if (produced.Count == 0 && !string.Equals(line.LineKind, BudgetReportLineKinds.Header, StringComparison.OrdinalIgnoreCase))
                 {
                     BudgetReportResultRow empty = NewRow(line, line.Label, null, null);
                     ApplyYear(empty);
                     produced.Add(empty);
+                }
+
+                if (produced.Count == 1)
+                {
+                    string defined = DefinedGroupCode(line);
+                    if (!string.IsNullOrWhiteSpace(defined))
+                        produced[0].MainGroupCode = defined;
                 }
 
                 foreach (BudgetReportResultRow r in produced)
@@ -666,6 +906,171 @@ ORDER BY MONTH(i.StartDate), i.RecId",
                 byCode[line.LineCode] = produced;
             }
             return rows;
+        }
+
+        static bool ClosesSources(LineDef line)
+        {
+            string expand = (line.ExpandMode ?? string.Empty).Trim();
+            return expand.Length == 0
+                || string.Equals(expand, BudgetReportExpandModes.None, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Kapak kalemi birden fazla Bütçe Raporu satırını okur. ExpandMode None iken hepsi tek satırda toplanır.
+        /// DETERJAN, YIKAMA_DET ile KURU_DET toplamıdır ve adı Deterjan Giderleri kalır.
+        /// </summary>
+        static BudgetReportResultRow SumSources(LineDef line, List<BudgetReportResultRow> parts)
+        {
+            BudgetReportResultRow row = NewRow(line, line.Label, null, null);
+            foreach (BudgetReportResultRow part in parts)
+            {
+                for (int month = 1; month <= 12; month++)
+                    row.Months[month] += part.Months[month];
+                AddGroupCode(row, part.MainGroupCode);
+            }
+            return row;
+        }
+
+        static string DefinedGroupCode(LineDef line)
+        {
+            if (line == null)
+                return string.Empty;
+            List<string> codes = new List<string>();
+            foreach (SourceDef source in line.Sources)
+            {
+                foreach (MemberDef member in source.Members)
+                {
+                    if (string.Equals(member.MemberKind, BudgetReportMemberKinds.MainGroup, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(member.MemberKind, BudgetReportMemberKinds.ReportCard, StringComparison.OrdinalIgnoreCase))
+                        AddCode(codes, member.MemberCode);
+                    else if (string.Equals(member.MemberKind, BudgetReportMemberKinds.CostCenter, StringComparison.OrdinalIgnoreCase))
+                        AddCode(codes, CostGroup(member.MemberCode));
+                }
+                AddFormulaGroups(codes, source.Formula);
+            }
+            return string.Join(", ", codes);
+        }
+
+        static void AddGroupCode(BudgetReportResultRow row, string code)
+        {
+            if (row == null || string.IsNullOrWhiteSpace(code))
+                return;
+            if (string.IsNullOrWhiteSpace(row.MainGroupCode))
+            {
+                row.MainGroupCode = code.Trim();
+                return;
+            }
+            List<string> codes = new List<string>();
+            foreach (string part in row.MainGroupCode.Split(','))
+                AddCode(codes, part);
+            foreach (string part in code.Split(','))
+                AddCode(codes, part);
+            row.MainGroupCode = string.Join(", ", codes);
+        }
+
+        static void AddFormulaGroups(List<string> codes, string formula)
+        {
+            if (string.IsNullOrWhiteSpace(formula))
+                return;
+            int index = 0;
+            while (index < formula.Length)
+            {
+                int at = formula.IndexOf("GG.", index, StringComparison.OrdinalIgnoreCase);
+                if (at < 0)
+                    return;
+                int start = at + 3;
+                int end = start;
+                while (end < formula.Length && IsGroupChar(formula[end]))
+                    end++;
+                AddGroupToken(codes, formula.Substring(start, end - start));
+                index = end;
+            }
+        }
+
+        static void AddGroupToken(List<string> codes, string token)
+        {
+            string text = (token ?? string.Empty).Trim();
+            if (text.Length == 0 || text == "*" || text.StartsWith("T:", StringComparison.OrdinalIgnoreCase))
+                return;
+            if (text.StartsWith("HESAP", StringComparison.OrdinalIgnoreCase)
+                || text.StartsWith("IADE", StringComparison.OrdinalIgnoreCase)
+                || text.StartsWith("ISKONTO", StringComparison.OrdinalIgnoreCase)
+                || text.Equals("TONAJ", StringComparison.OrdinalIgnoreCase)
+                || text.Equals("KUR", StringComparison.OrdinalIgnoreCase))
+                return;
+            if (text.StartsWith("D:", StringComparison.OrdinalIgnoreCase)
+                || text.StartsWith("C:", StringComparison.OrdinalIgnoreCase)
+                || text.StartsWith("G:", StringComparison.OrdinalIgnoreCase))
+                text = text.Substring(2);
+            int bar = text.IndexOf('|');
+            if (bar >= 0)
+                text = text.Substring(0, bar);
+            int colon = text.IndexOf(':');
+            if (colon >= 0)
+                text = text.Substring(0, colon);
+            AddCode(codes, text);
+        }
+
+        static bool IsGroupChar(char value)
+        {
+            return char.IsLetterOrDigit(value) || value == '_' || value == ':' || value == '|' || value == '*';
+        }
+
+        static void AddCode(List<string> codes, string code)
+        {
+            string text = (code ?? string.Empty).Trim();
+            if (text.Length == 0 || text == "*")
+                return;
+            for (int i = 0; i < codes.Count; i++)
+            {
+                if (string.Equals(codes[i], text, StringComparison.OrdinalIgnoreCase))
+                    return;
+            }
+            codes.Add(text);
+        }
+
+        static string CostGroup(string costCenterCode)
+        {
+            string code = (costCenterCode ?? string.Empty).Trim();
+            if (code.Length == 0)
+                return string.Empty;
+            Dictionary<string, string> map = CostGroups();
+            string group;
+            return map.TryGetValue(code, out group) ? group : string.Empty;
+        }
+
+        static Dictionary<string, string> CostGroups()
+        {
+            int companyId = BudgetDb.CompanyId;
+            lock (LiveGate)
+            {
+                Dictionary<string, string> cached;
+                if (companyId > 0 && CostGroupsByCompany.TryGetValue(companyId, out cached))
+                    return cached;
+            }
+            Dictionary<string, string> map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (companyId > 0)
+            {
+                DataTable table = BudgetDb.Query("ButceAnaGrupMasraf", @"
+SELECT ISNULL(c.CostCenterCode, N'') Code, ISNULL(g.BudgetGroupCode, N'') GroupCode
+FROM Erp_CostCenter c WITH (NOLOCK)
+LEFT JOIN Erp_BudgetMainGroup g WITH (NOLOCK)
+  ON g.RecId = NULLIF(c.BudgetGroupId, 0) AND ISNULL(g.IsDeleted, 0) = 0
+WHERE c.CompanyId = @C AND ISNULL(c.IsDeleted, 0) = 0", BudgetDb.Args("C", companyId));
+                foreach (DataRow row in table.Rows)
+                {
+                    string code = BudgetDb.Str(row["Code"]).Trim();
+                    string group = BudgetDb.Str(row["GroupCode"]).Trim();
+                    if (code.Length > 0 && group.Length > 0 && !map.ContainsKey(code))
+                        map[code] = group;
+                }
+            }
+            if (companyId > 0)
+            {
+                lock (LiveGate)
+                    CostGroupsByCompany[companyId] = map;
+            }
+            return map;
         }
 
         static BudgetReportResultRow NewRow(LineDef line, string label, string account, string costCenter)
@@ -722,7 +1127,7 @@ ORDER BY MONTH(i.StartDate), i.RecId",
             MemberFilter members = MemberFilter.Create(src.Members);
             IEnumerable<FactRow> pool = SelectPool(src, facts).Where(f => members.Allows(f));
             if (src.BudgetType == BudgetManagementConsts.GLAccountBudgetType && !string.IsNullOrEmpty(src.AccountPrefix))
-                pool = pool.Where(f => (f.AccountDigits ?? Digits(f.AccountCode)).StartsWith(src.AccountPrefix, StringComparison.Ordinal));
+                pool = pool.Where(f => (f.AccountDigits ?? BudgetCdTypeRules.Digits(f.AccountCode)).StartsWith(src.AccountPrefix, StringComparison.Ordinal));
             if (src.AccountSide.HasValue)
                 pool = pool.Where(f => f.AccountSide == src.AccountSide.Value);
 
@@ -931,7 +1336,7 @@ ORDER BY MONTH(i.StartDate), i.RecId",
                     else if (string.Equals(member.MemberKind, BudgetReportMemberKinds.Service, StringComparison.OrdinalIgnoreCase))
                         (filter._service ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase)).Add(member.MemberCode);
                     else if (string.Equals(member.MemberKind, BudgetReportMemberKinds.Account, StringComparison.OrdinalIgnoreCase))
-                        (filter._accountDigits ??= new List<string>()).Add(Digits(member.MemberCode));
+                        (filter._accountDigits ??= new List<string>()).Add(BudgetCdTypeRules.Digits(member.MemberCode));
                     else if (string.Equals(member.MemberKind, BudgetReportMemberKinds.ReportCard, StringComparison.OrdinalIgnoreCase))
                         (filter._reportCard ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase)).Add(member.MemberCode);
                     else if (string.Equals(member.MemberKind, BudgetReportMemberKinds.Forex, StringComparison.OrdinalIgnoreCase))
@@ -950,7 +1355,7 @@ ORDER BY MONTH(i.StartDate), i.RecId",
                     return false;
                 if (_service != null && !_service.Contains(row.ServiceCode))
                     return false;
-                if (_accountDigits != null && !StartsWithAny(row.AccountDigits ?? Digits(row.AccountCode), _accountDigits))
+                if (_accountDigits != null && !StartsWithAny(row.AccountDigits ?? BudgetCdTypeRules.Digits(row.AccountCode), _accountDigits))
                     return false;
                 if (_reportCard != null && !_reportCard.Contains(row.ServiceReportCardCode) && !_reportCard.Contains(row.CostReportCardCode) && !_reportCard.Contains(row.AccountGroupCode))
                     return false;
@@ -965,7 +1370,7 @@ ORDER BY MONTH(i.StartDate), i.RecId",
                     return true;
                 if (_costCenter != null && !_costCenter.Contains(row.CostCenter ?? string.Empty))
                     return false;
-                if (_accountDigits != null && !StartsWithAny(Digits(row.Account), _accountDigits))
+                if (_accountDigits != null && !StartsWithAny(BudgetCdTypeRules.Digits(row.Account), _accountDigits))
                     return false;
                 if (_mainGroup != null && !_mainGroup.Contains(row.LineCode) && !_mainGroup.Contains(row.Label))
                     return false;
@@ -1048,6 +1453,7 @@ ORDER BY MONTH(i.StartDate), i.RecId",
                 {
                     for (int i = 1; i <= 12; i++)
                         row.Months[i] += m.Months[i] * src.Sign;
+                    AddGroupCode(row, m.MainGroupCode);
                 }
                 return new[] { row };
             }
@@ -1103,6 +1509,7 @@ ORDER BY MONTH(i.StartDate), i.RecId",
                 if (!ShowsOnGrid(row, result.ShowCostCenter))
                     continue;
                 sira++;
+                row.Sira = sira;
                 row.Marker = sira.ToString(CultureInfo.InvariantCulture);
             }
         }
@@ -1170,7 +1577,7 @@ ORDER BY MONTH(i.StartDate), i.RecId",
         {
             if (fact == null || fact.Month < 1 || fact.Month > 12)
                 return;
-            string digits = Digits(fact.AccountCode);
+            string digits = BudgetCdTypeRules.Digits(fact.AccountCode);
             if (digits.Length > 0)
                 sheet.Add(digits, fact.Month, fact.Value);
             if (digits.StartsWith("610", StringComparison.Ordinal))
@@ -1184,6 +1591,9 @@ ORDER BY MONTH(i.StartDate), i.RecId",
                 string accountClass = digits.Substring(0, 3);
                 if (accountClass == "740" || accountClass == "760" || accountClass == "770" || accountClass == "780")
                     sheet.Add("HESAP_" + accountClass, fact.Month, fact.Value);
+                string six = SixGroupKey(digits, fact);
+                if (six != null)
+                    sheet.Add(six, fact.Month, Math.Abs(fact.Value));
             }
             if (!string.IsNullOrWhiteSpace(fact.MainGroupCode))
             {
@@ -1196,13 +1606,42 @@ ORDER BY MONTH(i.StartDate), i.RecId",
                     sheet.Add("C:" + group + "|" + cost, fact.Month, fact.Value);
                     if (digits.Length > 0)
                         sheet.Add("D:" + group + "|" + cost + "|" + digits, fact.Month, fact.Value);
-                    if (cost == "1" && digits.StartsWith("780", StringComparison.Ordinal)
-                        && (group.Equals("GÇ32", StringComparison.OrdinalIgnoreCase) || group.Equals("GC32", StringComparison.OrdinalIgnoreCase)))
-                        sheet.Add("D:GÇ32|1|FINANS", fact.Month, fact.Value);
+                }
+            }
+            if (!string.IsNullOrWhiteSpace(fact.AccountBudgetGroup))
+            {
+                string accountGroup = fact.AccountBudgetGroup.Trim();
+                if (!string.Equals(accountGroup, (fact.MainGroupCode ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    sheet.Add(accountGroup, fact.Month, fact.Value);
+                    sheet.Add("G:" + accountGroup, fact.Month, fact.Value);
                 }
             }
             if (!string.IsNullOrWhiteSpace(fact.CostCenterCode))
                 sheet.Add(fact.CostCenterCode.Trim(), fact.Month, fact.Value);
+        }
+
+        /// <summary>
+        /// Kapak 24–27: ana grup kartı dolu 6’lı hesap. 622 hizmet, 631 pazarlama, 632 yönetim, 66 finansman.
+        /// Grubu boş hesap bu anahtarlara girmez.
+        /// </summary>
+        static string SixGroupKey(string digits, FactRow fact)
+        {
+            if (string.IsNullOrEmpty(digits) || digits[0] != '6')
+                return null;
+            if (string.IsNullOrWhiteSpace(fact.AccountGroupCode)
+                && string.IsNullOrWhiteSpace(fact.MainGroupCode)
+                && string.IsNullOrWhiteSpace(fact.AccountBudgetGroup))
+                return null;
+            if (digits.StartsWith("622", StringComparison.Ordinal))
+                return "HESAP_622";
+            if (digits.StartsWith("631", StringComparison.Ordinal))
+                return "HESAP_631";
+            if (digits.StartsWith("632", StringComparison.Ordinal))
+                return "HESAP_632";
+            if (digits.StartsWith("66", StringComparison.Ordinal))
+                return "HESAP_66";
+            return null;
         }
 
         static SheetKeySheet SourceSheet(
@@ -1460,6 +1899,7 @@ ORDER BY MONTH(i.StartDate), i.RecId",
         public static DataTable ToGridTable(BudgetReportRunResult result)
         {
             DataTable t = new DataTable("BudgetReportResult");
+            t.Columns.Add("Sira", typeof(int));
             t.Columns.Add("Marker", typeof(string));
             t.Columns.Add("LineCode", typeof(string));
             t.Columns.Add("Label", typeof(string));
@@ -1481,7 +1921,8 @@ ORDER BY MONTH(i.StartDate), i.RecId",
                 if (!ShowsOnGrid(r, result.ShowCostCenter))
                     continue;
                 DataRow row = t.NewRow();
-                row["Marker"] = r.Marker ?? (object)DBNull.Value;
+                row["Sira"] = r.Sira;
+                row["Marker"] = r.Sira > 0 ? r.Sira.ToString(CultureInfo.InvariantCulture) : (object)DBNull.Value;
                 row["LineCode"] = r.LineCode;
                 row["Label"] = r.Label;
                 row["Account"] = r.Account ?? (object)DBNull.Value;
@@ -1498,6 +1939,11 @@ ORDER BY MONTH(i.StartDate), i.RecId",
                 t.Rows.Add(row);
             }
             return t;
+        }
+
+        public static string RowTone(BudgetReportResultRow row)
+        {
+            return ToneOf(row);
         }
 
         static string ToneOf(BudgetReportResultRow row)
@@ -1667,7 +2113,7 @@ ORDER BY MONTH(i.StartDate), i.RecId",
                         ServiceReportCardCode = fact.ServiceReportCardCode,
                         ServiceReportCardName = fact.ServiceReportCardName,
                         AccountCode = fact.AccountCode,
-                        AccountDigits = Digits(fact.AccountCode),
+                        AccountDigits = BudgetCdTypeRules.Digits(fact.AccountCode),
                         AccountName = fact.AccountName,
                         AccountGroupCode = fact.AccountGroupCode,
                         AccountGroupName = fact.AccountGroupName,

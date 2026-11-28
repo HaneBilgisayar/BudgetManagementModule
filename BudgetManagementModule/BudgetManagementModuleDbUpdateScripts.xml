@@ -15,8 +15,8 @@
       ,[CompanyId] [dbo].[UdtInt32] NULL
       ,[WorkplaceId] [dbo].[UdtInt32] NULL
       ,[BudgetType] [dbo].[UdtInt16] NULL
-      ,[BudgetGroupCode] [dbo].[UdtCode] NULL
-      ,[BudgetGroupName] [dbo].[UdtName] NULL
+      ,[BudgetGroupCode] nvarchar(100) NULL
+      ,[BudgetGroupName] nvarchar(1000) NULL
       ,[Explanation] [dbo].[UdtExpLong] NULL
       ,[CDType] [dbo].[UdtInt8] NULL
       ,[InUse] [dbo].[UdtBool] NULL
@@ -59,7 +59,7 @@
       [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
       ,[FiscalYear] [dbo].[UdtInt16] NULL
-      ,[LineCode] [dbo].[UdtCode] NULL
+      ,[LineCode] nvarchar(100) NULL
       ,[AccountId] [dbo].[UdtInt32] NULL
       ,[Amount01] [dbo].[UdtAmount] NULL
       ,[Amount02] [dbo].[UdtAmount] NULL
@@ -278,20 +278,20 @@
       CREATE TABLE [Erp_BudgetCoverLine] (
       [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
-      ,[ReportCode] [dbo].[UdtCode] NULL
-      ,[LineCode] [dbo].[UdtCode] NULL
-      ,[Label] [dbo].[UdtName] NULL
+      ,[ReportCode] nvarchar(100) NULL
+      ,[LineCode] nvarchar(100) NULL
+      ,[Label] nvarchar(1000) NULL
       ,[SortOrder] [dbo].[UdtInt32] NULL
-      ,[Section] [dbo].[UdtCode] NULL
-      ,[Kind] [dbo].[UdtCode] NULL
-      ,[Format] [dbo].[UdtCode] NULL
-      ,[SourceKind] [dbo].[UdtCode] NULL
+      ,[Section] nvarchar(100) NULL
+      ,[Kind] nvarchar(100) NULL
+      ,[Format] nvarchar(100) NULL
+      ,[SourceKind] nvarchar(100) NULL
       ,[GroupCodes] [nvarchar](100) NULL
-      ,[BudgetSide] [dbo].[UdtCode] NULL
-      ,[Role] [dbo].[UdtCode] NULL
+      ,[BudgetSide] nvarchar(100) NULL
+      ,[Role] nvarchar(100) NULL
       ,[Formula] [nvarchar](500) NULL
       ,[YearFormula] [nvarchar](500) NULL
-      ,[YearRule] [dbo].[UdtCode] NULL
+      ,[YearRule] nvarchar(100) NULL
       ,[InUse] [dbo].[UdtBool] NULL
       ,[InsertedAt] [dbo].[UdtDateTime] NULL
       ,[InsertedBy] [dbo].[UdtInt32] NULL
@@ -307,7 +307,7 @@
       GO
 
       IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]') AND name = N'Erp_BudgetCoverLine_IX0')
-      CREATE UNIQUE INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine] ([CompanyId] ASC, [ReportCode] ASC, [LineCode] ASC) WHERE ISNULL([IsDeleted], 0) = 0
+      CREATE UNIQUE INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine] ([CompanyId] ASC, [ReportCode] ASC, [LineCode] ASC) WHERE [IsDeleted] = 0
       GO
 
       IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetCoverLine_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]'))
@@ -318,10 +318,2112 @@
       ALTER TABLE [Erp_BudgetCoverLine] CHECK CONSTRAINT [FK_Erp_BudgetCoverLine_Erp_Company]
       GO
     </Script>
+    <Version>
+      <Build>5</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReport]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetReport] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[ReportCode] nvarchar(100) NULL
+      ,[ReportName] nvarchar(1000) NULL
+      ,[ReportLevel] [dbo].[UdtInt8] NULL
+      ,[SourceReportId] [dbo].[UdtInt32] NULL
+      ,[ShowAccount] [dbo].[UdtBool] NULL
+      ,[ShowCostCenter] [dbo].[UdtBool] NULL
+      ,[GroupByReportCard] [dbo].[UdtBool] NULL
+      ,[SortOrder] [dbo].[UdtInt16] NULL
+      ,[InUse] [dbo].[UdtBool] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReport] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReport]') AND name = N'Erp_BudgetReport_IX0')
+      CREATE UNIQUE INDEX [Erp_BudgetReport_IX0] ON [Erp_BudgetReport] ([CompanyId] ASC, [ReportCode] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReport_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReport]'))
+      ALTER TABLE [Erp_BudgetReport] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReport_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReport_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReport]'))
+      ALTER TABLE [Erp_BudgetReport] CHECK CONSTRAINT [FK_Erp_BudgetReport_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReport_SourceReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReport]'))
+      ALTER TABLE [Erp_BudgetReport] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReport_SourceReport] FOREIGN KEY ([SourceReportId])
+      REFERENCES [Erp_BudgetReport] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReport_SourceReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReport]'))
+      ALTER TABLE [Erp_BudgetReport] CHECK CONSTRAINT [FK_Erp_BudgetReport_SourceReport]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportLine]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetReportLine] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[ReportId] [dbo].[UdtInt32] NULL
+      ,[LineCode] nvarchar(100) NULL
+      ,[Label] nvarchar(1000) NULL
+      ,[SortOrder] [dbo].[UdtInt16] NULL
+      ,[Section] nvarchar(100) NULL
+      ,[LineKind] nvarchar(100) NULL
+      ,[ExpandMode] nvarchar(100) NULL
+      ,[ValueKind] nvarchar(100) NULL
+      ,[YearRule] nvarchar(100) NULL
+      ,[Role] nvarchar(100) NULL
+      ,[Marker] nvarchar(100) NULL
+      ,[IncludeInTotal] [dbo].[UdtBool] NULL
+      ,[InUse] [dbo].[UdtBool] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReportLine] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportLine]') AND name = N'Erp_BudgetReportLine_IX0')
+      CREATE UNIQUE INDEX [Erp_BudgetReportLine_IX0] ON [Erp_BudgetReportLine] ([CompanyId] ASC, [ReportId] ASC, [LineCode] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportLine_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportLine]'))
+      ALTER TABLE [Erp_BudgetReportLine] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportLine_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportLine_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportLine]'))
+      ALTER TABLE [Erp_BudgetReportLine] CHECK CONSTRAINT [FK_Erp_BudgetReportLine_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportLine_Erp_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportLine]'))
+      ALTER TABLE [Erp_BudgetReportLine] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportLine_Erp_BudgetReport] FOREIGN KEY ([ReportId])
+      REFERENCES [Erp_BudgetReport] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportLine_Erp_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportLine]'))
+      ALTER TABLE [Erp_BudgetReportLine] CHECK CONSTRAINT [FK_Erp_BudgetReportLine_Erp_BudgetReport]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSource]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetReportSource] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[LineId] [dbo].[UdtInt32] NULL
+      ,[SortOrder] [dbo].[UdtInt16] NULL
+      ,[Sign] [dbo].[UdtInt16] NULL
+      ,[SourceKind] nvarchar(100) NULL
+      ,[BudgetType] [dbo].[UdtInt16] NULL
+      ,[CdType] [dbo].[UdtInt8] NULL
+      ,[Measure] nvarchar(100) NULL
+      ,[AccountPrefix] nvarchar(100) NULL
+      ,[AccountSide] [dbo].[UdtInt8] NULL
+      ,[RefReportId] [dbo].[UdtInt32] NULL
+      ,[RefLineCode] nvarchar(100) NULL
+      ,[Formula] [dbo].[UdtExpLong] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReportSource] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSource]') AND name = N'Erp_BudgetReportSource_IX0')
+      CREATE INDEX [Erp_BudgetReportSource_IX0] ON [Erp_BudgetReportSource] ([LineId] ASC, [SortOrder] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSource_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] CHECK CONSTRAINT [FK_Erp_BudgetReportSource_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_Erp_BudgetReportLine]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSource_Erp_BudgetReportLine] FOREIGN KEY ([LineId])
+      REFERENCES [Erp_BudgetReportLine] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_Erp_BudgetReportLine]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] CHECK CONSTRAINT [FK_Erp_BudgetReportSource_Erp_BudgetReportLine]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_RefReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSource_RefReport] FOREIGN KEY ([RefReportId])
+      REFERENCES [Erp_BudgetReport] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_RefReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] CHECK CONSTRAINT [FK_Erp_BudgetReportSource_RefReport]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetReportSourceMember] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[SourceId] [dbo].[UdtInt32] NULL
+      ,[MemberKind] nvarchar(100) NULL
+      ,[MemberCode] nvarchar(100) NULL
+      ,[SortOrder] [dbo].[UdtInt16] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReportSourceMember] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]') AND name = N'Erp_BudgetReportSourceMember_IX0')
+      CREATE UNIQUE INDEX [Erp_BudgetReportSourceMember_IX0] ON [Erp_BudgetReportSourceMember] ([SourceId] ASC, [MemberKind] ASC, [MemberCode] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSourceMember_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]'))
+      ALTER TABLE [Erp_BudgetReportSourceMember] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSourceMember_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSourceMember_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]'))
+      ALTER TABLE [Erp_BudgetReportSourceMember] CHECK CONSTRAINT [FK_Erp_BudgetReportSourceMember_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSourceMember_Source]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]'))
+      ALTER TABLE [Erp_BudgetReportSourceMember] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSourceMember_Source] FOREIGN KEY ([SourceId])
+      REFERENCES [Erp_BudgetReportSource] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSourceMember_Source]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]'))
+      ALTER TABLE [Erp_BudgetReportSourceMember] CHECK CONSTRAINT [FK_Erp_BudgetReportSourceMember_Source]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_CostCenter' AND COLUMN_NAME='BudgetReportId')
+      ALTER TABLE [Erp_CostCenter] ADD [BudgetReportId] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_CostCenter_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_CostCenter]'))
+      ALTER TABLE [Erp_CostCenter] WITH CHECK ADD CONSTRAINT [FK_Erp_CostCenter_BudgetReport] FOREIGN KEY ([BudgetReportId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_CostCenter_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_CostCenter]'))
+      ALTER TABLE [Erp_CostCenter] CHECK CONSTRAINT [FK_Erp_CostCenter_BudgetReport]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_Service' AND COLUMN_NAME='BudgetReportId')
+      ALTER TABLE [Erp_Service] ADD [BudgetReportId] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Service_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_Service]'))
+      ALTER TABLE [Erp_Service] WITH CHECK ADD CONSTRAINT [FK_Erp_Service_BudgetReport] FOREIGN KEY ([BudgetReportId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Service_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_Service]'))
+      ALTER TABLE [Erp_Service] CHECK CONSTRAINT [FK_Erp_Service_BudgetReport]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_Project' AND COLUMN_NAME='BudgetReportId')
+      ALTER TABLE [Erp_Project] ADD [BudgetReportId] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Project_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_Project]'))
+      ALTER TABLE [Erp_Project] WITH CHECK ADD CONSTRAINT [FK_Erp_Project_BudgetReport] FOREIGN KEY ([BudgetReportId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Project_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_Project]'))
+      ALTER TABLE [Erp_Project] CHECK CONSTRAINT [FK_Erp_Project_BudgetReport]
+      GO
+    </Script>
+    <Version>
+      <Build>6</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_Budget' AND COLUMN_NAME='CDType')
+      ALTER TABLE [Erp_Budget] ADD [CDType] [dbo].[UdtInt8] NULL
+      GO
+    </Script>
+    <Version>
+      <Build>7</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      /* CoverLine filtered index: ISNULL WHERE SQL Server'da gecersiz; onarim */
+      IF OBJECT_ID(N'[Erp_BudgetCoverLine]', N'U') IS NOT NULL
+      BEGIN
+      UPDATE [Erp_BudgetCoverLine] SET [IsDeleted] = 0 WHERE [IsDeleted] IS NULL
+      IF EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]') AND name = N'Erp_BudgetCoverLine_IX0')
+      DROP INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine]
+      CREATE UNIQUE INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine] ([CompanyId] ASC, [ReportCode] ASC, [LineCode] ASC) WHERE [IsDeleted] = 0
+      END
+      GO
+
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReport]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetReport] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[ReportCode] nvarchar(100) NULL
+      ,[ReportName] nvarchar(1000) NULL
+      ,[ReportLevel] [dbo].[UdtInt8] NULL
+      ,[SourceReportId] [dbo].[UdtInt32] NULL
+      ,[ShowAccount] [dbo].[UdtBool] NULL
+      ,[ShowCostCenter] [dbo].[UdtBool] NULL
+      ,[GroupByReportCard] [dbo].[UdtBool] NULL
+      ,[SortOrder] [dbo].[UdtInt16] NULL
+      ,[InUse] [dbo].[UdtBool] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReport] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReport]') AND name = N'Erp_BudgetReport_IX0')
+      CREATE UNIQUE INDEX [Erp_BudgetReport_IX0] ON [Erp_BudgetReport] ([CompanyId] ASC, [ReportCode] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReport_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReport]'))
+      ALTER TABLE [Erp_BudgetReport] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReport_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReport_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReport]'))
+      ALTER TABLE [Erp_BudgetReport] CHECK CONSTRAINT [FK_Erp_BudgetReport_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReport_SourceReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReport]'))
+      ALTER TABLE [Erp_BudgetReport] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReport_SourceReport] FOREIGN KEY ([SourceReportId])
+      REFERENCES [Erp_BudgetReport] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReport_SourceReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReport]'))
+      ALTER TABLE [Erp_BudgetReport] CHECK CONSTRAINT [FK_Erp_BudgetReport_SourceReport]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportLine]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetReportLine] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[ReportId] [dbo].[UdtInt32] NULL
+      ,[LineCode] nvarchar(100) NULL
+      ,[Label] nvarchar(1000) NULL
+      ,[SortOrder] [dbo].[UdtInt16] NULL
+      ,[Section] nvarchar(100) NULL
+      ,[LineKind] nvarchar(100) NULL
+      ,[ExpandMode] nvarchar(100) NULL
+      ,[ValueKind] nvarchar(100) NULL
+      ,[YearRule] nvarchar(100) NULL
+      ,[Role] nvarchar(100) NULL
+      ,[Marker] nvarchar(100) NULL
+      ,[IncludeInTotal] [dbo].[UdtBool] NULL
+      ,[InUse] [dbo].[UdtBool] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReportLine] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportLine]') AND name = N'Erp_BudgetReportLine_IX0')
+      CREATE UNIQUE INDEX [Erp_BudgetReportLine_IX0] ON [Erp_BudgetReportLine] ([CompanyId] ASC, [ReportId] ASC, [LineCode] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportLine_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportLine]'))
+      ALTER TABLE [Erp_BudgetReportLine] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportLine_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportLine_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportLine]'))
+      ALTER TABLE [Erp_BudgetReportLine] CHECK CONSTRAINT [FK_Erp_BudgetReportLine_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportLine_Erp_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportLine]'))
+      ALTER TABLE [Erp_BudgetReportLine] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportLine_Erp_BudgetReport] FOREIGN KEY ([ReportId])
+      REFERENCES [Erp_BudgetReport] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportLine_Erp_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportLine]'))
+      ALTER TABLE [Erp_BudgetReportLine] CHECK CONSTRAINT [FK_Erp_BudgetReportLine_Erp_BudgetReport]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSource]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetReportSource] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[LineId] [dbo].[UdtInt32] NULL
+      ,[SortOrder] [dbo].[UdtInt16] NULL
+      ,[Sign] [dbo].[UdtInt16] NULL
+      ,[SourceKind] nvarchar(100) NULL
+      ,[BudgetType] [dbo].[UdtInt16] NULL
+      ,[CdType] [dbo].[UdtInt8] NULL
+      ,[Measure] nvarchar(100) NULL
+      ,[AccountPrefix] nvarchar(100) NULL
+      ,[AccountSide] [dbo].[UdtInt8] NULL
+      ,[RefReportId] [dbo].[UdtInt32] NULL
+      ,[RefLineCode] nvarchar(100) NULL
+      ,[Formula] [dbo].[UdtExpLong] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReportSource] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSource]') AND name = N'Erp_BudgetReportSource_IX0')
+      CREATE INDEX [Erp_BudgetReportSource_IX0] ON [Erp_BudgetReportSource] ([LineId] ASC, [SortOrder] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSource_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] CHECK CONSTRAINT [FK_Erp_BudgetReportSource_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_Erp_BudgetReportLine]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSource_Erp_BudgetReportLine] FOREIGN KEY ([LineId])
+      REFERENCES [Erp_BudgetReportLine] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_Erp_BudgetReportLine]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] CHECK CONSTRAINT [FK_Erp_BudgetReportSource_Erp_BudgetReportLine]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_RefReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSource_RefReport] FOREIGN KEY ([RefReportId])
+      REFERENCES [Erp_BudgetReport] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_RefReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] CHECK CONSTRAINT [FK_Erp_BudgetReportSource_RefReport]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetReportSourceMember] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[SourceId] [dbo].[UdtInt32] NULL
+      ,[MemberKind] nvarchar(100) NULL
+      ,[MemberCode] nvarchar(100) NULL
+      ,[SortOrder] [dbo].[UdtInt16] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReportSourceMember] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]') AND name = N'Erp_BudgetReportSourceMember_IX0')
+      CREATE UNIQUE INDEX [Erp_BudgetReportSourceMember_IX0] ON [Erp_BudgetReportSourceMember] ([SourceId] ASC, [MemberKind] ASC, [MemberCode] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSourceMember_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]'))
+      ALTER TABLE [Erp_BudgetReportSourceMember] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSourceMember_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSourceMember_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]'))
+      ALTER TABLE [Erp_BudgetReportSourceMember] CHECK CONSTRAINT [FK_Erp_BudgetReportSourceMember_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSourceMember_Source]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]'))
+      ALTER TABLE [Erp_BudgetReportSourceMember] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSourceMember_Source] FOREIGN KEY ([SourceId])
+      REFERENCES [Erp_BudgetReportSource] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSourceMember_Source]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]'))
+      ALTER TABLE [Erp_BudgetReportSourceMember] CHECK CONSTRAINT [FK_Erp_BudgetReportSourceMember_Source]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_CostCenter' AND COLUMN_NAME='BudgetReportId')
+      ALTER TABLE [Erp_CostCenter] ADD [BudgetReportId] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_CostCenter_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_CostCenter]'))
+      ALTER TABLE [Erp_CostCenter] WITH CHECK ADD CONSTRAINT [FK_Erp_CostCenter_BudgetReport] FOREIGN KEY ([BudgetReportId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_CostCenter_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_CostCenter]'))
+      ALTER TABLE [Erp_CostCenter] CHECK CONSTRAINT [FK_Erp_CostCenter_BudgetReport]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_Service' AND COLUMN_NAME='BudgetReportId')
+      ALTER TABLE [Erp_Service] ADD [BudgetReportId] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Service_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_Service]'))
+      ALTER TABLE [Erp_Service] WITH CHECK ADD CONSTRAINT [FK_Erp_Service_BudgetReport] FOREIGN KEY ([BudgetReportId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Service_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_Service]'))
+      ALTER TABLE [Erp_Service] CHECK CONSTRAINT [FK_Erp_Service_BudgetReport]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_Project' AND COLUMN_NAME='BudgetReportId')
+      ALTER TABLE [Erp_Project] ADD [BudgetReportId] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Project_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_Project]'))
+      ALTER TABLE [Erp_Project] WITH CHECK ADD CONSTRAINT [FK_Erp_Project_BudgetReport] FOREIGN KEY ([BudgetReportId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Project_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_Project]'))
+      ALTER TABLE [Erp_Project] CHECK CONSTRAINT [FK_Erp_Project_BudgetReport]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_Budget' AND COLUMN_NAME='CDType')
+      ALTER TABLE [Erp_Budget] ADD [CDType] [dbo].[UdtInt8] NULL
+      GO
+    </Script>
+    <Version>
+      <Build>8</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      SET ANSI_NULLS ON
+      GO
+      SET QUOTED_IDENTIFIER ON
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetActual]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetActual] (
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[WorkplaceId] [dbo].[UdtRecId32] NULL
+      ,[BudgetNo] nvarchar(100) NULL
+      ,[FiscalYear] [dbo].[UdtInt16] NULL
+      ,[StartDate] [dbo].[UdtDateTime] NULL
+      ,[EndDate] [dbo].[UdtDateTime] NULL
+      ,[Explanation] [dbo].[UdtExpLong] NULL
+      ,[SpecialCode] nvarchar(100) NULL
+      ,[IsChecked] [dbo].[UdtBool] NULL
+      ,[IsApproved] [dbo].[UdtBool] NULL
+      ,[ApprovedAt] [dbo].[UdtDateTime] NULL
+      ,[ApprovedBy] [dbo].[UdtInt32] NULL
+      ,[IsLocked] [dbo].[UdtBool] NULL
+      ,[IsClosed] [dbo].[UdtBool] NULL
+      ,[IsCancelled] [dbo].[UdtBool] NULL
+      ,[ControlCode] [dbo].[UdtInt16] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetActual] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetActual]') AND name = N'Erp_BudgetActual_IX0')
+      CREATE UNIQUE INDEX [Erp_BudgetActual_IX0] ON [Erp_BudgetActual] ([CompanyId] ASC, [FiscalYear] ASC)
+      WHERE [IsApproved] = 1 AND [IsDeleted] = 0
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetActual]') AND name = N'Erp_BudgetActual_IX1')
+      CREATE INDEX [Erp_BudgetActual_IX1] ON [Erp_BudgetActual] ([CompanyId] ASC, [FiscalYear] ASC, [IsApproved] ASC, [IsDeleted] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActual_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActual]'))
+      ALTER TABLE [Erp_BudgetActual] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActual_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActual_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActual]'))
+      ALTER TABLE [Erp_BudgetActual] CHECK CONSTRAINT [FK_Erp_BudgetActual_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActual_Erp_Workplace]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActual]'))
+      ALTER TABLE [Erp_BudgetActual] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActual_Erp_Workplace] FOREIGN KEY ([WorkplaceId])
+      REFERENCES [Erp_Workplace] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActual_Erp_Workplace]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActual]'))
+      ALTER TABLE [Erp_BudgetActual] CHECK CONSTRAINT [FK_Erp_BudgetActual_Erp_Workplace]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetActualItem]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetActualItem] (
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[BudgetActualId] [dbo].[UdtRecId] NULL
+      ,[ItemOrderNo] [dbo].[UdtInt32] NULL
+      ,[ItemType] [dbo].[UdtInt16] NULL
+      ,[FiscalMonth] [dbo].[UdtInt8] NULL
+      ,[StartDate] [dbo].[UdtDateTime] NULL
+      ,[EndDate] [dbo].[UdtDateTime] NULL
+      ,[CDType] [dbo].[UdtInt8] NULL
+      ,[AccountId] [dbo].[UdtRecId32] NULL
+      ,[ItemId] [dbo].[UdtRecId] NULL
+      ,[AccountCode] nvarchar(100) NULL
+      ,[AccountName] nvarchar(1000) NULL
+      ,[CostCenterId] [dbo].[UdtRecId32] NULL
+      ,[CostCenterCode] nvarchar(100) NULL
+      ,[CostCenterName] nvarchar(1000) NULL
+      ,[ProjectId] [dbo].[UdtRecId32] NULL
+      ,[ProjectCode] nvarchar(100) NULL
+      ,[DepartmentId] [dbo].[UdtRecId32] NULL
+      ,[CurrentAccountId] [dbo].[UdtRecId] NULL
+      ,[ServiceCardId] [dbo].[UdtRecId] NULL
+      ,[ServiceCode] nvarchar(100) NULL
+      ,[ServiceName] nvarchar(1000) NULL
+      ,[InventoryId] [dbo].[UdtRecId] NULL
+      ,[CategoryId] [dbo].[UdtInt32] NULL
+      ,[ForexId] [dbo].[UdtRecId32] NULL
+      ,[ForexRate] [dbo].[UdtAmount] NULL
+      ,[BudgetGroupId] [dbo].[UdtRecId32] NULL
+      ,[BudgetGroupCode] nvarchar(100) NULL
+      ,[BudgetGroupName] nvarchar(1000) NULL
+      ,[AccountGroupCode] nvarchar(100) NULL
+      ,[BudgetReportId] [dbo].[UdtRecId32] NULL
+      ,[Quantity] [dbo].[UdtAmount] NULL
+      ,[UnitId] [dbo].[UdtRecId32] NULL
+      ,[Amount] [dbo].[UdtAmount] NULL
+      ,[UnitPrice] [dbo].[UdtAmount] NULL
+      ,[Pax] [dbo].[UdtInt32] NULL
+      ,[Debit] [dbo].[UdtAmount] NULL
+      ,[Credit] [dbo].[UdtAmount] NULL
+      ,[ForexDebit] [dbo].[UdtAmount] NULL
+      ,[ForexCredit] [dbo].[UdtAmount] NULL
+      ,[Explanation] [dbo].[UdtExpLong] NULL
+      ,[IsApproved] [dbo].[UdtBool] NULL
+      ,[ApprovedAt] [dbo].[UdtDateTime] NULL
+      ,[ApprovedBy] [dbo].[UdtInt32] NULL
+      ,[IsCancelled] [dbo].[UdtBool] NULL
+      ,[ControlCode] [dbo].[UdtInt16] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetActualItem] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetActualItem]') AND name = N'Erp_BudgetActualItem_IX0')
+      CREATE INDEX [Erp_BudgetActualItem_IX0] ON [Erp_BudgetActualItem] ([BudgetActualId] ASC, [ItemType] ASC, [FiscalMonth] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_BudgetActual]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_BudgetActual] FOREIGN KEY ([BudgetActualId])
+      REFERENCES [Erp_BudgetActual] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_BudgetActual]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_BudgetActual]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_GLAccount]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_GLAccount] FOREIGN KEY ([AccountId])
+      REFERENCES [Erp_GLAccount] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_GLAccount]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_GLAccount]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_CostCenter]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_CostCenter] FOREIGN KEY ([CostCenterId])
+      REFERENCES [Erp_CostCenter] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_CostCenter]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_CostCenter]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Project]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Project] FOREIGN KEY ([ProjectId])
+      REFERENCES [Erp_Project] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Project]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Project]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Department]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Department] FOREIGN KEY ([DepartmentId])
+      REFERENCES [Erp_Department] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Department]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Department]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_CurrentAccount]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_CurrentAccount] FOREIGN KEY ([CurrentAccountId])
+      REFERENCES [Erp_CurrentAccount] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_CurrentAccount]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_CurrentAccount]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Service]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Service] FOREIGN KEY ([ServiceCardId])
+      REFERENCES [Erp_Service] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Service]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Service]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Meta_UnitSet]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Meta_UnitSet] FOREIGN KEY ([UnitId])
+      REFERENCES [Meta_UnitSet] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Meta_UnitSet]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Meta_UnitSet]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Inventory]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Inventory] FOREIGN KEY ([InventoryId])
+      REFERENCES [Erp_Inventory] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Inventory]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Inventory]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Category]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Category] FOREIGN KEY ([CategoryId])
+      REFERENCES [Erp_Category] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Category]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Category]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Meta_Forex]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Meta_Forex] FOREIGN KEY ([ForexId])
+      REFERENCES [Meta_Forex] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Meta_Forex]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Meta_Forex]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_BudgetMainGroup]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_BudgetMainGroup] FOREIGN KEY ([BudgetGroupId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_BudgetMainGroup]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_BudgetMainGroup]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_BudgetReport] FOREIGN KEY ([BudgetReportId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_BudgetReport]
+      GO
+    </Script>
+    <Version>
+      <Build>9</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Erp_BudgetActualItem' AND COLUMN_NAME = 'Amount')
+      ALTER TABLE [Erp_BudgetActualItem] ADD [Amount] [dbo].[UdtAmount] NULL
+      GO
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Erp_BudgetActualItem' AND COLUMN_NAME = 'UnitPrice')
+      ALTER TABLE [Erp_BudgetActualItem] ADD [UnitPrice] [dbo].[UdtAmount] NULL
+      GO
+    </Script>
+    <Version>
+      <Build>10</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 101 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 101, NULL, NULL, N'#FEF3C7|#78350F', N'Yıkama KG zemin ve yazı rengi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 102 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 102, NULL, NULL, N'#E0E7FF|#312E81', N'Döviz zemin ve yazı rengi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 103 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 103, NULL, NULL, N'#BFDBFE|#1E3A8A', N'Gelirler (GL) toplam zemin ve yazı rengi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 104 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 104, NULL, NULL, N'#EFF6FF|#1E40AF', N'Gelirler satır (GL) zemin ve yazı rengi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 105 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 105, NULL, NULL, N'#FDE68A|#92400E', N'Giderler (GD) toplam zemin ve yazı rengi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 106 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 106, NULL, NULL, N'#FFFBEB|#92400E', N'Giderler (GD) satır zemin ve yazı rengi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 107 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 107, NULL, NULL, N'#FDBA74|#7C2D12', N'Giderler toplam zemin ve yazı rengi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 108 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 108, NULL, NULL, N'#86EFAC|#14532D', N'Giderler (bütçe grup) zemin ve yazı rengi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 109 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 109, NULL, NULL, N'#DCFCE7|#166534', N'Giderler (masraf yeri) zemin ve yazı rengi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 110 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 110, NULL, NULL, N'#F0FDF4|#14532D', N'Giderler (hesap) zemin ve yazı rengi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 111 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 111, NULL, NULL, N'#F5D0FE|#701A75', N'Alt toplamlar zemin ve yazı rengi', 0, GETDATE())
+      GO
+    </Script>
+    <Version>
+      <Build>11</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 10 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 10, NULL, NULL, N'GL00#####', N'Gelir bütçe fiş no başlangıç serisi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 11 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 11, NULL, NULL, N'GD00####', N'Gider bütçe fiş no başlangıç serisi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 14 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 14, NULL, NULL, N'######', N'Satış bütçe fiş no başlangıç serisi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 15 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 15, NULL, NULL, N'######', N'Personel bütçe fiş no başlangıç serisi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 16 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 16, NULL, NULL, N'######', N'Döviz kuru bütçe fiş no başlangıç serisi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 17 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 17, NULL, NULL, N'GLR0######', N'Muhasebe fiili gelir fiş no başlangıç serisi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 18 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 18, NULL, NULL, N'GDR1######', N'Muhasebe fiili gider fiş no başlangıç serisi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 19 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 19, NULL, NULL, N'STN1######', N'Satış fiili fiş no başlangıç serisi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 20 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 20, NULL, NULL, N'KUR0######', N'Döviz fiili fiş no başlangıç serisi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 21 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 21, NULL, NULL, N'SKB0######', N'Sabit kıymet bütçe fiş no başlangıç serisi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 22 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 22, NULL, NULL, N'SKF0######', N'Sabit kıymet fiili fiş no başlangıç serisi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 23 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 23, NULL, NULL, N'SKB0######', N'Sabit kıymet önceki yıl fiş no başlangıç serisi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 24 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 24, NULL, NULL, N'DG00######', N'Diğer fiş no başlangıç serisi', 0, GETDATE())
+      GO
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 25 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 25, NULL, NULL, N'######', N'Eski gelir bütçe fiş no başlangıç serisi', 0, GETDATE())
+      GO
+    </Script>
+    <Version>
+      <Build>12</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 26 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 26, NULL, NULL, CAST(YEAR(GETDATE()) AS nvarchar(4)), N'Çalışma yılı', 0, GETDATE())
+      GO
+    </Script>
+    <Version>
+      <Build>13</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      IF OBJECT_ID(N'[Erp_BudgetModuleSetting]', N'U') IS NOT NULL
+      DROP TABLE [Erp_BudgetModuleSetting]
+      GO
+    </Script>
+    <Version>
+      <Build>14</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      IF OBJECT_ID(N'[Erp_BudgetReportTotal]', N'U') IS NULL
+      BEGIN
+      CREATE TABLE [Erp_BudgetReportTotal] (
+      [RecId] [int] IDENTITY(1,1) NOT NULL
+      ,[CompanyId] [int] NOT NULL
+      ,[Code] [nvarchar](100) NOT NULL
+      ,[Name] [nvarchar](1000) NOT NULL
+      ,[Description] [nvarchar](1000) NOT NULL CONSTRAINT [DF_Erp_BudgetReportTotal_Description] DEFAULT (N'')
+      ,[Formula] [nvarchar](max) NOT NULL CONSTRAINT [DF_Erp_BudgetReportTotal_Formula] DEFAULT (N'')
+      ,[Step] [tinyint] NOT NULL CONSTRAINT [DF_Erp_BudgetReportTotal_Step] DEFAULT (4)
+      ,[ParentCode] [nvarchar](100) NOT NULL CONSTRAINT [DF_Erp_BudgetReportTotal_Parent] DEFAULT (N'')
+      ,[Section] [nvarchar](100) NOT NULL CONSTRAINT [DF_Erp_BudgetReportTotal_Section] DEFAULT (N'')
+      ,[SortOrder] [int] NOT NULL CONSTRAINT [DF_Erp_BudgetReportTotal_Sort] DEFAULT (0)
+      ,[ValueKind] [nvarchar](100) NOT NULL CONSTRAINT [DF_Erp_BudgetReportTotal_ValueKind] DEFAULT (N'')
+      ,[YearRule] [nvarchar](100) NOT NULL CONSTRAINT [DF_Erp_BudgetReportTotal_YearRule] DEFAULT (N'')
+      ,[LineCode] [nvarchar](100) NOT NULL CONSTRAINT [DF_Erp_BudgetReportTotal_LineCode] DEFAULT (N'')
+      ,[InUse] [bit] NOT NULL CONSTRAINT [DF_Erp_BudgetReportTotal_InUse] DEFAULT (1)
+      ,[InsertedAt] [datetime] NULL
+      ,[InsertedBy] [int] NULL
+      ,[UpdatedAt] [datetime] NULL
+      ,[UpdatedBy] [int] NULL
+      ,[IsDeleted] [bit] NOT NULL CONSTRAINT [DF_Erp_BudgetReportTotal_IsDeleted] DEFAULT (0)
+      ,[DeletedAt] [datetime] NULL
+      ,[DeletedBy] [int] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReportTotal] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      )
+      END
+      GO
+      SET QUOTED_IDENTIFIER ON
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportTotal]') AND name = N'UX_Erp_BudgetReportTotal_Code')
+      CREATE UNIQUE INDEX [UX_Erp_BudgetReportTotal_Code] ON [Erp_BudgetReportTotal] ([CompanyId] ASC, [Code] ASC) WHERE [IsDeleted] = 0
+      GO
+      IF OBJECT_ID(N'[Erp_BudgetReportTotalFormula]', N'U') IS NULL
+      BEGIN
+      CREATE TABLE [Erp_BudgetReportTotalFormula] (
+      [RecId] [int] IDENTITY(1,1) NOT NULL
+      ,[CompanyId] [int] NOT NULL
+      ,[Code] [nvarchar](100) NOT NULL
+      ,[Name] [nvarchar](1000) NOT NULL
+      ,[Description] [nvarchar](1000) NOT NULL CONSTRAINT [DF_Erp_BudgetReportTotalFormula_Description] DEFAULT (N'')
+      ,[Formula] [nvarchar](max) NOT NULL
+      ,[YearRule] [nvarchar](100) NOT NULL CONSTRAINT [DF_Erp_BudgetReportTotalFormula_YearRule] DEFAULT (N'Sum')
+      ,[LineCode] [nvarchar](100) NOT NULL CONSTRAINT [DF_Erp_BudgetReportTotalFormula_LineCode] DEFAULT (N'')
+      ,[Section] [nvarchar](100) NOT NULL CONSTRAINT [DF_Erp_BudgetReportTotalFormula_Section] DEFAULT (N'')
+      ,[SortOrder] [int] NOT NULL CONSTRAINT [DF_Erp_BudgetReportTotalFormula_Sort] DEFAULT (0)
+      ,[InUse] [bit] NOT NULL CONSTRAINT [DF_Erp_BudgetReportTotalFormula_InUse] DEFAULT (1)
+      ,[Locked] [bit] NOT NULL CONSTRAINT [DF_Erp_BudgetReportTotalFormula_Locked] DEFAULT (0)
+      ,[InsertedAt] [datetime] NULL
+      ,[InsertedBy] [int] NULL
+      ,[UpdatedAt] [datetime] NULL
+      ,[UpdatedBy] [int] NULL
+      ,[IsDeleted] [bit] NOT NULL CONSTRAINT [DF_Erp_BudgetReportTotalFormula_IsDeleted] DEFAULT (0)
+      ,[DeletedAt] [datetime] NULL
+      ,[DeletedBy] [int] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReportTotalFormula] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      )
+      END
+      GO
+      SET QUOTED_IDENTIFIER ON
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportTotalFormula]') AND name = N'UX_Erp_BudgetReportTotalFormula_Code')
+      CREATE UNIQUE INDEX [UX_Erp_BudgetReportTotalFormula_Code] ON [Erp_BudgetReportTotalFormula] ([CompanyId] ASC, [Code] ASC) WHERE [IsDeleted] = 0
+      GO
+      IF COL_LENGTH(N'Erp_BudgetReportTotalFormula', N'Locked') IS NULL
+      ALTER TABLE Erp_BudgetReportTotalFormula ADD Locked bit NOT NULL CONSTRAINT DF_Erp_BudgetReportTotalFormula_Locked DEFAULT (0)
+      GO
+      INSERT INTO Erp_BudgetReportTotalFormula (CompanyId, Code, Name, Description, Formula, YearRule, LineCode, Section, SortOrder, InUse, InsertedAt, IsDeleted)
+      SELECT c.RecId, v.Code, v.Name, N'', v.Formula, v.YearRule, v.LineCode, N'Formulas', v.SortOrder, 1, GETDATE(), 0
+      FROM Erp_Company c
+      CROSS JOIN (VALUES
+      (N'GGTOP', N'Gelirler Toplamı', N'GLXX', N'Sum', N'GELIR_TOP', 10),
+      (N'BRUT_KG', N'Brüt Kg', N'GGTOP/TONAJ', N'Recompute', N'BRUT_KG', 20),
+      (N'SATIS_KG', N'Satış Kg', N'(GGTOP-GL13)/TONAJ', N'Recompute', N'SATIS_KG', 30),
+      (N'NET_KG', N'Net Kg', N'(GGTOP-GL13-GD01-GD02)/TONAJ', N'Recompute', N'NET_KG', 40),
+      (N'FX_GELIR', N'Döviz Gelir', N'SATIS_KG/KUR', N'AverageNonZero', N'FX_GELIR', 50),
+      (N'GDTOP', N'GD Giderler Toplamı', N'GDXX', N'Sum', N'GIDER_TOP', 60),
+      (N'GÇTOP', N'Giderler Toplamı', N'GÇXX+GD01+GD02+GD09+GD10+GD11+GD12+GD14', N'Sum', N'GIDER_TOP_ALT', 70),
+      (N'GÇKG', N'Gider Kg', N'GÇTOP/TONAJ', N'Recompute', N'GIDER_KG', 80),
+      (N'AHKG', N'Amortisman Hariç Kg', N'(GÇTOP-GÇ32)/TONAJ', N'Recompute', N'AMORT_HARIC_KG', 90),
+      (N'EBKG', N'E Bitda Kg', N'(GÇTOP-GÇ32-GÇ33)/TONAJ', N'Recompute', N'EBITDA_KG', 100),
+      (N'DGKG', N'Döviz Gider/Kg Başına', N'EBKG/KUR', N'AverageNonZero', N'FX_GIDER_KG', 105),
+      (N'KAR', N'Kar', N'GGTOP-GÇTOP', N'Sum', N'KAR', 110),
+      (N'AHKAR', N'Amortisman Hariç Kar-Zarar', N'GGTOP-(GÇTOP-GÇ32)', N'Sum', N'KAR_AMORT', 120),
+      (N'EBITDA', N'E Bitda', N'AHKAR+GÇ33+GÇ34+GD03+GD09-GL13', N'Sum', N'EBITDA', 130),
+      (N'EBDVZ', N'E Bitda Döviz', N'EBITDA/KUR', N'AverageNonZero', N'EBITDA_EUR', 140),
+      (N'EBORAN', N'E Bitda Oran', N'EBITDA/GGTOP*100', N'Recompute', N'EBITDA_PCT', 150)
+      ) v(Code, Name, Formula, YearRule, LineCode, SortOrder)
+      WHERE ISNULL(c.IsDeleted, 0) = 0
+      AND NOT EXISTS (
+      SELECT 1 FROM Erp_BudgetReportTotalFormula f
+      WHERE f.CompanyId = c.RecId AND f.Code = v.Code AND ISNULL(f.IsDeleted, 0) = 0)
+      GO
+      UPDATE Erp_BudgetReportTotalFormula
+      SET Name = N'Amortisman Hariç Kar-Zarar',
+          Description = N'Gelirler toplamı eksi (Giderler toplamı eksi GÇ32)',
+          Formula = N'GGTOP-(GÇTOP-GÇ32)',
+          YearRule = N'Sum',
+          LineCode = N'KAR_AMORT',
+          Section = N'Sonuç',
+          SortOrder = 120
+      WHERE Code = N'AHKAR' AND ISNULL(IsDeleted, 0) = 0
+        AND LTRIM(RTRIM(ISNULL(Description, N''))) = N''
+      GO
+      INSERT INTO Erp_BudgetReportTotal (CompanyId, Code, Name, Description, Formula, Step, Section, SortOrder, YearRule, LineCode, InUse, InsertedAt, IsDeleted)
+      SELECT f.CompanyId, f.Code, f.Name, f.Description, f.Formula, 4, N'Formulas', f.SortOrder, f.YearRule, f.LineCode, 1, GETDATE(), 0
+      FROM Erp_BudgetReportTotalFormula f
+      WHERE ISNULL(f.IsDeleted, 0) = 0
+      AND NOT EXISTS (
+      SELECT 1 FROM Erp_BudgetReportTotal t
+      WHERE t.CompanyId = f.CompanyId AND t.Code = f.Code AND ISNULL(t.IsDeleted, 0) = 0)
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetCoverLine] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[ReportCode] nvarchar(100) NULL
+      ,[LineCode] nvarchar(100) NULL
+      ,[Label] nvarchar(1000) NULL
+      ,[SortOrder] [dbo].[UdtInt32] NULL
+      ,[Section] nvarchar(100) NULL
+      ,[Kind] nvarchar(100) NULL
+      ,[Format] nvarchar(100) NULL
+      ,[SourceKind] nvarchar(100) NULL
+      ,[GroupCodes] [nvarchar](100) NULL
+      ,[BudgetSide] nvarchar(100) NULL
+      ,[Role] nvarchar(100) NULL
+      ,[Formula] [nvarchar](500) NULL
+      ,[YearFormula] [nvarchar](500) NULL
+      ,[YearRule] nvarchar(100) NULL
+      ,[InUse] [dbo].[UdtBool] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetCoverLine] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+      SET QUOTED_IDENTIFIER ON
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]') AND name = N'Erp_BudgetCoverLine_IX0')
+      CREATE UNIQUE INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine] ([CompanyId] ASC, [ReportCode] ASC, [LineCode] ASC) WHERE [IsDeleted] = 0
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetCoverLine_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]'))
+      ALTER TABLE [Erp_BudgetCoverLine] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetCoverLine_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetCoverLine_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]'))
+      ALTER TABLE [Erp_BudgetCoverLine] CHECK CONSTRAINT [FK_Erp_BudgetCoverLine_Erp_Company]
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReport]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetReport] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[ReportCode] nvarchar(100) NULL
+      ,[ReportName] nvarchar(1000) NULL
+      ,[ReportLevel] [dbo].[UdtInt8] NULL
+      ,[SourceReportId] [dbo].[UdtInt32] NULL
+      ,[ShowAccount] [dbo].[UdtBool] NULL
+      ,[ShowCostCenter] [dbo].[UdtBool] NULL
+      ,[GroupByReportCard] [dbo].[UdtBool] NULL
+      ,[SortOrder] [dbo].[UdtInt16] NULL
+      ,[InUse] [dbo].[UdtBool] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReport] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReport]') AND name = N'Erp_BudgetReport_IX0')
+      CREATE UNIQUE INDEX [Erp_BudgetReport_IX0] ON [Erp_BudgetReport] ([CompanyId] ASC, [ReportCode] ASC)
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReport_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReport]'))
+      ALTER TABLE [Erp_BudgetReport] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReport_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReport_SourceReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReport]'))
+      ALTER TABLE [Erp_BudgetReport] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReport_SourceReport] FOREIGN KEY ([SourceReportId])
+      REFERENCES [Erp_BudgetReport] ([RecId])
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportLine]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetReportLine] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[ReportId] [dbo].[UdtInt32] NULL
+      ,[LineCode] nvarchar(100) NULL
+      ,[Label] nvarchar(1000) NULL
+      ,[SortOrder] [dbo].[UdtInt16] NULL
+      ,[Section] nvarchar(100) NULL
+      ,[LineKind] nvarchar(100) NULL
+      ,[ExpandMode] nvarchar(100) NULL
+      ,[ValueKind] nvarchar(100) NULL
+      ,[YearRule] nvarchar(100) NULL
+      ,[Role] nvarchar(100) NULL
+      ,[Marker] nvarchar(100) NULL
+      ,[IncludeInTotal] [dbo].[UdtBool] NULL
+      ,[InUse] [dbo].[UdtBool] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReportLine] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportLine]') AND name = N'Erp_BudgetReportLine_IX0')
+      CREATE UNIQUE INDEX [Erp_BudgetReportLine_IX0] ON [Erp_BudgetReportLine] ([CompanyId] ASC, [ReportId] ASC, [LineCode] ASC)
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportLine_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportLine]'))
+      ALTER TABLE [Erp_BudgetReportLine] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportLine_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportLine_Erp_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportLine]'))
+      ALTER TABLE [Erp_BudgetReportLine] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportLine_Erp_BudgetReport] FOREIGN KEY ([ReportId])
+      REFERENCES [Erp_BudgetReport] ([RecId])
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSource]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetReportSource] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[LineId] [dbo].[UdtInt32] NULL
+      ,[SortOrder] [dbo].[UdtInt16] NULL
+      ,[Sign] [dbo].[UdtInt16] NULL
+      ,[SourceKind] nvarchar(100) NULL
+      ,[BudgetType] [dbo].[UdtInt16] NULL
+      ,[CdType] [dbo].[UdtInt8] NULL
+      ,[Measure] nvarchar(100) NULL
+      ,[AccountPrefix] nvarchar(100) NULL
+      ,[AccountSide] [dbo].[UdtInt8] NULL
+      ,[RefReportId] [dbo].[UdtInt32] NULL
+      ,[RefLineCode] nvarchar(100) NULL
+      ,[Formula] [dbo].[UdtExpLong] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReportSource] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSource]') AND name = N'Erp_BudgetReportSource_IX0')
+      CREATE INDEX [Erp_BudgetReportSource_IX0] ON [Erp_BudgetReportSource] ([LineId] ASC, [SortOrder] ASC)
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSource_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_Erp_BudgetReportLine]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSource_Erp_BudgetReportLine] FOREIGN KEY ([LineId])
+      REFERENCES [Erp_BudgetReportLine] ([RecId])
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_RefReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSource_RefReport] FOREIGN KEY ([RefReportId])
+      REFERENCES [Erp_BudgetReport] ([RecId])
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetReportSourceMember] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[SourceId] [dbo].[UdtInt32] NULL
+      ,[MemberKind] nvarchar(100) NULL
+      ,[MemberCode] nvarchar(100) NULL
+      ,[SortOrder] [dbo].[UdtInt16] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReportSourceMember] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]') AND name = N'Erp_BudgetReportSourceMember_IX0')
+      CREATE UNIQUE INDEX [Erp_BudgetReportSourceMember_IX0] ON [Erp_BudgetReportSourceMember] ([SourceId] ASC, [MemberKind] ASC, [MemberCode] ASC)
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSourceMember_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]'))
+      ALTER TABLE [Erp_BudgetReportSourceMember] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSourceMember_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSourceMember_Source]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]'))
+      ALTER TABLE [Erp_BudgetReportSourceMember] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSourceMember_Source] FOREIGN KEY ([SourceId])
+      REFERENCES [Erp_BudgetReportSource] ([RecId])
+      GO
+    </Script>
+    <Version>
+      <Build>15</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      INSERT INTO Erp_BudgetReportTotalFormula (CompanyId, Code, Name, Description, Formula, YearRule, LineCode, Section, SortOrder, InUse, InsertedAt, IsDeleted)
+      SELECT c.RecId, N'DGKG', N'Döviz Gider/Kg Başına', N'', N'EBKG/KUR', N'AverageNonZero', N'FX_GIDER_KG', N'Formulas', 105, 1, GETDATE(), 0
+      FROM Erp_Company c
+      WHERE ISNULL(c.IsDeleted, 0) = 0
+      AND NOT EXISTS (
+      SELECT 1 FROM Erp_BudgetReportTotalFormula f
+      WHERE f.CompanyId = c.RecId AND f.Code = N'DGKG' AND ISNULL(f.IsDeleted, 0) = 0)
+      GO
+      INSERT INTO Erp_BudgetReportTotal (CompanyId, Code, Name, Description, Formula, Step, Section, SortOrder, YearRule, LineCode, ValueKind, InUse, InsertedAt, IsDeleted)
+      SELECT f.CompanyId, f.Code, f.Name, f.Description, f.Formula, 4, N'Formulas', f.SortOrder, f.YearRule, f.LineCode, N'ForexRate', 1, GETDATE(), 0
+      FROM Erp_BudgetReportTotalFormula f
+      WHERE f.Code = N'DGKG' AND ISNULL(f.IsDeleted, 0) = 0
+      AND NOT EXISTS (
+      SELECT 1 FROM Erp_BudgetReportTotal t
+      WHERE t.CompanyId = f.CompanyId AND t.Code = N'DGKG' AND ISNULL(t.IsDeleted, 0) = 0)
+      GO
+    </Script>
+    <Version>
+      <Build>16</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_BudgetItem' AND COLUMN_NAME='CDType')
+      ALTER TABLE [Erp_BudgetItem] ADD [CDType] [dbo].[UdtInt8] NULL
+      GO
+    </Script>
+    <Version>
+      <Build>17</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      UPDATE Erp_BudgetReportTotalFormula
+      SET Formula = N'GGTOP-(GÇTOP-GÇ32)', UpdatedAt = GETDATE()
+      WHERE ISNULL(IsDeleted, 0) = 0
+        AND (LineCode = N'KAR_AMORT' OR Code = N'AHKAR')
+        AND REPLACE(REPLACE(REPLACE(REPLACE(UPPER(LTRIM(RTRIM(Formula))), N' ', N''), N'Ç', N'C'), N'ç', N'c'), N'−', N'-') = N'GCTOP-GC32-GGTOP'
+      GO
+      IF OBJECT_ID(N'Erp_BudgetReportTotal', N'U') IS NOT NULL
+      UPDATE Erp_BudgetReportTotal
+      SET Formula = N'GGTOP-(GÇTOP-GÇ32)', UpdatedAt = GETDATE()
+      WHERE ISNULL(IsDeleted, 0) = 0
+        AND (LineCode = N'KAR_AMORT' OR Code = N'AHKAR')
+        AND REPLACE(REPLACE(REPLACE(REPLACE(UPPER(LTRIM(RTRIM(Formula))), N' ', N''), N'Ç', N'C'), N'ç', N'c'), N'−', N'-') = N'GCTOP-GC32-GGTOP'
+      GO
+    </Script>
+    <Version>
+      <Build>18</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      UPDATE Erp_BudgetReportTotalFormula
+      SET Name = N'Amortisman Hariç Kar-Zarar',
+          Description = N'Gelirler toplamı eksi (Giderler toplamı eksi GÇ32)',
+          Formula = N'GGTOP-(GÇTOP-GÇ32)',
+          YearRule = N'Sum',
+          LineCode = N'KAR_AMORT',
+          Section = N'Sonuç',
+          SortOrder = 120,
+          UpdatedAt = GETDATE()
+      WHERE ISNULL(IsDeleted, 0) = 0
+        AND Code = N'AHKAR'
+        AND (
+          REPLACE(REPLACE(REPLACE(REPLACE(UPPER(LTRIM(RTRIM(ISNULL(Formula, N'')))), N' ', N''), N'Ç', N'C'), N'ç', N'c'), N'−', N'-') = N'GCTOP-GC32-GGTOP'
+          OR (
+            LTRIM(RTRIM(ISNULL(Description, N''))) = N''
+            AND (Section = N'Formulas' OR LTRIM(RTRIM(ISNULL(Section, N''))) = N'' OR Name = N'Amortisman Hariç Kar')
+          )
+        )
+      GO
+      IF OBJECT_ID(N'Erp_BudgetReportTotal', N'U') IS NOT NULL
+      UPDATE t
+      SET Name = f.Name,
+          Description = f.Description,
+          Formula = f.Formula,
+          YearRule = f.YearRule,
+          LineCode = f.LineCode,
+          Section = f.Section,
+          SortOrder = f.SortOrder,
+          UpdatedAt = GETDATE()
+      FROM Erp_BudgetReportTotal t
+      INNER JOIN Erp_BudgetReportTotalFormula f ON f.CompanyId = t.CompanyId AND f.Code = t.Code AND ISNULL(f.IsDeleted, 0) = 0
+      WHERE t.Code = N'AHKAR' AND ISNULL(t.IsDeleted, 0) = 0
+      GO
+    </Script>
+    <Version>
+      <Build>19</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      SET ANSI_NULLS ON
+      GO
+      SET QUOTED_IDENTIFIER ON
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetActualClose]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetActualClose] (
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NOT NULL
+      ,[WorkplaceId] [dbo].[UdtRecId32] NULL
+      ,[BudgetNo] nvarchar(100) NULL
+      ,[FiscalYear] [dbo].[UdtInt16] NOT NULL
+      ,[FiscalMonth] [dbo].[UdtInt8] NOT NULL
+      ,[StartDate] [dbo].[UdtDateTime] NULL
+      ,[EndDate] [dbo].[UdtDateTime] NULL
+      ,[Explanation] [dbo].[UdtExpLong] NULL
+      ,[SpecialCode] nvarchar(100) NULL
+      ,[IsChecked] [dbo].[UdtBool] NULL
+      ,[IsApproved] [dbo].[UdtBool] NULL
+      ,[ApprovedAt] [dbo].[UdtDateTime] NULL
+      ,[ApprovedBy] [dbo].[UdtInt32] NULL
+      ,[IsLocked] [dbo].[UdtBool] NULL
+      ,[IsClosed] [dbo].[UdtBool] NULL
+      ,[IsCancelled] [dbo].[UdtBool] NULL
+      ,[ControlCode] [dbo].[UdtInt16] NULL
+      ,[VersionNo] [dbo].[UdtInt16] NOT NULL CONSTRAINT [DF_Erp_BudgetActualClose_VersionNo] DEFAULT (1)
+      ,[IsCurrent] [dbo].[UdtBool] NOT NULL CONSTRAINT [DF_Erp_BudgetActualClose_IsCurrent] DEFAULT (0)
+      ,[ClosedAt] [dbo].[UdtDateTime] NULL
+      ,[ClosedBy] [dbo].[UdtInt32] NULL
+      ,[ArchiveTime] [dbo].[UdtDateTime] NULL
+      ,[ArchiveComputer] nvarchar(1000) NULL
+      ,[ArchiveUserId] [dbo].[UdtInt32] NULL
+      ,[SourceActualId] [dbo].[UdtRecId] NULL
+      ,[Note] [dbo].[UdtExpLong] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NOT NULL CONSTRAINT [DF_Erp_BudgetActualClose_IsDeleted] DEFAULT (0)
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetActualClose] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetActualClose]') AND name = N'Erp_BudgetActualClose_IX0')
+      EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [Erp_BudgetActualClose_IX0] ON [Erp_BudgetActualClose] ([CompanyId] ASC, [FiscalYear] ASC, [FiscalMonth] ASC, [VersionNo] ASC) WHERE [IsDeleted] = 0')
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetActualClose]') AND name = N'Erp_BudgetActualClose_IX1')
+      EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [Erp_BudgetActualClose_IX1] ON [Erp_BudgetActualClose] ([CompanyId] ASC, [FiscalYear] ASC, [FiscalMonth] ASC) WHERE [IsCurrent] = 1 AND [IsDeleted] = 0')
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualClose_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualClose]'))
+      ALTER TABLE [Erp_BudgetActualClose] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualClose_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualClose_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualClose]'))
+      ALTER TABLE [Erp_BudgetActualClose] CHECK CONSTRAINT [FK_Erp_BudgetActualClose_Erp_Company]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualClose_Erp_Workplace]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualClose]'))
+      ALTER TABLE [Erp_BudgetActualClose] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualClose_Erp_Workplace] FOREIGN KEY ([WorkplaceId])
+      REFERENCES [Erp_Workplace] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualClose_Erp_Workplace]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualClose]'))
+      ALTER TABLE [Erp_BudgetActualClose] CHECK CONSTRAINT [FK_Erp_BudgetActualClose_Erp_Workplace]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetActualCloseItem] (
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[CloseId] [dbo].[UdtRecId] NOT NULL
+      ,[SourceItemId] [dbo].[UdtRecId] NULL
+      ,[ItemOrderNo] [dbo].[UdtInt32] NULL
+      ,[ItemType] [dbo].[UdtInt16] NULL
+      ,[FiscalMonth] [dbo].[UdtInt8] NULL
+      ,[StartDate] [dbo].[UdtDateTime] NULL
+      ,[EndDate] [dbo].[UdtDateTime] NULL
+      ,[CDType] [dbo].[UdtInt8] NULL
+      ,[AccountId] [dbo].[UdtRecId32] NULL
+      ,[ItemId] [dbo].[UdtRecId] NULL
+      ,[AccountCode] nvarchar(100) NULL
+      ,[AccountName] nvarchar(1000) NULL
+      ,[CostCenterId] [dbo].[UdtRecId32] NULL
+      ,[CostCenterCode] nvarchar(100) NULL
+      ,[CostCenterName] nvarchar(1000) NULL
+      ,[ProjectId] [dbo].[UdtRecId32] NULL
+      ,[ProjectCode] nvarchar(100) NULL
+      ,[DepartmentId] [dbo].[UdtRecId32] NULL
+      ,[CurrentAccountId] [dbo].[UdtRecId] NULL
+      ,[ServiceCardId] [dbo].[UdtRecId] NULL
+      ,[ServiceCode] nvarchar(100) NULL
+      ,[ServiceName] nvarchar(1000) NULL
+      ,[InventoryId] [dbo].[UdtRecId] NULL
+      ,[CategoryId] [dbo].[UdtInt32] NULL
+      ,[ForexId] [dbo].[UdtRecId32] NULL
+      ,[ForexRate] [dbo].[UdtAmount] NULL
+      ,[BudgetGroupId] [dbo].[UdtRecId32] NULL
+      ,[BudgetGroupCode] nvarchar(100) NULL
+      ,[BudgetGroupName] nvarchar(1000) NULL
+      ,[AccountGroupCode] nvarchar(100) NULL
+      ,[BudgetReportId] [dbo].[UdtRecId32] NULL
+      ,[Quantity] [dbo].[UdtAmount] NULL
+      ,[UnitId] [dbo].[UdtRecId32] NULL
+      ,[Amount] [dbo].[UdtAmount] NULL
+      ,[UnitPrice] [dbo].[UdtAmount] NULL
+      ,[Pax] [dbo].[UdtInt32] NULL
+      ,[Debit] [dbo].[UdtAmount] NULL
+      ,[Credit] [dbo].[UdtAmount] NULL
+      ,[ForexDebit] [dbo].[UdtAmount] NULL
+      ,[ForexCredit] [dbo].[UdtAmount] NULL
+      ,[Explanation] [dbo].[UdtExpLong] NULL
+      ,[IsApproved] [dbo].[UdtBool] NULL
+      ,[ApprovedAt] [dbo].[UdtDateTime] NULL
+      ,[ApprovedBy] [dbo].[UdtInt32] NULL
+      ,[IsCancelled] [dbo].[UdtBool] NULL
+      ,[ControlCode] [dbo].[UdtInt16] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetActualCloseItem] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]') AND name = N'Erp_BudgetActualCloseItem_IX0')
+      CREATE INDEX [Erp_BudgetActualCloseItem_IX0] ON [Erp_BudgetActualCloseItem] ([CloseId] ASC, [ItemType] ASC, [FiscalMonth] ASC)
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Company]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_BudgetActualClose]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_BudgetActualClose] FOREIGN KEY ([CloseId])
+      REFERENCES [Erp_BudgetActualClose] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_BudgetActualClose]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_BudgetActualClose]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_GLAccount]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_GLAccount] FOREIGN KEY ([AccountId])
+      REFERENCES [Erp_GLAccount] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_GLAccount]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_GLAccount]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_CostCenter]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_CostCenter] FOREIGN KEY ([CostCenterId])
+      REFERENCES [Erp_CostCenter] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_CostCenter]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_CostCenter]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Project]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Project] FOREIGN KEY ([ProjectId])
+      REFERENCES [Erp_Project] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Project]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Project]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Department]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Department] FOREIGN KEY ([DepartmentId])
+      REFERENCES [Erp_Department] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Department]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Department]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_CurrentAccount]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_CurrentAccount] FOREIGN KEY ([CurrentAccountId])
+      REFERENCES [Erp_CurrentAccount] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_CurrentAccount]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_CurrentAccount]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Service]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Service] FOREIGN KEY ([ServiceCardId])
+      REFERENCES [Erp_Service] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Service]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Service]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Meta_UnitSet]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Meta_UnitSet] FOREIGN KEY ([UnitId])
+      REFERENCES [Meta_UnitSet] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Meta_UnitSet]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Meta_UnitSet]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Inventory]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Inventory] FOREIGN KEY ([InventoryId])
+      REFERENCES [Erp_Inventory] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Inventory]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Inventory]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Category]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Category] FOREIGN KEY ([CategoryId])
+      REFERENCES [Erp_Category] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Category]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Category]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Meta_Forex]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Meta_Forex] FOREIGN KEY ([ForexId])
+      REFERENCES [Meta_Forex] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Meta_Forex]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Meta_Forex]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_BudgetMainGroup]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_BudgetMainGroup] FOREIGN KEY ([BudgetGroupId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_BudgetMainGroup]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_BudgetMainGroup]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_BudgetReport] FOREIGN KEY ([BudgetReportId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_BudgetReport]
+      GO
+      IF COL_LENGTH(N'Erp_BudgetActualClose', N'ArchiveTime') IS NULL
+      ALTER TABLE [Erp_BudgetActualClose] ADD [ArchiveTime] [dbo].[UdtDateTime] NULL
+      GO
+      IF COL_LENGTH(N'Erp_BudgetActualClose', N'ArchiveComputer') IS NULL
+      ALTER TABLE [Erp_BudgetActualClose] ADD [ArchiveComputer] nvarchar(1000) NULL
+      GO
+      IF COL_LENGTH(N'Erp_BudgetActualClose', N'ArchiveUserId') IS NULL
+      ALTER TABLE [Erp_BudgetActualClose] ADD [ArchiveUserId] [dbo].[UdtInt32] NULL
+      GO
+    </Script>
+    <Version>
+      <Build>20</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      IF COL_LENGTH(N'Erp_BudgetActualClose', N'ArchiveTime') IS NULL AND OBJECT_ID(N'Erp_BudgetActualClose', N'U') IS NOT NULL
+      ALTER TABLE [Erp_BudgetActualClose] ADD [ArchiveTime] [dbo].[UdtDateTime] NULL
+      GO
+      IF COL_LENGTH(N'Erp_BudgetActualClose', N'ArchiveComputer') IS NULL AND OBJECT_ID(N'Erp_BudgetActualClose', N'U') IS NOT NULL
+      ALTER TABLE [Erp_BudgetActualClose] ADD [ArchiveComputer] nvarchar(1000) NULL
+      GO
+      IF COL_LENGTH(N'Erp_BudgetActualClose', N'ArchiveUserId') IS NULL AND OBJECT_ID(N'Erp_BudgetActualClose', N'U') IS NOT NULL
+      ALTER TABLE [Erp_BudgetActualClose] ADD [ArchiveUserId] [dbo].[UdtInt32] NULL
+      GO
+    </Script>
+    <Version>
+      <Build>21</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      SET ANSI_NULLS ON
+      GO
+      SET QUOTED_IDENTIFIER ON
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetActualClose]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetActualClose] (
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NOT NULL
+      ,[WorkplaceId] [dbo].[UdtRecId32] NULL
+      ,[BudgetNo] nvarchar(100) NULL
+      ,[FiscalYear] [dbo].[UdtInt16] NOT NULL
+      ,[FiscalMonth] [dbo].[UdtInt8] NOT NULL
+      ,[StartDate] [dbo].[UdtDateTime] NULL
+      ,[EndDate] [dbo].[UdtDateTime] NULL
+      ,[Explanation] [dbo].[UdtExpLong] NULL
+      ,[SpecialCode] nvarchar(100) NULL
+      ,[IsChecked] [dbo].[UdtBool] NULL
+      ,[IsApproved] [dbo].[UdtBool] NULL
+      ,[ApprovedAt] [dbo].[UdtDateTime] NULL
+      ,[ApprovedBy] [dbo].[UdtInt32] NULL
+      ,[IsLocked] [dbo].[UdtBool] NULL
+      ,[IsClosed] [dbo].[UdtBool] NULL
+      ,[IsCancelled] [dbo].[UdtBool] NULL
+      ,[ControlCode] [dbo].[UdtInt16] NULL
+      ,[VersionNo] [dbo].[UdtInt16] NOT NULL CONSTRAINT [DF_Erp_BudgetActualClose_VersionNo] DEFAULT (1)
+      ,[IsCurrent] [dbo].[UdtBool] NOT NULL CONSTRAINT [DF_Erp_BudgetActualClose_IsCurrent] DEFAULT (0)
+      ,[ClosedAt] [dbo].[UdtDateTime] NULL
+      ,[ClosedBy] [dbo].[UdtInt32] NULL
+      ,[ArchiveTime] [dbo].[UdtDateTime] NULL
+      ,[ArchiveComputer] nvarchar(1000) NULL
+      ,[ArchiveUserId] [dbo].[UdtInt32] NULL
+      ,[SourceActualId] [dbo].[UdtRecId] NULL
+      ,[Note] [dbo].[UdtExpLong] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NOT NULL CONSTRAINT [DF_Erp_BudgetActualClose_IsDeleted] DEFAULT (0)
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetActualClose] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+      
+      IF COL_LENGTH(N'Erp_BudgetActualClose', N'ArchiveTime') IS NULL
+      ALTER TABLE [Erp_BudgetActualClose] ADD [ArchiveTime] [dbo].[UdtDateTime] NULL
+      GO
+      IF COL_LENGTH(N'Erp_BudgetActualClose', N'ArchiveComputer') IS NULL
+      ALTER TABLE [Erp_BudgetActualClose] ADD [ArchiveComputer] nvarchar(1000) NULL
+      GO
+      IF COL_LENGTH(N'Erp_BudgetActualClose', N'ArchiveUserId') IS NULL
+      ALTER TABLE [Erp_BudgetActualClose] ADD [ArchiveUserId] [dbo].[UdtInt32] NULL
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetActualClose]') AND name = N'Erp_BudgetActualClose_IX0')
+      EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [Erp_BudgetActualClose_IX0] ON [Erp_BudgetActualClose] ([CompanyId] ASC, [FiscalYear] ASC, [FiscalMonth] ASC, [VersionNo] ASC) WHERE [IsDeleted] = 0')
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetActualClose]') AND name = N'Erp_BudgetActualClose_IX1')
+      EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [Erp_BudgetActualClose_IX1] ON [Erp_BudgetActualClose] ([CompanyId] ASC, [FiscalYear] ASC, [FiscalMonth] ASC) WHERE [IsCurrent] = 1 AND [IsDeleted] = 0')
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualClose_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualClose]'))
+      ALTER TABLE [Erp_BudgetActualClose] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualClose_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualClose_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualClose]'))
+      ALTER TABLE [Erp_BudgetActualClose] CHECK CONSTRAINT [FK_Erp_BudgetActualClose_Erp_Company]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualClose_Erp_Workplace]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualClose]'))
+      ALTER TABLE [Erp_BudgetActualClose] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualClose_Erp_Workplace] FOREIGN KEY ([WorkplaceId])
+      REFERENCES [Erp_Workplace] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualClose_Erp_Workplace]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualClose]'))
+      ALTER TABLE [Erp_BudgetActualClose] CHECK CONSTRAINT [FK_Erp_BudgetActualClose_Erp_Workplace]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetActualCloseItem] (
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[CloseId] [dbo].[UdtRecId] NOT NULL
+      ,[SourceItemId] [dbo].[UdtRecId] NULL
+      ,[ItemOrderNo] [dbo].[UdtInt32] NULL
+      ,[ItemType] [dbo].[UdtInt16] NULL
+      ,[FiscalMonth] [dbo].[UdtInt8] NULL
+      ,[StartDate] [dbo].[UdtDateTime] NULL
+      ,[EndDate] [dbo].[UdtDateTime] NULL
+      ,[CDType] [dbo].[UdtInt8] NULL
+      ,[AccountId] [dbo].[UdtRecId32] NULL
+      ,[ItemId] [dbo].[UdtRecId] NULL
+      ,[AccountCode] nvarchar(100) NULL
+      ,[AccountName] nvarchar(1000) NULL
+      ,[CostCenterId] [dbo].[UdtRecId32] NULL
+      ,[CostCenterCode] nvarchar(100) NULL
+      ,[CostCenterName] nvarchar(1000) NULL
+      ,[ProjectId] [dbo].[UdtRecId32] NULL
+      ,[ProjectCode] nvarchar(100) NULL
+      ,[DepartmentId] [dbo].[UdtRecId32] NULL
+      ,[CurrentAccountId] [dbo].[UdtRecId] NULL
+      ,[ServiceCardId] [dbo].[UdtRecId] NULL
+      ,[ServiceCode] nvarchar(100) NULL
+      ,[ServiceName] nvarchar(1000) NULL
+      ,[InventoryId] [dbo].[UdtRecId] NULL
+      ,[CategoryId] [dbo].[UdtInt32] NULL
+      ,[ForexId] [dbo].[UdtRecId32] NULL
+      ,[ForexRate] [dbo].[UdtAmount] NULL
+      ,[BudgetGroupId] [dbo].[UdtRecId32] NULL
+      ,[BudgetGroupCode] nvarchar(100) NULL
+      ,[BudgetGroupName] nvarchar(1000) NULL
+      ,[AccountGroupCode] nvarchar(100) NULL
+      ,[BudgetReportId] [dbo].[UdtRecId32] NULL
+      ,[Quantity] [dbo].[UdtAmount] NULL
+      ,[UnitId] [dbo].[UdtRecId32] NULL
+      ,[Amount] [dbo].[UdtAmount] NULL
+      ,[UnitPrice] [dbo].[UdtAmount] NULL
+      ,[Pax] [dbo].[UdtInt32] NULL
+      ,[Debit] [dbo].[UdtAmount] NULL
+      ,[Credit] [dbo].[UdtAmount] NULL
+      ,[ForexDebit] [dbo].[UdtAmount] NULL
+      ,[ForexCredit] [dbo].[UdtAmount] NULL
+      ,[Explanation] [dbo].[UdtExpLong] NULL
+      ,[IsApproved] [dbo].[UdtBool] NULL
+      ,[ApprovedAt] [dbo].[UdtDateTime] NULL
+      ,[ApprovedBy] [dbo].[UdtInt32] NULL
+      ,[IsCancelled] [dbo].[UdtBool] NULL
+      ,[ControlCode] [dbo].[UdtInt16] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetActualCloseItem] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]') AND name = N'Erp_BudgetActualCloseItem_IX0')
+      CREATE INDEX [Erp_BudgetActualCloseItem_IX0] ON [Erp_BudgetActualCloseItem] ([CloseId] ASC, [ItemType] ASC, [FiscalMonth] ASC)
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Company]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_BudgetActualClose]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_BudgetActualClose] FOREIGN KEY ([CloseId])
+      REFERENCES [Erp_BudgetActualClose] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_BudgetActualClose]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_BudgetActualClose]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_GLAccount]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_GLAccount] FOREIGN KEY ([AccountId])
+      REFERENCES [Erp_GLAccount] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_GLAccount]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_GLAccount]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_CostCenter]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_CostCenter] FOREIGN KEY ([CostCenterId])
+      REFERENCES [Erp_CostCenter] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_CostCenter]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_CostCenter]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Project]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Project] FOREIGN KEY ([ProjectId])
+      REFERENCES [Erp_Project] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Project]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Project]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Department]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Department] FOREIGN KEY ([DepartmentId])
+      REFERENCES [Erp_Department] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Department]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Department]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_CurrentAccount]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_CurrentAccount] FOREIGN KEY ([CurrentAccountId])
+      REFERENCES [Erp_CurrentAccount] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_CurrentAccount]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_CurrentAccount]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Service]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Service] FOREIGN KEY ([ServiceCardId])
+      REFERENCES [Erp_Service] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Service]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Service]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Meta_UnitSet]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Meta_UnitSet] FOREIGN KEY ([UnitId])
+      REFERENCES [Meta_UnitSet] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Meta_UnitSet]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Meta_UnitSet]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Inventory]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Inventory] FOREIGN KEY ([InventoryId])
+      REFERENCES [Erp_Inventory] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Inventory]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Inventory]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Category]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Category] FOREIGN KEY ([CategoryId])
+      REFERENCES [Erp_Category] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_Category]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Category]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Meta_Forex]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Meta_Forex] FOREIGN KEY ([ForexId])
+      REFERENCES [Meta_Forex] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Meta_Forex]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Meta_Forex]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_BudgetMainGroup]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_BudgetMainGroup] FOREIGN KEY ([BudgetGroupId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_Erp_BudgetMainGroup]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_BudgetMainGroup]
+      GO
+      
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_BudgetReport] FOREIGN KEY ([BudgetReportId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualCloseItem_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualCloseItem]'))
+      ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_BudgetReport]
+      GO
+    </Script>
+    <Version>
+      <Build>22</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      IF OBJECT_ID(N'Erp_BudgetCloseReportLine', N'U') IS NOT NULL
+      DROP TABLE Erp_BudgetCloseReportLine
+      GO
+      IF OBJECT_ID(N'Erp_BudgetCloseReport', N'U') IS NOT NULL
+      DROP TABLE Erp_BudgetCloseReport
+      GO
+      IF COL_LENGTH(N'Erp_BudgetActualItem', N'ReceiptNo') IS NULL AND OBJECT_ID(N'Erp_BudgetActualItem', N'U') IS NOT NULL
+      ALTER TABLE [Erp_BudgetActualItem] ADD [ReceiptNo] nvarchar(100) NULL
+      GO
+      IF COL_LENGTH(N'Erp_BudgetActualCloseItem', N'ReceiptNo') IS NULL AND OBJECT_ID(N'Erp_BudgetActualCloseItem', N'U') IS NOT NULL
+      ALTER TABLE [Erp_BudgetActualCloseItem] ADD [ReceiptNo] nvarchar(100) NULL
+      GO
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetMainGroup_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetMainGroup'))
+AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetMainGroup') AND c.name = N'BudgetGroupCode' AND NOT (t.name = N'nvarchar' AND c.max_length = 200))
+DROP INDEX [Erp_BudgetMainGroup_IX0] ON [Erp_BudgetMainGroup]
+GO
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_IncomeBudget_IX0' AND object_id = OBJECT_ID(N'Erp_IncomeBudget'))
+AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_IncomeBudget') AND c.name = N'LineCode' AND NOT (t.name = N'nvarchar' AND c.max_length = 200))
+DROP INDEX [Erp_IncomeBudget_IX0] ON [Erp_IncomeBudget]
+GO
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetCoverLine_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetCoverLine'))
+AND (EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetCoverLine') AND c.name = N'ReportCode' AND NOT (t.name = N'nvarchar' AND c.max_length = 200)) OR EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetCoverLine') AND c.name = N'LineCode' AND NOT (t.name = N'nvarchar' AND c.max_length = 200)))
+DROP INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine]
+GO
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetReport_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetReport'))
+AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetReport') AND c.name = N'ReportCode' AND NOT (t.name = N'nvarchar' AND c.max_length = 200))
+DROP INDEX [Erp_BudgetReport_IX0] ON [Erp_BudgetReport]
+GO
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetReportLine_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetReportLine'))
+AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetReportLine') AND c.name = N'LineCode' AND NOT (t.name = N'nvarchar' AND c.max_length = 200))
+DROP INDEX [Erp_BudgetReportLine_IX0] ON [Erp_BudgetReportLine]
+GO
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetReportSourceMember_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetReportSourceMember'))
+AND (EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetReportSourceMember') AND c.name = N'MemberKind' AND NOT (t.name = N'nvarchar' AND c.max_length = 200)) OR EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetReportSourceMember') AND c.name = N'MemberCode' AND NOT (t.name = N'nvarchar' AND c.max_length = 200)))
+DROP INDEX [Erp_BudgetReportSourceMember_IX0] ON [Erp_BudgetReportSourceMember]
+GO
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Erp_BudgetReportTotal_Code' AND object_id = OBJECT_ID(N'Erp_BudgetReportTotal'))
+AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetReportTotal') AND c.name = N'Code' AND NOT (t.name = N'nvarchar' AND c.max_length = 200))
+DROP INDEX [UX_Erp_BudgetReportTotal_Code] ON [Erp_BudgetReportTotal]
+GO
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Erp_BudgetReportTotalFormula_Code' AND object_id = OBJECT_ID(N'Erp_BudgetReportTotalFormula'))
+AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetReportTotalFormula') AND c.name = N'Code' AND NOT (t.name = N'nvarchar' AND c.max_length = 200))
+DROP INDEX [UX_Erp_BudgetReportTotalFormula_Code] ON [Erp_BudgetReportTotalFormula]
+GO
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetActual_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetActual'))
+AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetActual') AND c.name = N'CompanyId' AND t.name != N'UdtInt32')
+DROP INDEX [Erp_BudgetActual_IX0] ON [Erp_BudgetActual]
+GO
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetActual_IX1' AND object_id = OBJECT_ID(N'Erp_BudgetActual'))
+AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetActual') AND c.name = N'CompanyId' AND t.name != N'UdtInt32')
+DROP INDEX [Erp_BudgetActual_IX1] ON [Erp_BudgetActual]
+GO
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetActualClose_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetActualClose'))
+AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetActualClose') AND c.name = N'CompanyId' AND t.name != N'UdtInt32')
+DROP INDEX [Erp_BudgetActualClose_IX0] ON [Erp_BudgetActualClose]
+GO
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetActualClose_IX1' AND object_id = OBJECT_ID(N'Erp_BudgetActualClose'))
+AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetActualClose') AND c.name = N'CompanyId' AND t.name != N'UdtInt32')
+DROP INDEX [Erp_BudgetActualClose_IX1] ON [Erp_BudgetActualClose]
+GO
+IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Erp_BudgetActual_Erp_Company' AND parent_object_id = OBJECT_ID(N'Erp_BudgetActual'))
+AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetActual') AND c.name = N'CompanyId' AND t.name != N'UdtInt32')
+ALTER TABLE [Erp_BudgetActual] DROP CONSTRAINT [FK_Erp_BudgetActual_Erp_Company]
+GO
+IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Erp_BudgetActualItem_Erp_Company' AND parent_object_id = OBJECT_ID(N'Erp_BudgetActualItem'))
+AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetActualItem') AND c.name = N'CompanyId' AND t.name != N'UdtInt32')
+ALTER TABLE [Erp_BudgetActualItem] DROP CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Company]
+GO
+IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Erp_BudgetActualClose_Erp_Company' AND parent_object_id = OBJECT_ID(N'Erp_BudgetActualClose'))
+AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetActualClose') AND c.name = N'CompanyId' AND t.name != N'UdtInt32')
+ALTER TABLE [Erp_BudgetActualClose] DROP CONSTRAINT [FK_Erp_BudgetActualClose_Erp_Company]
+GO
+IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Erp_BudgetActualCloseItem_Erp_Company' AND parent_object_id = OBJECT_ID(N'Erp_BudgetActualCloseItem'))
+AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetActualCloseItem') AND c.name = N'CompanyId' AND t.name != N'UdtInt32')
+ALTER TABLE [Erp_BudgetActualCloseItem] DROP CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Company]
+GO
+DECLARE @Col TABLE (TableName sysname, ColumnName sysname, TypeSql nvarchar(40), ByteLen int)
+INSERT @Col (TableName, ColumnName, TypeSql, ByteLen) VALUES
+(N'Erp_BudgetMainGroup', N'BudgetGroupCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetMainGroup', N'BudgetGroupName', N'nvarchar(1000)', 2000),
+(N'Erp_IncomeBudget', N'LineCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetCoverLine', N'ReportCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetCoverLine', N'LineCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetCoverLine', N'Label', N'nvarchar(1000)', 2000),
+(N'Erp_BudgetCoverLine', N'Section', N'nvarchar(100)', 200),
+(N'Erp_BudgetCoverLine', N'Kind', N'nvarchar(100)', 200),
+(N'Erp_BudgetCoverLine', N'Format', N'nvarchar(100)', 200),
+(N'Erp_BudgetCoverLine', N'SourceKind', N'nvarchar(100)', 200),
+(N'Erp_BudgetCoverLine', N'BudgetSide', N'nvarchar(100)', 200),
+(N'Erp_BudgetCoverLine', N'Role', N'nvarchar(100)', 200),
+(N'Erp_BudgetCoverLine', N'YearRule', N'nvarchar(100)', 200),
+(N'Erp_BudgetReport', N'ReportCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetReport', N'ReportName', N'nvarchar(1000)', 2000),
+(N'Erp_BudgetReportLine', N'LineCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportLine', N'Label', N'nvarchar(1000)', 2000),
+(N'Erp_BudgetReportLine', N'Section', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportLine', N'LineKind', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportLine', N'ExpandMode', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportLine', N'ValueKind', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportLine', N'YearRule', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportLine', N'Role', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportLine', N'Marker', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportSource', N'SourceKind', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportSource', N'Measure', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportSource', N'AccountPrefix', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportSource', N'RefLineCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportSourceMember', N'MemberKind', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportSourceMember', N'MemberCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetActual', N'BudgetNo', N'nvarchar(100)', 200),
+(N'Erp_BudgetActual', N'SpecialCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetActualItem', N'AccountCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetActualItem', N'AccountName', N'nvarchar(1000)', 2000),
+(N'Erp_BudgetActualItem', N'CostCenterCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetActualItem', N'CostCenterName', N'nvarchar(1000)', 2000),
+(N'Erp_BudgetActualItem', N'ProjectCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetActualItem', N'ServiceCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetActualItem', N'ServiceName', N'nvarchar(1000)', 2000),
+(N'Erp_BudgetActualItem', N'BudgetGroupCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetActualItem', N'BudgetGroupName', N'nvarchar(1000)', 2000),
+(N'Erp_BudgetActualItem', N'AccountGroupCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportTotal', N'Code', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportTotal', N'Name', N'nvarchar(1000)', 2000),
+(N'Erp_BudgetReportTotal', N'ParentCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportTotal', N'Section', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportTotal', N'ValueKind', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportTotal', N'YearRule', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportTotal', N'LineCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportTotalFormula', N'Code', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportTotalFormula', N'Name', N'nvarchar(1000)', 2000),
+(N'Erp_BudgetReportTotalFormula', N'YearRule', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportTotalFormula', N'LineCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetReportTotalFormula', N'Section', N'nvarchar(100)', 200),
+(N'Erp_BudgetActualClose', N'BudgetNo', N'nvarchar(100)', 200),
+(N'Erp_BudgetActualClose', N'SpecialCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetActualClose', N'ArchiveComputer', N'nvarchar(1000)', 2000),
+(N'Erp_BudgetActualCloseItem', N'AccountCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetActualCloseItem', N'AccountName', N'nvarchar(1000)', 2000),
+(N'Erp_BudgetActualCloseItem', N'CostCenterCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetActualCloseItem', N'CostCenterName', N'nvarchar(1000)', 2000),
+(N'Erp_BudgetActualCloseItem', N'ProjectCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetActualCloseItem', N'ServiceCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetActualCloseItem', N'ServiceName', N'nvarchar(1000)', 2000),
+(N'Erp_BudgetActualCloseItem', N'BudgetGroupCode', N'nvarchar(100)', 200),
+(N'Erp_BudgetActualCloseItem', N'BudgetGroupName', N'nvarchar(1000)', 2000),
+(N'Erp_BudgetActualCloseItem', N'AccountGroupCode', N'nvarchar(100)', 200)
+DECLARE @t sysname, @c sysname, @ty nvarchar(40), @len int, @sql nvarchar(max), @null nvarchar(20)
+DECLARE colcur CURSOR LOCAL FAST_FORWARD FOR SELECT TableName, ColumnName, TypeSql, ByteLen FROM @Col
+OPEN colcur
+FETCH NEXT FROM colcur INTO @t, @c, @ty, @len
+WHILE @@FETCH_STATUS = 0
+BEGIN
+  IF OBJECT_ID(@t, N'U') IS NOT NULL AND EXISTS (
+    SELECT 1 FROM sys.columns c INNER JOIN sys.types ty ON c.user_type_id = ty.user_type_id
+    WHERE c.object_id = OBJECT_ID(@t) AND c.name = @c AND NOT (ty.name = N'nvarchar' AND c.max_length = @len))
+  BEGIN
+    SELECT @null = CASE WHEN is_nullable = 1 THEN N'NULL' ELSE N'NOT NULL' END
+    FROM sys.columns WHERE object_id = OBJECT_ID(@t) AND name = @c
+    SET @sql = N'ALTER TABLE ' + QUOTENAME(@t) + N' ALTER COLUMN ' + QUOTENAME(@c) + N' ' + @ty + N' ' + @null
+    EXEC sp_executesql @sql
+  END
+  FETCH NEXT FROM colcur INTO @t, @c, @ty, @len
+END
+CLOSE colcur
+DEALLOCATE colcur
+GO
+DECLARE @Company TABLE (TableName sysname)
+INSERT @Company (TableName) VALUES (N'Erp_BudgetActual'), (N'Erp_BudgetActualItem'), (N'Erp_BudgetActualClose'), (N'Erp_BudgetActualCloseItem')
+DECLARE @ct sysname, @csql nvarchar(max), @cnull nvarchar(20)
+DECLARE ccur CURSOR LOCAL FAST_FORWARD FOR SELECT TableName FROM @Company
+OPEN ccur
+FETCH NEXT FROM ccur INTO @ct
+WHILE @@FETCH_STATUS = 0
+BEGIN
+  IF OBJECT_ID(@ct, N'U') IS NOT NULL AND EXISTS (
+    SELECT 1 FROM sys.columns c INNER JOIN sys.types ty ON c.user_type_id = ty.user_type_id
+    WHERE c.object_id = OBJECT_ID(@ct) AND c.name = N'CompanyId' AND ty.name != N'UdtInt32')
+  BEGIN
+    SELECT @cnull = CASE WHEN is_nullable = 1 THEN N'NULL' ELSE N'NOT NULL' END
+    FROM sys.columns WHERE object_id = OBJECT_ID(@ct) AND name = N'CompanyId'
+    SET @csql = N'ALTER TABLE ' + QUOTENAME(@ct) + N' ALTER COLUMN [CompanyId] [dbo].[UdtInt32] ' + @cnull
+    EXEC sp_executesql @csql
+  END
+  FETCH NEXT FROM ccur INTO @ct
+END
+CLOSE ccur
+DEALLOCATE ccur
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetMainGroup_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetMainGroup'))
+AND OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NOT NULL
+CREATE UNIQUE INDEX [Erp_BudgetMainGroup_IX0] ON [Erp_BudgetMainGroup] ([CompanyId] ASC, [WorkplaceId] ASC, [BudgetType] ASC, [BudgetGroupCode] ASC)
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_IncomeBudget_IX0' AND object_id = OBJECT_ID(N'Erp_IncomeBudget'))
+AND OBJECT_ID(N'Erp_IncomeBudget', N'U') IS NOT NULL
+CREATE UNIQUE INDEX [Erp_IncomeBudget_IX0] ON [Erp_IncomeBudget] ([CompanyId] ASC, [FiscalYear] ASC, [LineCode] ASC, [AccountId] ASC)
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetCoverLine_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetCoverLine'))
+AND OBJECT_ID(N'Erp_BudgetCoverLine', N'U') IS NOT NULL
+EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine] ([CompanyId] ASC, [ReportCode] ASC, [LineCode] ASC) WHERE [IsDeleted] = 0')
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetReport_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetReport'))
+AND OBJECT_ID(N'Erp_BudgetReport', N'U') IS NOT NULL
+CREATE UNIQUE INDEX [Erp_BudgetReport_IX0] ON [Erp_BudgetReport] ([CompanyId] ASC, [ReportCode] ASC)
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetReportLine_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetReportLine'))
+AND OBJECT_ID(N'Erp_BudgetReportLine', N'U') IS NOT NULL
+CREATE UNIQUE INDEX [Erp_BudgetReportLine_IX0] ON [Erp_BudgetReportLine] ([CompanyId] ASC, [ReportId] ASC, [LineCode] ASC)
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetReportSourceMember_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetReportSourceMember'))
+AND OBJECT_ID(N'Erp_BudgetReportSourceMember', N'U') IS NOT NULL
+CREATE UNIQUE INDEX [Erp_BudgetReportSourceMember_IX0] ON [Erp_BudgetReportSourceMember] ([SourceId] ASC, [MemberKind] ASC, [MemberCode] ASC)
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Erp_BudgetReportTotal_Code' AND object_id = OBJECT_ID(N'Erp_BudgetReportTotal'))
+AND OBJECT_ID(N'Erp_BudgetReportTotal', N'U') IS NOT NULL
+EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [UX_Erp_BudgetReportTotal_Code] ON [Erp_BudgetReportTotal] ([CompanyId] ASC, [Code] ASC) WHERE [IsDeleted] = 0')
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Erp_BudgetReportTotalFormula_Code' AND object_id = OBJECT_ID(N'Erp_BudgetReportTotalFormula'))
+AND OBJECT_ID(N'Erp_BudgetReportTotalFormula', N'U') IS NOT NULL
+EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [UX_Erp_BudgetReportTotalFormula_Code] ON [Erp_BudgetReportTotalFormula] ([CompanyId] ASC, [Code] ASC) WHERE [IsDeleted] = 0')
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetActual_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetActual'))
+AND OBJECT_ID(N'Erp_BudgetActual', N'U') IS NOT NULL
+EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [Erp_BudgetActual_IX0] ON [Erp_BudgetActual] ([CompanyId] ASC, [FiscalYear] ASC) WHERE [IsApproved] = 1 AND [IsDeleted] = 0')
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetActual_IX1' AND object_id = OBJECT_ID(N'Erp_BudgetActual'))
+AND OBJECT_ID(N'Erp_BudgetActual', N'U') IS NOT NULL
+CREATE INDEX [Erp_BudgetActual_IX1] ON [Erp_BudgetActual] ([CompanyId] ASC, [FiscalYear] ASC, [IsApproved] ASC, [IsDeleted] ASC)
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetActualClose_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetActualClose'))
+AND OBJECT_ID(N'Erp_BudgetActualClose', N'U') IS NOT NULL
+EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [Erp_BudgetActualClose_IX0] ON [Erp_BudgetActualClose] ([CompanyId] ASC, [FiscalYear] ASC, [FiscalMonth] ASC, [VersionNo] ASC) WHERE [IsDeleted] = 0')
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetActualClose_IX1' AND object_id = OBJECT_ID(N'Erp_BudgetActualClose'))
+AND OBJECT_ID(N'Erp_BudgetActualClose', N'U') IS NOT NULL
+EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [Erp_BudgetActualClose_IX1] ON [Erp_BudgetActualClose] ([CompanyId] ASC, [FiscalYear] ASC, [FiscalMonth] ASC) WHERE [IsCurrent] = 1 AND [IsDeleted] = 0')
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Erp_BudgetActual_Erp_Company' AND parent_object_id = OBJECT_ID(N'Erp_BudgetActual'))
+AND OBJECT_ID(N'Erp_BudgetActual', N'U') IS NOT NULL
+ALTER TABLE [Erp_BudgetActual] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActual_Erp_Company] FOREIGN KEY ([CompanyId]) REFERENCES [Erp_Company] ([RecId])
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Erp_BudgetActualItem_Erp_Company' AND parent_object_id = OBJECT_ID(N'Erp_BudgetActualItem'))
+AND OBJECT_ID(N'Erp_BudgetActualItem', N'U') IS NOT NULL
+ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Company] FOREIGN KEY ([CompanyId]) REFERENCES [Erp_Company] ([RecId])
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Erp_BudgetActualClose_Erp_Company' AND parent_object_id = OBJECT_ID(N'Erp_BudgetActualClose'))
+AND OBJECT_ID(N'Erp_BudgetActualClose', N'U') IS NOT NULL
+ALTER TABLE [Erp_BudgetActualClose] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualClose_Erp_Company] FOREIGN KEY ([CompanyId]) REFERENCES [Erp_Company] ([RecId])
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Erp_BudgetActualCloseItem_Erp_Company' AND parent_object_id = OBJECT_ID(N'Erp_BudgetActualCloseItem'))
+AND OBJECT_ID(N'Erp_BudgetActualCloseItem', N'U') IS NOT NULL
+ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Company] FOREIGN KEY ([CompanyId]) REFERENCES [Erp_Company] ([RecId])
+GO
+    </Script>
   </Updates>
   <CreateScript>
     <DbVersion>
-      <Build>4</Build>
+      <Build>9</Build>
       <Major>1</Major>
       <Minor>0</Minor>
       <Revision>-1</Revision>
@@ -334,8 +2436,8 @@
       ,[CompanyId] [dbo].[UdtInt32] NULL
       ,[WorkplaceId] [dbo].[UdtInt32] NULL
       ,[BudgetType] [dbo].[UdtInt16] NULL
-      ,[BudgetGroupCode] [dbo].[UdtCode] NULL
-      ,[BudgetGroupName] [dbo].[UdtName] NULL
+      ,[BudgetGroupCode] nvarchar(100) NULL
+      ,[BudgetGroupName] nvarchar(1000) NULL
       ,[Explanation] [dbo].[UdtExpLong] NULL
       ,[CDType] [dbo].[UdtInt8] NULL
       ,[InUse] [dbo].[UdtBool] NULL
@@ -380,7 +2482,7 @@
       [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
       ,[FiscalYear] [dbo].[UdtInt16] NULL
-      ,[LineCode] [dbo].[UdtCode] NULL
+      ,[LineCode] nvarchar(100) NULL
       ,[AccountId] [dbo].[UdtInt32] NULL
       ,[Amount01] [dbo].[UdtAmount] NULL
       ,[Amount02] [dbo].[UdtAmount] NULL
@@ -558,20 +2660,20 @@
       CREATE TABLE [Erp_BudgetCoverLine] (
       [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
-      ,[ReportCode] [dbo].[UdtCode] NULL
-      ,[LineCode] [dbo].[UdtCode] NULL
-      ,[Label] [dbo].[UdtName] NULL
+      ,[ReportCode] nvarchar(100) NULL
+      ,[LineCode] nvarchar(100) NULL
+      ,[Label] nvarchar(1000) NULL
       ,[SortOrder] [dbo].[UdtInt32] NULL
-      ,[Section] [dbo].[UdtCode] NULL
-      ,[Kind] [dbo].[UdtCode] NULL
-      ,[Format] [dbo].[UdtCode] NULL
-      ,[SourceKind] [dbo].[UdtCode] NULL
+      ,[Section] nvarchar(100) NULL
+      ,[Kind] nvarchar(100) NULL
+      ,[Format] nvarchar(100) NULL
+      ,[SourceKind] nvarchar(100) NULL
       ,[GroupCodes] [nvarchar](100) NULL
-      ,[BudgetSide] [dbo].[UdtCode] NULL
-      ,[Role] [dbo].[UdtCode] NULL
+      ,[BudgetSide] nvarchar(100) NULL
+      ,[Role] nvarchar(100) NULL
       ,[Formula] [nvarchar](500) NULL
       ,[YearFormula] [nvarchar](500) NULL
-      ,[YearRule] [dbo].[UdtCode] NULL
+      ,[YearRule] nvarchar(100) NULL
       ,[InUse] [dbo].[UdtBool] NULL
       ,[InsertedAt] [dbo].[UdtDateTime] NULL
       ,[InsertedBy] [dbo].[UdtInt32] NULL
@@ -587,7 +2689,7 @@
       GO
 
       IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]') AND name = N'Erp_BudgetCoverLine_IX0')
-      CREATE UNIQUE INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine] ([CompanyId] ASC, [ReportCode] ASC, [LineCode] ASC) WHERE ISNULL([IsDeleted], 0) = 0
+      CREATE UNIQUE INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine] ([CompanyId] ASC, [ReportCode] ASC, [LineCode] ASC) WHERE [IsDeleted] = 0
       GO
 
       IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetCoverLine_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]'))
@@ -596,6 +2698,482 @@
       GO
       IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetCoverLine_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]'))
       ALTER TABLE [Erp_BudgetCoverLine] CHECK CONSTRAINT [FK_Erp_BudgetCoverLine_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReport]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetReport] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[ReportCode] nvarchar(100) NULL
+      ,[ReportName] nvarchar(1000) NULL
+      ,[ReportLevel] [dbo].[UdtInt8] NULL
+      ,[SourceReportId] [dbo].[UdtInt32] NULL
+      ,[ShowAccount] [dbo].[UdtBool] NULL
+      ,[ShowCostCenter] [dbo].[UdtBool] NULL
+      ,[GroupByReportCard] [dbo].[UdtBool] NULL
+      ,[SortOrder] [dbo].[UdtInt16] NULL
+      ,[InUse] [dbo].[UdtBool] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReport] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReport]') AND name = N'Erp_BudgetReport_IX0')
+      CREATE UNIQUE INDEX [Erp_BudgetReport_IX0] ON [Erp_BudgetReport] ([CompanyId] ASC, [ReportCode] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReport_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReport]'))
+      ALTER TABLE [Erp_BudgetReport] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReport_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReport_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReport]'))
+      ALTER TABLE [Erp_BudgetReport] CHECK CONSTRAINT [FK_Erp_BudgetReport_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReport_SourceReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReport]'))
+      ALTER TABLE [Erp_BudgetReport] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReport_SourceReport] FOREIGN KEY ([SourceReportId])
+      REFERENCES [Erp_BudgetReport] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReport_SourceReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReport]'))
+      ALTER TABLE [Erp_BudgetReport] CHECK CONSTRAINT [FK_Erp_BudgetReport_SourceReport]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportLine]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetReportLine] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[ReportId] [dbo].[UdtInt32] NULL
+      ,[LineCode] nvarchar(100) NULL
+      ,[Label] nvarchar(1000) NULL
+      ,[SortOrder] [dbo].[UdtInt16] NULL
+      ,[Section] nvarchar(100) NULL
+      ,[LineKind] nvarchar(100) NULL
+      ,[ExpandMode] nvarchar(100) NULL
+      ,[ValueKind] nvarchar(100) NULL
+      ,[YearRule] nvarchar(100) NULL
+      ,[Role] nvarchar(100) NULL
+      ,[Marker] nvarchar(100) NULL
+      ,[IncludeInTotal] [dbo].[UdtBool] NULL
+      ,[InUse] [dbo].[UdtBool] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReportLine] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportLine]') AND name = N'Erp_BudgetReportLine_IX0')
+      CREATE UNIQUE INDEX [Erp_BudgetReportLine_IX0] ON [Erp_BudgetReportLine] ([CompanyId] ASC, [ReportId] ASC, [LineCode] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportLine_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportLine]'))
+      ALTER TABLE [Erp_BudgetReportLine] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportLine_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportLine_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportLine]'))
+      ALTER TABLE [Erp_BudgetReportLine] CHECK CONSTRAINT [FK_Erp_BudgetReportLine_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportLine_Erp_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportLine]'))
+      ALTER TABLE [Erp_BudgetReportLine] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportLine_Erp_BudgetReport] FOREIGN KEY ([ReportId])
+      REFERENCES [Erp_BudgetReport] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportLine_Erp_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportLine]'))
+      ALTER TABLE [Erp_BudgetReportLine] CHECK CONSTRAINT [FK_Erp_BudgetReportLine_Erp_BudgetReport]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSource]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetReportSource] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[LineId] [dbo].[UdtInt32] NULL
+      ,[SortOrder] [dbo].[UdtInt16] NULL
+      ,[Sign] [dbo].[UdtInt16] NULL
+      ,[SourceKind] nvarchar(100) NULL
+      ,[BudgetType] [dbo].[UdtInt16] NULL
+      ,[CdType] [dbo].[UdtInt8] NULL
+      ,[Measure] nvarchar(100) NULL
+      ,[AccountPrefix] nvarchar(100) NULL
+      ,[AccountSide] [dbo].[UdtInt8] NULL
+      ,[RefReportId] [dbo].[UdtInt32] NULL
+      ,[RefLineCode] nvarchar(100) NULL
+      ,[Formula] [dbo].[UdtExpLong] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReportSource] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSource]') AND name = N'Erp_BudgetReportSource_IX0')
+      CREATE INDEX [Erp_BudgetReportSource_IX0] ON [Erp_BudgetReportSource] ([LineId] ASC, [SortOrder] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSource_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] CHECK CONSTRAINT [FK_Erp_BudgetReportSource_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_Erp_BudgetReportLine]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSource_Erp_BudgetReportLine] FOREIGN KEY ([LineId])
+      REFERENCES [Erp_BudgetReportLine] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_Erp_BudgetReportLine]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] CHECK CONSTRAINT [FK_Erp_BudgetReportSource_Erp_BudgetReportLine]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_RefReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSource_RefReport] FOREIGN KEY ([RefReportId])
+      REFERENCES [Erp_BudgetReport] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_RefReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+      ALTER TABLE [Erp_BudgetReportSource] CHECK CONSTRAINT [FK_Erp_BudgetReportSource_RefReport]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetReportSourceMember] (
+      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[SourceId] [dbo].[UdtInt32] NULL
+      ,[MemberKind] nvarchar(100) NULL
+      ,[MemberCode] nvarchar(100) NULL
+      ,[SortOrder] [dbo].[UdtInt16] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReportSourceMember] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]') AND name = N'Erp_BudgetReportSourceMember_IX0')
+      CREATE UNIQUE INDEX [Erp_BudgetReportSourceMember_IX0] ON [Erp_BudgetReportSourceMember] ([SourceId] ASC, [MemberKind] ASC, [MemberCode] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSourceMember_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]'))
+      ALTER TABLE [Erp_BudgetReportSourceMember] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSourceMember_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSourceMember_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]'))
+      ALTER TABLE [Erp_BudgetReportSourceMember] CHECK CONSTRAINT [FK_Erp_BudgetReportSourceMember_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSourceMember_Source]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]'))
+      ALTER TABLE [Erp_BudgetReportSourceMember] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSourceMember_Source] FOREIGN KEY ([SourceId])
+      REFERENCES [Erp_BudgetReportSource] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSourceMember_Source]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]'))
+      ALTER TABLE [Erp_BudgetReportSourceMember] CHECK CONSTRAINT [FK_Erp_BudgetReportSourceMember_Source]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_CostCenter' AND COLUMN_NAME='BudgetReportId')
+      ALTER TABLE [Erp_CostCenter] ADD [BudgetReportId] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_CostCenter_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_CostCenter]'))
+      ALTER TABLE [Erp_CostCenter] WITH CHECK ADD CONSTRAINT [FK_Erp_CostCenter_BudgetReport] FOREIGN KEY ([BudgetReportId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_CostCenter_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_CostCenter]'))
+      ALTER TABLE [Erp_CostCenter] CHECK CONSTRAINT [FK_Erp_CostCenter_BudgetReport]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_Service' AND COLUMN_NAME='BudgetReportId')
+      ALTER TABLE [Erp_Service] ADD [BudgetReportId] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Service_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_Service]'))
+      ALTER TABLE [Erp_Service] WITH CHECK ADD CONSTRAINT [FK_Erp_Service_BudgetReport] FOREIGN KEY ([BudgetReportId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Service_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_Service]'))
+      ALTER TABLE [Erp_Service] CHECK CONSTRAINT [FK_Erp_Service_BudgetReport]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_Project' AND COLUMN_NAME='BudgetReportId')
+      ALTER TABLE [Erp_Project] ADD [BudgetReportId] [dbo].[UdtInt32] NULL
+      GO
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Project_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_Project]'))
+      ALTER TABLE [Erp_Project] WITH CHECK ADD CONSTRAINT [FK_Erp_Project_BudgetReport] FOREIGN KEY ([BudgetReportId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Project_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_Project]'))
+      ALTER TABLE [Erp_Project] CHECK CONSTRAINT [FK_Erp_Project_BudgetReport]
+      GO
+
+      IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_Budget' AND COLUMN_NAME='CDType')
+      ALTER TABLE [Erp_Budget] ADD [CDType] [dbo].[UdtInt8] NULL
+      GO
+      SET ANSI_NULLS ON
+      GO
+      SET QUOTED_IDENTIFIER ON
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetActual]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetActual] (
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[WorkplaceId] [dbo].[UdtRecId32] NULL
+      ,[BudgetNo] nvarchar(100) NULL
+      ,[FiscalYear] [dbo].[UdtInt16] NULL
+      ,[StartDate] [dbo].[UdtDateTime] NULL
+      ,[EndDate] [dbo].[UdtDateTime] NULL
+      ,[Explanation] [dbo].[UdtExpLong] NULL
+      ,[SpecialCode] nvarchar(100) NULL
+      ,[IsChecked] [dbo].[UdtBool] NULL
+      ,[IsApproved] [dbo].[UdtBool] NULL
+      ,[ApprovedAt] [dbo].[UdtDateTime] NULL
+      ,[ApprovedBy] [dbo].[UdtInt32] NULL
+      ,[IsLocked] [dbo].[UdtBool] NULL
+      ,[IsClosed] [dbo].[UdtBool] NULL
+      ,[IsCancelled] [dbo].[UdtBool] NULL
+      ,[ControlCode] [dbo].[UdtInt16] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetActual] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetActual]') AND name = N'Erp_BudgetActual_IX0')
+      CREATE UNIQUE INDEX [Erp_BudgetActual_IX0] ON [Erp_BudgetActual] ([CompanyId] ASC, [FiscalYear] ASC)
+      WHERE [IsApproved] = 1 AND [IsDeleted] = 0
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetActual]') AND name = N'Erp_BudgetActual_IX1')
+      CREATE INDEX [Erp_BudgetActual_IX1] ON [Erp_BudgetActual] ([CompanyId] ASC, [FiscalYear] ASC, [IsApproved] ASC, [IsDeleted] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActual_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActual]'))
+      ALTER TABLE [Erp_BudgetActual] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActual_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActual_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActual]'))
+      ALTER TABLE [Erp_BudgetActual] CHECK CONSTRAINT [FK_Erp_BudgetActual_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActual_Erp_Workplace]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActual]'))
+      ALTER TABLE [Erp_BudgetActual] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActual_Erp_Workplace] FOREIGN KEY ([WorkplaceId])
+      REFERENCES [Erp_Workplace] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActual_Erp_Workplace]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActual]'))
+      ALTER TABLE [Erp_BudgetActual] CHECK CONSTRAINT [FK_Erp_BudgetActual_Erp_Workplace]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetActualItem]') AND type IN (N'U'))
+      BEGIN
+      CREATE TABLE [Erp_BudgetActualItem] (
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[BudgetActualId] [dbo].[UdtRecId] NULL
+      ,[ItemOrderNo] [dbo].[UdtInt32] NULL
+      ,[ItemType] [dbo].[UdtInt16] NULL
+      ,[FiscalMonth] [dbo].[UdtInt8] NULL
+      ,[StartDate] [dbo].[UdtDateTime] NULL
+      ,[EndDate] [dbo].[UdtDateTime] NULL
+      ,[CDType] [dbo].[UdtInt8] NULL
+      ,[AccountId] [dbo].[UdtRecId32] NULL
+      ,[ItemId] [dbo].[UdtRecId] NULL
+      ,[AccountCode] nvarchar(100) NULL
+      ,[AccountName] nvarchar(1000) NULL
+      ,[CostCenterId] [dbo].[UdtRecId32] NULL
+      ,[CostCenterCode] nvarchar(100) NULL
+      ,[CostCenterName] nvarchar(1000) NULL
+      ,[ProjectId] [dbo].[UdtRecId32] NULL
+      ,[ProjectCode] nvarchar(100) NULL
+      ,[DepartmentId] [dbo].[UdtRecId32] NULL
+      ,[CurrentAccountId] [dbo].[UdtRecId] NULL
+      ,[ServiceCardId] [dbo].[UdtRecId] NULL
+      ,[ServiceCode] nvarchar(100) NULL
+      ,[ServiceName] nvarchar(1000) NULL
+      ,[InventoryId] [dbo].[UdtRecId] NULL
+      ,[CategoryId] [dbo].[UdtInt32] NULL
+      ,[ForexId] [dbo].[UdtRecId32] NULL
+      ,[ForexRate] [dbo].[UdtAmount] NULL
+      ,[BudgetGroupId] [dbo].[UdtRecId32] NULL
+      ,[BudgetGroupCode] nvarchar(100) NULL
+      ,[BudgetGroupName] nvarchar(1000) NULL
+      ,[AccountGroupCode] nvarchar(100) NULL
+      ,[BudgetReportId] [dbo].[UdtRecId32] NULL
+      ,[Quantity] [dbo].[UdtAmount] NULL
+      ,[UnitId] [dbo].[UdtRecId32] NULL
+      ,[Amount] [dbo].[UdtAmount] NULL
+      ,[UnitPrice] [dbo].[UdtAmount] NULL
+      ,[Pax] [dbo].[UdtInt32] NULL
+      ,[Debit] [dbo].[UdtAmount] NULL
+      ,[Credit] [dbo].[UdtAmount] NULL
+      ,[ForexDebit] [dbo].[UdtAmount] NULL
+      ,[ForexCredit] [dbo].[UdtAmount] NULL
+      ,[Explanation] [dbo].[UdtExpLong] NULL
+      ,[IsApproved] [dbo].[UdtBool] NULL
+      ,[ApprovedAt] [dbo].[UdtDateTime] NULL
+      ,[ApprovedBy] [dbo].[UdtInt32] NULL
+      ,[IsCancelled] [dbo].[UdtBool] NULL
+      ,[ControlCode] [dbo].[UdtInt16] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetActualItem] PRIMARY KEY CLUSTERED ([RecId] ASC)
+      WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+      ) ON [PRIMARY]
+      END
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetActualItem]') AND name = N'Erp_BudgetActualItem_IX0')
+      CREATE INDEX [Erp_BudgetActualItem_IX0] ON [Erp_BudgetActualItem] ([BudgetActualId] ASC, [ItemType] ASC, [FiscalMonth] ASC)
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Company] FOREIGN KEY ([CompanyId])
+      REFERENCES [Erp_Company] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Company]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_BudgetActual]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_BudgetActual] FOREIGN KEY ([BudgetActualId])
+      REFERENCES [Erp_BudgetActual] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_BudgetActual]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_BudgetActual]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_GLAccount]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_GLAccount] FOREIGN KEY ([AccountId])
+      REFERENCES [Erp_GLAccount] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_GLAccount]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_GLAccount]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_CostCenter]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_CostCenter] FOREIGN KEY ([CostCenterId])
+      REFERENCES [Erp_CostCenter] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_CostCenter]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_CostCenter]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Project]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Project] FOREIGN KEY ([ProjectId])
+      REFERENCES [Erp_Project] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Project]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Project]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Department]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Department] FOREIGN KEY ([DepartmentId])
+      REFERENCES [Erp_Department] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Department]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Department]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_CurrentAccount]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_CurrentAccount] FOREIGN KEY ([CurrentAccountId])
+      REFERENCES [Erp_CurrentAccount] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_CurrentAccount]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_CurrentAccount]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Service]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Service] FOREIGN KEY ([ServiceCardId])
+      REFERENCES [Erp_Service] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Service]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Service]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Meta_UnitSet]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Meta_UnitSet] FOREIGN KEY ([UnitId])
+      REFERENCES [Meta_UnitSet] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Meta_UnitSet]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Meta_UnitSet]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Inventory]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Inventory] FOREIGN KEY ([InventoryId])
+      REFERENCES [Erp_Inventory] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Inventory]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Inventory]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Category]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Category] FOREIGN KEY ([CategoryId])
+      REFERENCES [Erp_Category] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_Category]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Category]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Meta_Forex]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Meta_Forex] FOREIGN KEY ([ForexId])
+      REFERENCES [Meta_Forex] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Meta_Forex]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Meta_Forex]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_BudgetMainGroup]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_BudgetMainGroup] FOREIGN KEY ([BudgetGroupId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_Erp_BudgetMainGroup]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_Erp_BudgetMainGroup]
+      GO
+
+      IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_BudgetReport] FOREIGN KEY ([BudgetReportId])
+      REFERENCES [Erp_BudgetMainGroup] ([RecId])
+      GO
+      IF EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetActualItem_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetActualItem]'))
+      ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_BudgetReport]
       GO
     </CreateScript>
   </CreateScript>

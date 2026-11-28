@@ -23,6 +23,7 @@ namespace BudgetManagementModule.Services
         public string Code;
         public string Label;
         public string Kind;
+        public string GroupCodes;
         public decimal[] Months = new decimal[13];
         public decimal Total;
     }
@@ -58,10 +59,29 @@ namespace BudgetManagementModule.Services
     /// <summary>
     /// Bütçe kapak formu: yılın gelir, gider, tonaj, kur ve kg başı özeti.
     /// Satır yeri hesap önekiyle (IncomePage.StatementSign) belirlenir; grup kodunun GL/GÇ olmasına bakılmaz.
-    /// 60/64/67 gelir, 61x gelir altında indirim, 62/63/65–69 ve 7xx gider (ekranda artı). Yıkama geliri satış bütçesinden gelir.
+    /// 60/64/67 gelir, 61x gelir altında indirim, 62/63/65–69 ve 7xx gider (ekranda artı). Yıkama geliri bütçesi satış bütçesinden, fiilisi Erp_BudgetActualItem kayıtlarından gelir.
     /// </summary>
     public static class BudgetCoverService
     {
+        static readonly object CoverGate = new object();
+        static readonly Dictionary<string, CoverData> CoverCache = new Dictionary<string, CoverData>(StringComparer.Ordinal);
+
+        public static void Forget(int companyId, int year)
+        {
+            string prefix = companyId.ToString(CultureInfo.InvariantCulture) + "|" + year.ToString(CultureInfo.InvariantCulture) + "|";
+            lock (CoverGate)
+            {
+                List<string> drop = new List<string>();
+                foreach (string key in CoverCache.Keys)
+                {
+                    if (key.StartsWith(prefix, StringComparison.Ordinal))
+                        drop.Add(key);
+                }
+                foreach (string key in drop)
+                    CoverCache.Remove(key);
+            }
+        }
+
         public static bool[] AllMonths()
         {
             bool[] months = new bool[13];
@@ -183,18 +203,72 @@ namespace BudgetManagementModule.Services
 
         public static CoverData ReadBudget(int companyId, int year)
         {
-            CoverData data = new CoverData { Groups = ReadBudgetGroups(companyId, year) };
-            data.Tonaj = ToArray(ReadSalesBudget(companyId, year, "Quantity"));
-            data.Kur = BudgetRates(year);
-            return data;
+            return Cached(companyId, year, "B", () =>
+            {
+                CoverData data = new CoverData { Groups = ReadBudgetGroups(companyId, year) };
+                data.Tonaj = ToArray(ReadSalesBudget(companyId, year, "Quantity"));
+                data.Kur = BudgetRates(year);
+                return data;
+            });
         }
 
         public static CoverData ReadActual(int companyId, int year)
         {
-            CoverData data = new CoverData { Groups = ReadActualGroups(companyId, year) };
-            data.Tonaj = ToArray(ReadInvoiceKg(companyId, year));
-            data.Kur = ActualRates(year);
-            return data;
+            return Cached(companyId, year, "A", () =>
+            {
+                CoverData data = new CoverData { Groups = ReadActualGroups(companyId, year) };
+                data.Tonaj = ToArray(ReadInvoiceKg(companyId, year));
+                data.Kur = ActualRates(year);
+                return data;
+            });
+        }
+
+        static CoverData Cached(int companyId, int year, string side, Func<CoverData> read)
+        {
+            string key = companyId.ToString(CultureInfo.InvariantCulture) + "|" + year.ToString(CultureInfo.InvariantCulture) + "|" + side;
+            lock (CoverGate)
+            {
+                CoverData hit;
+                if (CoverCache.TryGetValue(key, out hit))
+                    return Clone(hit);
+            }
+            CoverData data = read();
+            lock (CoverGate)
+            {
+                CoverData hit;
+                if (CoverCache.TryGetValue(key, out hit))
+                    return Clone(hit);
+                CoverCache[key] = data;
+            }
+            return Clone(data);
+        }
+
+        static CoverData Clone(CoverData source)
+        {
+            if (source == null)
+                return null;
+            CoverData copy = new CoverData
+            {
+                Tonaj = source.Tonaj == null ? new decimal[13] : (decimal[])source.Tonaj.Clone(),
+                Kur = source.Kur == null ? new decimal[13] : (decimal[])source.Kur.Clone(),
+                Groups = new List<CoverGroup>()
+            };
+            if (source.Groups == null)
+                return copy;
+            foreach (CoverGroup group in source.Groups)
+            {
+                copy.Groups.Add(new CoverGroup
+                {
+                    RecId = group.RecId,
+                    Code = group.Code,
+                    Name = group.Name,
+                    IncomeOrder = group.IncomeOrder,
+                    ExpenseOrderRaw = group.ExpenseOrderRaw,
+                    Bucket = group.Bucket,
+                    Months = (decimal[])group.Months.Clone()
+                });
+            }
+            return copy;
         }
 
         static string Caption(string text)
@@ -317,10 +391,14 @@ GROUP BY mg.RecId, MONTH(i.StartDate), a.AccountCode", BudgetDb.Args("CompanyId"
         {
             List<CoverGroup> templates = ReadGroupTemplates(companyId);
             var map = new Dictionary<(int, CoverBucket), CoverGroup>();
-            Fill(templates, map, BudgetDb.Query("CoverActual", CoverAmountSelect + @"
-WHERE b.CompanyId = @CompanyId AND b.BudgetType = @BudgetType AND i.Pax IS NULL
-  AND i.StartDate >= DATEFROMPARTS(@Year, 1, 1) AND i.StartDate < DATEFROMPARTS(@Year + 1, 1, 1)" + BudgetWriter.ActiveBudgetFilter + @"
-GROUP BY mg.RecId, MONTH(i.StartDate), a.AccountCode", BudgetDb.Args("CompanyId", companyId, "Year", year, "BudgetType", BudgetManagementConsts.ActualBudgetType)));
+            Fill(templates, map, BudgetDb.Query("CoverActual", @"
+SELECT ISNULL(i.BudgetGroupId, 0) AS GroupId, i.FiscalMonth AS Mon, ISNULL(i.AccountCode, N'') AS AccountCode,
+       SUM(ABS(ISNULL(i.Debit, 0) - ISNULL(i.Credit, 0))) AS Amount
+FROM Erp_BudgetActualItem i WITH (NOLOCK)
+INNER JOIN Erp_BudgetActual a WITH (NOLOCK) ON a.RecId = i.BudgetActualId
+WHERE a.CompanyId = @CompanyId AND a.FiscalYear = @Year AND i.ItemType IN (" + BudgetManagementConsts.ActualItemIncome + ", " + BudgetManagementConsts.ActualItemExpense + @")
+  AND ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0
+GROUP BY i.BudgetGroupId, i.FiscalMonth, i.AccountCode", BudgetDb.Args("CompanyId", companyId, "Year", year)));
             return map.Values.ToList();
         }
 
@@ -354,19 +432,16 @@ GROUP BY x.Mon";
 
         static Dictionary<int, decimal> ReadInvoiceKg(int companyId, int year)
         {
-            string sql = @"
-DECLARE @Kg TABLE (Mon INT, Value DECIMAL(28,3));
-DECLARE @Sql NVARCHAR(MAX) = N'SELECT MONTH(ReceiptDate), SUM(' + CASE WHEN COL_LENGTH('Erp_Invoice', 'UD_Kilo') IS NULL THEN N'0' ELSE N'ISNULL(UD_Kilo, 0)' END + N')
-FROM Erp_Invoice WITH (NOLOCK)
-WHERE CompanyId = @CompanyId AND ReceiptType = @ReceiptType
-  AND ISNULL(IsDeleted, 0) = 0 AND ISNULL(IsApproved, 0) = 1 AND ISNULL(IsCancelled, 0) = 0
-  AND ReceiptDate >= DATEFROMPARTS(@Year, 1, 1) AND ReceiptDate < DATEFROMPARTS(@Year + 1, 1, 1)
-GROUP BY MONTH(ReceiptDate)';
-INSERT INTO @Kg (Mon, Value) EXEC sp_executesql @Sql, N'@CompanyId INT, @ReceiptType INT, @Year INT', @CompanyId, @ReceiptType, @Year;
-SELECT Mon, Value FROM @Kg;";
             try
             {
-                return ToMonthMap(BudgetDb.Query("CoverInvoiceKg", sql, BudgetDb.Args("CompanyId", companyId, "Year", year, "ReceiptType", (int)BudgetSettings.InvoiceTonajReceiptType)));
+                decimal[] months = BudgetDetailEngine.ActualTonnageMonths(companyId, year);
+                Dictionary<int, decimal> map = new Dictionary<int, decimal>();
+                for (int month = 1; month <= 12; month++)
+                {
+                    if (months[month] != 0m)
+                        map[month] = months[month];
+                }
+                return map;
             }
             catch
             {
@@ -507,7 +582,7 @@ ORDER BY ForexCode, RecId").Rows.Cast<DataRow>()
             }).ToList();
 
             List<CoverLine> rows = new List<CoverLine>();
-            CoverLine tonajRow = Meta("TONAJ", Caption("AYLIK TONAJ"), Mask(data.Tonaj, use), true);
+            CoverLine tonajRow = Meta("TONAJ", Caption("Aylık Yıkama KG"), Mask(data.Tonaj, use), true);
             CoverLine kurRow = Meta("KUR", Caption("KUR"), Mask(data.Kur, use), false);
             rows.Add(tonajRow);
             rows.Add(kurRow);

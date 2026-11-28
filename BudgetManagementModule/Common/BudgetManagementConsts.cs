@@ -16,11 +16,26 @@ namespace BudgetManagementModule.Common
         /// <summary>Döviz fiili. Bütçe tipi listesine eklenmez.</summary>
         public const short ForexActualBudgetType = 30;
         public const short ForexBudgetType = 10;
+        /// <summary>Sabit kıymet bütçesi. Numara SKB0yyyyMM. Salt okunur tip listesindedir.</summary>
+        public const short FixedAssetBudgetType = 33;
         public const short OtherBudgetType = 99;
-        public const short LegacyIncomeBudgetType = 50;
 
         public const byte CDTypeIncome = 0;
         public const byte CDTypeExpense = 1;
+
+        /// <summary>Erp_BudgetActualItem.ItemType. Tonaj.</summary>
+        public const string ActualItemTonnage = "1";
+        /// <summary>Gelir defteri.</summary>
+        public const string ActualItemIncome = "2";
+        /// <summary>Gider defteri.</summary>
+        public const string ActualItemExpense = "3";
+        /// <summary>Kur.</summary>
+        public const string ActualItemForex = "4";
+        /// <summary>Satış kategorisi.</summary>
+        public const string ActualItemSalesCategory = "5";
+
+        /// <summary>Yemekhane proje kodu. Şirket toplamına girmez; kendi sekmesi okur.</summary>
+        public const string CanteenProjectCode = "6800";
 
         public const string IncomeActualPrefix = "GLR0";
         public const string ExpenseActualPrefix = "GDR1";
@@ -31,13 +46,21 @@ namespace BudgetManagementModule.Common
         public const string BudgetAccountExpr = "COALESCE(NULLIF(i.ItemId, 0), i.AccountId)";
 
         public const string PersonnelAccountPrefix = "740030101";
+        public const string IncomeAccountPrefix = "6";
         public const int PersonnelAccountMinLength = 11;
 
-        public const short InvoiceTonajReceiptType = 138;
-        public const int InvoiceTonajTradingGroupId = 1;
+        public const short InvoiceTonnageReceiptType = 138;
+        public const int InvoiceTonnageTradingGroupId = 1;
 
         public const string SalesServiceSpecialCode = "Bütçe";
         public const string AmortizationGroupCode = "GÇ32";
+        public const string FinanceGroupCode = "GÇ33";
+        public const string ForexDiffGroupCode = "GÇ34";
+        public const string GroupGl13 = "GL13";
+        public const string GroupGd01 = "GD01";
+        public const string GroupGd02 = "GD02";
+        public const string GroupGd03 = "GD03";
+        public const string GroupGd09 = "GD09";
 
         public static readonly int[] ExpensePrefixes = { 710, 720, 730, 740, 750, 760, 770, 780, 790 };
 
@@ -66,12 +89,17 @@ namespace BudgetManagementModule.Common
             return (year * 100 + month).ToString(CultureInfo.InvariantCulture);
         }
 
-        /// <summary>Gelir GL, gider GD. Seri iki hane, ardından yıl ve ay. Örnek GL00202601, GD01202612.</summary>
+        /// <summary>Gelir ve gider fiş no. Maskede # yıl ve aydır. GL00##### → GL00202601. İki hane seri de geçerlidir.</summary>
         public static string SideBudgetNo(int year, int month, bool income, string series)
         {
-            string ser = string.IsNullOrEmpty(series) || series.Length != 2 ? (income ? "00" : "01") : series;
+            string tail = year.ToString("0000", CultureInfo.InvariantCulture) + month.ToString("00", CultureInfo.InvariantCulture);
+            string text = (series ?? string.Empty).Trim();
+            int hash = text.IndexOf('#');
+            if (hash > 0)
+                return text.Substring(0, hash) + tail;
+            string ser = text.Length == 2 ? text : (income ? "00" : "01");
             string prefix = income ? "GL" : "GD";
-            return prefix + ser + year.ToString("0000", CultureInfo.InvariantCulture) + month.ToString("00", CultureInfo.InvariantCulture);
+            return prefix + ser + tail;
         }
 
         /// <summary>Muhasebe fiili. Gelir GLR0202501, gider GDR1202501.</summary>
