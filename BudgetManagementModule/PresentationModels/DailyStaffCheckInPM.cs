@@ -214,7 +214,9 @@ namespace BudgetManagementModule.PresentationModels
                 title.Style.Font.Bold = true;
                 title.Style.Font.FontSize = 14;
                 IXLCell period = sheet.Cell(1, 2);
-                period.Value = Year.ToString(System.Globalization.CultureInfo.InvariantCulture) + " " + BudgetManagementConsts.MonthName(Month);
+                string periodText = "YIL=" + Year.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " , AY = " + BudgetManagementConsts.MonthName(Month).ToUpper(BudgetManagementConsts.Turkish);
+                period.SetValue(periodText);
                 period.Style.Font.Bold = true;
                 IXLCell stamp = sheet.Cell(1, totalColumn);
                 stamp.Value = DateTime.Now.ToString("dd.MM.yyyy HH:mm", BudgetManagementConsts.Turkish);
