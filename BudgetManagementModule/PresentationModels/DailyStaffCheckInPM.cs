@@ -207,25 +207,36 @@ namespace BudgetManagementModule.PresentationModels
             {
                 IXLWorksheet sheet = book.Worksheets.Add("Puantaj");
                 int totalColumn = days + 2;
-                const int headerRow = 2;
+                const int headerRow = 4;
 
+                IXLRange titleRange = sheet.Range(1, 1, 1, totalColumn);
+                titleRange.Merge();
                 IXLCell title = sheet.Cell(1, 1);
                 title.Value = Text("Günlük Puantaj");
                 title.Style.Font.Bold = true;
                 title.Style.Font.FontSize = 14;
-                IXLCell period = sheet.Cell(1, 2);
-                string periodText = "YIL=" + Year.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    + " , AY = " + BudgetManagementConsts.MonthName(Month).ToUpper(BudgetManagementConsts.Turkish);
-                period.SetValue(periodText);
-                period.Style.Font.Bold = true;
-                IXLCell stamp = sheet.Cell(1, totalColumn);
-                stamp.Value = DateTime.Now.ToString("dd.MM.yyyy HH:mm", BudgetManagementConsts.Turkish);
+                title.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+                title.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+                sheet.Row(1).Height = 22;
+
+                sheet.Cell(2, 1).SetValue("YIL=" + Year.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                sheet.Cell(3, 1).SetValue("AY = " + BudgetManagementConsts.MonthName(Month).ToUpper(BudgetManagementConsts.Turkish));
+                IXLCell stamp = sheet.Cell(2, totalColumn);
+                stamp.Value = DateTime.Now;
+                stamp.Style.NumberFormat.Format = "d.MM.yyyy HH:mm";
                 stamp.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
+                stamp.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
 
                 ExcelWrite.Header(sheet.Cell(headerRow, 1), Text("Departman"));
                 for (int d = 1; d <= days; d++)
-                    ExcelWrite.Header(sheet.Cell(headerRow, d + 1), d.ToString(System.Globalization.CultureInfo.InvariantCulture));
-                ExcelWrite.Header(sheet.Cell(headerRow, totalColumn), Text("TOPLAM"));
+                {
+                    IXLCell dayHeader = sheet.Cell(headerRow, d + 1);
+                    ExcelWrite.Header(dayHeader, d.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    dayHeader.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+                }
+                IXLCell totalHeader = sheet.Cell(headerRow, totalColumn);
+                ExcelWrite.Header(totalHeader, Text("TOPLAM"));
+                totalHeader.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
 
                 int rowIndex = headerRow + 1;
                 foreach (DataRow row in LiveRows(_sheet))
@@ -260,6 +271,7 @@ namespace BudgetManagementModule.PresentationModels
                 }
                 WriteCount(sheet.Cell(rowIndex, totalColumn), grand);
                 sheet.Range(rowIndex, 1, rowIndex, totalColumn).Style.Font.Bold = true;
+                int sheetEnd = rowIndex;
 
                 rowIndex += 2;
                 ExcelWrite.Header(sheet.Cell(rowIndex, 1), Text("Proje"));
@@ -279,9 +291,14 @@ namespace BudgetManagementModule.PresentationModels
                     rowIndex++;
                 }
 
+                int lastRow = Math.Max(sheetEnd, rowIndex - 1);
+                titleRange.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+                ApplyGridBorder(sheet.Range(2, 1, sheetEnd, totalColumn));
+                if (rowIndex - 1 > sheetEnd + 1)
+                    ApplyGridBorder(sheet.Range(sheetEnd + 2, 1, rowIndex - 1, totalColumn));
                 sheet.SheetView.FreezeRows(headerRow);
                 sheet.SheetView.FreezeColumns(1);
-                sheet.Columns().AdjustToContents();
+                sheet.Columns().AdjustToContents(headerRow, lastRow);
                 ExcelWrite.Open(book, "Günlük Puantaj " + Year + " " + BudgetManagementConsts.MonthName(Month));
             }
         }
@@ -290,6 +307,12 @@ namespace BudgetManagementModule.PresentationModels
         {
             cell.Value = value;
             cell.Style.NumberFormat.Format = "#,##0";
+        }
+
+        static void ApplyGridBorder(IXLRange range)
+        {
+            range.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+            range.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
         }
 
         void LoadDay(bool warnIfExists)
