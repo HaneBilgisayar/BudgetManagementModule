@@ -37,6 +37,8 @@ namespace BudgetManagementModule.Reports
             AppendWorkbookSubInformation(false);
         }
 
+        protected override bool UsesActual => true;
+
         protected override string BuildSql()
         {
             string create =
@@ -47,7 +49,7 @@ namespace BudgetManagementModule.Reports
                 return EmptyResultSql(create);
 
             ReportMonthRange(out int startMonth, out int endMonth);
-            if (startMonth <= 0 || endMonth <= 0)
+            if (startMonth <= 0 || endMonth <= 0 || ActualBlocked)
                 return EmptyResultSql(create);
 
             string year = Year.ToString(CultureInfo.InvariantCulture);
@@ -58,15 +60,15 @@ namespace BudgetManagementModule.Reports
             sb.AppendLine(create);
             sb.AppendLine("INSERT INTO " + ResultTable + " (ProjectCode, ProjectName, Mon, MonthName, CostCenterCode, CostCenterName, MainAccount, AccountCode, AccountName, ReceiptNo, DocumentNo,");
             sb.AppendLine("  ReceiptTypeName, ReceiptDate, ItemOrderNo, Explanation, Debit, Credit, Net)");
-            sb.AppendLine("SELECT ISNULL(p.ProjectCode, N''), ISNULL(p.ProjectName, N''), MONTH(gi.ReceiptDate), CASE MONTH(gi.ReceiptDate) " + CustomerTonajRpr.MonthNameCase() + " END,");
+            sb.AppendLine("SELECT ISNULL(p.ProjectCode, N''), ISNULL(p.ProjectName, N''), MONTH(gi.ReceiptDate), CASE MONTH(gi.ReceiptDate) " + CustomerTonnageRpr.MonthNameCase() + " END,");
             sb.AppendLine("  ISNULL(cc.CostCenterCode, N''), ISNULL(cc.CostCenterName, N''), SUBSTRING(ISNULL(a.AccountCode, N''), 1, 3), ISNULL(a.AccountCode, N''), ISNULL(a.AccountName, N''),");
             sb.AppendLine("  ISNULL(g.ReceiptNo, N''), ISNULL(g.DocumentNo, N''),");
             sb.AppendLine("  CASE ISNULL(gi.ReceiptType, g.ReceiptType) WHEN 1 THEN " + Text(Caption("Mahsup")) + " WHEN 2 THEN " + Text(Caption("Tahsil")) + " WHEN 3 THEN " + Text(Caption("Tediye")) +
                           " WHEN 4 THEN " + Text(Caption("Açılış")) + " WHEN 5 THEN " + Text(Caption("Kapanış")) + " ELSE CONVERT(NVARCHAR(20), ISNULL(gi.ReceiptType, g.ReceiptType)) END,");
             sb.AppendLine("  gi.ReceiptDate, ISNULL(gi.ItemOrderNo, 0), LEFT(ISNULL(gi.Explanation, N''), 200),");
             sb.AppendLine("  ISNULL(gi.Debit, 0), ISNULL(gi.Credit, 0), ISNULL(gi.Debit, 0) - ISNULL(gi.Credit, 0)");
-            sb.AppendLine("FROM Erp_GLReceiptItem gi WITH (NOLOCK)");
-            sb.AppendLine("INNER JOIN Erp_GLReceipt g WITH (NOLOCK) ON g.RecId = gi.GLReceiptId");
+            sb.AppendLine("FROM " + BudgetSql.ApprovedActual + " gi");
+            sb.AppendLine("INNER JOIN (SELECT a.RecId, a.CompanyId, ISNULL(a.BudgetNo, N'') AS ReceiptNo, CAST(N'' AS nvarchar(50)) AS DocumentNo, CAST(1 AS smallint) AS ReceiptType, ISNULL(a.SpecialCode, N'') AS SpecialCode, CAST(1 AS tinyint) AS IsApproved, CAST(0 AS tinyint) AS IsDeleted, CAST(0 AS tinyint) AS IsCancelled, DATEFROMPARTS(a.FiscalYear, 1, 1) AS ReceiptDate FROM Erp_BudgetActual a WITH (NOLOCK) WHERE ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1) g ON g.RecId = gi.GLReceiptId");
             sb.AppendLine("INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gi.AccountId");
             sb.AppendLine("LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = gi.ProjectId");
             sb.AppendLine("LEFT JOIN Erp_CostCenter cc WITH (NOLOCK) ON cc.RecId = gi.CostCenterId");

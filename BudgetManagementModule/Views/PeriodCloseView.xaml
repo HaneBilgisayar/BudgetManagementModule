@@ -1,0 +1,80 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:UtilCore="clr-namespace:Sentez.Common.Utilities;assembly=LiveCore"
+    xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
+    xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    x:Name="PeriodCloseView"
+    Tag="PeriodCloseViewW">
+    <Grid Margin="5">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="2*"/>
+            <RowDefinition Height="3*"/>
+        </Grid.RowDefinitions>
+
+        <WrapPanel Grid.Row="0" Margin="0,0,0,6">
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Yıl}"/>
+            <live:LiveComboBoxEdit Width="90" Margin="0,0,10,0" ItemsSource="{Binding YearList}" EditValue="{Binding Year, Mode=TwoWay}"/>
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Ay}"/>
+            <live:LiveComboBoxEdit Width="70" Margin="0,0,10,0" ItemsSource="{Binding MonthList}" EditValue="{Binding Month, Mode=TwoWay}"/>
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Not}"/>
+            <live:LiveTextEdit Width="220" Margin="0,0,10,0" EditValue="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+            <live:LiveButton MinWidth="110" Margin="0,0,6,0" Content="{lange:TranslateExtension &quot;Dönemi kapat&quot;}" Command="{Binding CmdList[PeriodCloseRunCommand]}"/>
+            <live:LiveButton MinWidth="70" Margin="0,0,6,0" Content="{lange:TranslateExtension Yenile}" Command="{Binding CmdList[PeriodCloseRefreshCommand]}"/>
+            <live:LiveButton MinWidth="70" Content="{lange:TranslateExtension Çıkış}" Command="{Binding CmdList[PeriodCloseExitCommand]}"/>
+        </WrapPanel>
+
+        <TextBlock Grid.Row="1" Margin="0,0,0,6" Text="{Binding StatusText}"/>
+
+        <live:LiveGridControl x:Name="HeaderGrid" Grid.Row="2" Margin="0,0,0,4"
+                              ShowBorder="False" SelectionMode="Row"
+                              AllowNewRow="False" AllowDeleteRow="False" EnableSaveLayout="True"
+                              TableName="BudgetActualCloseList" ItemsSource="{Binding HeadersView}">
+            <live:LiveGridControl.View>
+                <live:ReceiptView/>
+            </live:LiveGridControl.View>
+            <live:LiveGridControl.ColumnDefinitions>
+                <UtilCore:ReceiptColumn ColumnName="FiscalYear" Caption="Yıl" Width="60" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="FiscalMonth" Caption="Ay" Width="50" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="VersionNo" Caption="Sürüm" Width="60" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="CurrentName" Caption="Durum" Width="70" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="ArchiveTime" Caption="Arşiv Zamanı" Width="140" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="ArchiveComputer" Caption="Bilgisayar" Width="140" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="ArchiveUserId" Caption="Kullanıcı" Width="80" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="ItemCount" Caption="Satır" Width="70" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Note" Caption="Not" Width="220" EditorType="ReadOnlyTextEditor"/>
+            </live:LiveGridControl.ColumnDefinitions>
+        </live:LiveGridControl>
+
+        <live:LiveGridControl x:Name="DetailGrid" Grid.Row="3" Margin="0,4,0,0"
+                              ShowBorder="False" SelectionMode="Row"
+                              AllowNewRow="False" AllowDeleteRow="False" EnableSaveLayout="True"
+                              TableName="BudgetActualCloseItemList" ItemsSource="{Binding ItemsView}">
+            <live:LiveGridControl.View>
+                <live:ReceiptView/>
+            </live:LiveGridControl.View>
+            <live:LiveGridControl.ColumnDefinitions>
+                <UtilCore:ReceiptColumn ColumnName="ItemTypeName" Caption="Tür" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="FiscalMonth" Caption="Ay" Width="40" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="ReceiptNo" Caption="Fiş No" Width="120" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="StartDate" Caption="Fiş Tarihi" Width="100" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="AccountCode" Caption="Hesap" Width="110" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="AccountName" Caption="Hesap Adı" Width="180" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="CostCenterCode" Caption="Masraf Yeri" Width="100" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="ProjectCode" Caption="Proje" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="CurrentAccountCode" Caption="Cari" Width="110" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="ServiceCode" Caption="Hizmet" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="CategoryName" Caption="Kategori" Width="140" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Quantity" Caption="Miktar" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Amount" Caption="Tutar" Width="110" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Debit" Caption="Borç" Width="110" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Credit" Caption="Alacak" Width="110" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="ForexCode" Caption="Döviz" Width="70" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="ForexRate" Caption="Kur" Width="80" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="BudgetGroupCode" Caption="Grup" Width="80" EditorType="ReadOnlyTextEditor"/>
+            </live:LiveGridControl.ColumnDefinitions>
+        </live:LiveGridControl>
+    </Grid>
+</UserControl>

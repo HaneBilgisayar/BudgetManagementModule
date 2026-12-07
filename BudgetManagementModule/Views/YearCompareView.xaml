@@ -4,39 +4,184 @@
     xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
     xmlns:UtilCore="clr-namespace:Sentez.Common.Utilities;assembly=LiveCore"
     xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    xmlns:conv="clr-namespace:Sentez.Common.Converters;assembly=LiveCore"
     x:Name="YearCompareView"
     Tag="YearCompareViewW">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+        <conv:BoolToExpandStateConverter x:Key="boolToExpandStateConverter"/>
+        <Style x:Key="ReportTab" TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="#E2E8F0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="6,6,6,4"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="MinHeight" Value="68"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#24577A"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#24577A"/>
+                                <Setter Property="Foreground" Value="White"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="5">
-            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Yıl}"/>
-            <live:LiveComboBoxEdit Width="80" Margin="0,0,10,0" ItemsSource="{Binding YearList}" EditValue="{Binding Year, Mode=TwoWay}"/>
-            <live:LiveComboBoxEdit Width="180" Margin="0,0,10,0" ItemsSource="{Binding KindList}" DisplayMember="Value" ValueMember="Key" EditValue="{Binding Kind, Mode=TwoWay}"/>
-            <live:LiveButton MinWidth="80" Content="{lange:TranslateExtension Yenile}" Command="{Binding CmdList[YearCompareRefreshCommand]}"/>
-        </WrapPanel>
-        <live:LiveGridControl x:Name="gridYearCompare" Grid.Row="1" Margin="5,0,5,0" ShowBorder="False" SelectionMode="Row" AllowNewRow="False" AllowDeleteRow="False" EnableSaveLayout="True" TableName="YearCompare" ItemsSource="{Binding LineView}">
-            <live:LiveGridControl.View>
-                <live:ReceiptView/>
-            </live:LiveGridControl.View>
-            <live:LiveGridControl.ColumnDefinitions>
-                <UtilCore:ReceiptColumn ColumnName="MonthName" Caption="Ay" Width="90" EditorType="ReadOnlyTextEditor"/>
-                <UtilCore:ReceiptColumn ColumnName="Code" Caption="Kod" Width="110" EditorType="ReadOnlyTextEditor"/>
-                <UtilCore:ReceiptColumn ColumnName="Name" Caption="Ad" Width="180" EditorType="ReadOnlyTextEditor"/>
-                <UtilCore:ReceiptColumn ColumnName="Detail" Caption="Ayrıntı" Width="140" EditorType="ReadOnlyTextEditor"/>
-                <UtilCore:ReceiptColumn ColumnName="ThisAmount" Caption="Bu yıl tutar" Width="100" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
-                <UtilCore:ReceiptColumn ColumnName="LastAmount" Caption="Geçen yıl tutar" Width="110" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
-                <UtilCore:ReceiptColumn ColumnName="ThisQuantity" Caption="Bu yıl miktar" Width="100" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
-                <UtilCore:ReceiptColumn ColumnName="LastQuantity" Caption="Geçen yıl miktar" Width="110" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
-                <UtilCore:ReceiptColumn ColumnName="ThisRate" Caption="Bu yıl kur" Width="90" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
-                <UtilCore:ReceiptColumn ColumnName="LastRate" Caption="Geçen yıl kur" Width="100" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
-                <UtilCore:ReceiptColumn ColumnName="Diff" Caption="Fark" Width="90" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
-                <UtilCore:ReceiptColumn ColumnName="Rate" Caption="Yüzde" Width="80" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
-            </live:LiveGridControl.ColumnDefinitions>
-        </live:LiveGridControl>
-        <TextBlock Grid.Row="2" Margin="6,4,6,6" TextWrapping="Wrap" Text="{Binding StatusText}"/>
+        <live:LiveDockLayoutManager x:Name="YearCompareDockLayoutManager" EnableSaveLayout="True" Grid.Row="0">
+            <live:LiveDockLayoutManager.AutoHideGroups>
+                <live:LiveAutoHideGroup x:Name="OptionsGroup" DockType="Left" AllowSplitters="True" Orientation="Vertical" AllowHide="True">
+                    <live:LiveLayoutPanel Caption="{lange:Translate Liste Seçenekleri}" ItemWidth="240" AllowDock="True" AllowFloat="False" AllowClose="False"
+                                          VerticalContentAlignment="Center"
+                                          AutoHideExpandState="{Binding ActivePolicy.OptionsPanelExpanded, Converter={StaticResource boolToExpandStateConverter}}"
+                                          Visibility="Collapsed" x:Name="WorkListOptionsPanel">
+                        <live:LiveLayoutPanel.CaptionTemplate>
+                            <DataTemplate>
+                                <TextBlock FontSize="14" Text="{lange:Translate Liste Seçenekleri}" Margin="0,2,0,2"/>
+                            </DataTemplate>
+                        </live:LiveLayoutPanel.CaptionTemplate>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel>
+                                <TreeView x:Name="ReportOptionsTree" ItemTemplateSelector="{StaticResource OptionsTemplateSelector}"
+                                          ItemsSource="{Binding ActivePolicy.OptionsList}" Background="Transparent" BorderThickness="0" Height="Auto"/>
+                                <live:LiveButton Margin="8,10,8,4" MinHeight="26" HorizontalAlignment="Stretch"
+                                                 Content="{lange:TranslateExtension Yenile}" Command="{Binding CmdList[YearCompareRefreshCommand]}"/>
+                                <live:LiveButton Margin="8,0,8,8" MinHeight="26" HorizontalAlignment="Stretch"
+                                                 Content="{lange:TranslateExtension &quot;Excel'e aktar&quot;}" Command="{Binding CmdList[YearCompareExcelCommand]}"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </live:LiveLayoutPanel>
+                </live:LiveAutoHideGroup>
+            </live:LiveDockLayoutManager.AutoHideGroups>
+            <live:LiveLayoutGroup Orientation="Vertical">
+                <live:LiveLayoutPanel Caption="{lange:Translate Karşılaştırma Sonuçları}" ShowCaption="False">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <live:LiveGridControl x:Name="gridYearCompare" Grid.Row="0" Margin="0" ShowBorder="False" SelectionMode="Row" AllowNewRow="False" AllowDeleteRow="False" EnableSaveLayout="False" ItemsSource="{Binding LineView}">
+                            <live:LiveGridControl.View>
+                                <live:ReceiptView/>
+                            </live:LiveGridControl.View>
+                            <live:LiveGridControl.ColumnDefinitions>
+                                <UtilCore:ReceiptColumn ColumnName="Sira" Caption="Sıra" Width="56" EditorType="ReadOnlyTextEditor"/>
+                                <UtilCore:ReceiptColumn ColumnName="MonthName" Caption="Ay" Width="90" EditorType="ReadOnlyTextEditor"/>
+                                <UtilCore:ReceiptColumn ColumnName="Code" Caption="Kod" Width="110" EditorType="ReadOnlyTextEditor"/>
+                                <UtilCore:ReceiptColumn ColumnName="Name" Caption="Ad" Width="180" EditorType="ReadOnlyTextEditor"/>
+                                <UtilCore:ReceiptColumn ColumnName="Detail" Caption="Ayrıntı" Width="140" EditorType="ReadOnlyTextEditor"/>
+                                <UtilCore:ReceiptColumn ColumnName="AccountName" Caption="Cari Adı" Width="180" EditorType="ReadOnlyTextEditor"/>
+                                <UtilCore:ReceiptColumn ColumnName="GroupCode" Caption="Grup Kodu" Width="110" EditorType="ReadOnlyTextEditor"/>
+                                <UtilCore:ReceiptColumn ColumnName="GroupName" Caption="Grup Adı" Width="160" EditorType="ReadOnlyTextEditor"/>
+                                <UtilCore:ReceiptColumn ColumnName="AccountCode" Caption="Hesap Kodu" Width="120" EditorType="ReadOnlyTextEditor"/>
+                                <UtilCore:ReceiptColumn ColumnName="ProjectCode" Caption="Proje Kodu" Width="110" EditorType="ReadOnlyTextEditor"/>
+                                <UtilCore:ReceiptColumn ColumnName="ProjectName" Caption="Proje Adı" Width="160" EditorType="ReadOnlyTextEditor"/>
+                                <UtilCore:ReceiptColumn ColumnName="CostCode" Caption="Masraf Kodu" Width="110" EditorType="ReadOnlyTextEditor"/>
+                                <UtilCore:ReceiptColumn ColumnName="CostName" Caption="Masraf Adı" Width="160" EditorType="ReadOnlyTextEditor"/>
+                                <UtilCore:ReceiptColumn ColumnName="SelBudget" Caption="Bütçe" Width="120" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                                <UtilCore:ReceiptColumn ColumnName="SelActual" Caption="Fiili" Width="120" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                                <UtilCore:ReceiptColumn ColumnName="SelDiff" Caption="Fark" Width="110" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                                <UtilCore:ReceiptColumn ColumnName="SelRate" Caption="%" Width="80" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                                <UtilCore:ReceiptColumn ColumnName="CmpBudget" Caption="Karşılaştırma Bütçe" Width="130" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                                <UtilCore:ReceiptColumn ColumnName="CmpActual" Caption="Karşılaştırma Fiili" Width="130" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                                <UtilCore:ReceiptColumn ColumnName="CmpDiff" Caption="Karşılaştırma Fark" Width="120" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                                <UtilCore:ReceiptColumn ColumnName="CmpRate" Caption="Karşılaştırma %" Width="90" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                                <UtilCore:ReceiptColumn ColumnName="Amount" Caption="Tutar" Width="130" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                                <UtilCore:ReceiptColumn ColumnName="ThisAmount" Caption="Bu yıl tutar" Width="100" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                                <UtilCore:ReceiptColumn ColumnName="LastAmount" Caption="Geçen yıl tutar" Width="110" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                                <UtilCore:ReceiptColumn ColumnName="ThisQuantity" Caption="Bu yıl miktar" Width="100" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                                <UtilCore:ReceiptColumn ColumnName="LastQuantity" Caption="Geçen yıl miktar" Width="110" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                                <UtilCore:ReceiptColumn ColumnName="ThisRate" Caption="Bu yıl kur" Width="90" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                                <UtilCore:ReceiptColumn ColumnName="LastRate" Caption="Geçen yıl kur" Width="100" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                                <UtilCore:ReceiptColumn ColumnName="Diff" Caption="Fark" Width="90" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                                <UtilCore:ReceiptColumn ColumnName="Rate" Caption="Yüzde" Width="80" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                            </live:LiveGridControl.ColumnDefinitions>
+                        </live:LiveGridControl>
+                        <Border Grid.Row="1" Background="#16324A" MinHeight="72">
+                            <Grid ClipToBounds="True">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <ListBox Grid.Column="0" ItemsSource="{Binding KindList}"
+                                         SelectedValuePath="Kind"
+                                         SelectedValue="{Binding Kind, Mode=TwoWay}"
+                                         BorderThickness="0" Background="Transparent" Padding="0" Foreground="#E2E8F0"
+                                         ItemContainerStyle="{StaticResource ReportTab}"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                         ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                         ScrollViewer.CanContentScroll="False"
+                                         HorizontalAlignment="Left">
+                                    <ListBox.Template>
+                                        <ControlTemplate TargetType="ListBox">
+                                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                                                          Background="Transparent" Focusable="False" CanContentScroll="False">
+                                                <ItemsPresenter/>
+                                            </ScrollViewer>
+                                        </ControlTemplate>
+                                    </ListBox.Template>
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal"/>
+                                        </ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Width="104" ToolTip="{Binding Title}">
+                                                <Border Width="28" Height="28" CornerRadius="14" BorderThickness="1.25"
+                                                        BorderBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                                        HorizontalAlignment="Center" Background="Transparent">
+                                                    <Viewbox Width="15" Height="15" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Path Data="{Binding Icon}" Stretch="None" Width="16" Height="16"
+                                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                                              StrokeThickness="1.35" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                              StrokeLineJoin="Round" Fill="Transparent"/>
+                                                    </Viewbox>
+                                                </Border>
+                                                <TextBlock Text="{Binding Title}" TextAlignment="Center" TextWrapping="Wrap"
+                                                           Width="104" Height="28" LineHeight="14" LineStackingStrategy="BlockLineHeight"
+                                                           Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <Button Grid.Column="1" Content="Grafik Oluştur" Margin="8,16,12,16" MinWidth="132" Padding="12,8"
+                                        Foreground="White" FontWeight="SemiBold" Cursor="Hand" BorderThickness="0"
+                                        Background="#1D4ED8" VerticalAlignment="Center"
+                                        Command="{Binding CmdList[YearCompareChartCommand]}"
+                                        Visibility="{Binding ShowResultOptions, Converter={StaticResource BoolVis}}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{TemplateBinding Background}" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </live:LiveLayoutPanel>
+            </live:LiveLayoutGroup>
+        </live:LiveDockLayoutManager>
+        <TextBlock Grid.Row="1" Margin="6,4,6,6" TextWrapping="Wrap" Text="{Binding StatusText}"/>
     </Grid>
 </UserControl>

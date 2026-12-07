@@ -8,6 +8,7 @@ using System.Linq;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Data;
+using System.Windows.Markup;
 using System.Windows.Media;
 using System.Globalization;
 using System.Windows.Threading;
@@ -83,6 +84,12 @@ namespace BudgetManagementModule.PresentationModels
 
         protected virtual string GridLayoutVersion => null;
 
+        /// <summary>Kolon başlığı ve etiket kolonları Live öndeğerindedir.</summary>
+        protected virtual bool PaintColumnHeaders => false;
+
+        /// <summary>Ay adının altında fiili veri tipi durur.</summary>
+        protected virtual bool StackValueType => false;
+
         protected virtual void CustomizePolicy()
         {
         }
@@ -95,6 +102,7 @@ namespace BudgetManagementModule.PresentationModels
         BudgetReportRunResult _cached;
         bool _hasActual;
         bool _optionGuard;
+        readonly Dictionary<string, string> _choiceStamp = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         bool NeedsActual => KeepActual || ValueMode != 2;
 
@@ -146,6 +154,7 @@ namespace BudgetManagementModule.PresentationModels
             EnsurePolicy();
             ApplyHeaderDefaultsToPolicy();
             SyncYearFromPolicy();
+            RememberChoices();
         }
 
         public override void LoadCommands()
@@ -220,6 +229,7 @@ namespace BudgetManagementModule.PresentationModels
             finally
             {
                 _optionGuard = previous;
+                RememberChoices();
             }
         }
 
@@ -230,9 +240,11 @@ namespace BudgetManagementModule.PresentationModels
             if (e.PropertyName != "selectedItem" && e.PropertyName != "IsChecked" && e.PropertyName != "selindex")
                 return;
 
-            _policy?.SyncDependentVisibility();
-
             RepOps ops = sender as RepOps;
+            if (SameChoice(ops))
+                return;
+
+            _policy?.SyncDependentVisibility();
             string name = ops?.Name ?? string.Empty;
             if (string.Equals(name, BudgetReportRunPolicy.YearOption, StringComparison.OrdinalIgnoreCase))
             {
@@ -265,7 +277,8 @@ namespace BudgetManagementModule.PresentationModels
                 return;
             }
 
-            if (string.Equals(name, BudgetReportRunPolicy.ClosePeriodOption, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(name, BudgetReportRunPolicy.ClosePeriodOption, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(name, BudgetReportRunPolicy.ReportShapeOption, StringComparison.OrdinalIgnoreCase))
             {
                 Rebuild(false);
                 return;
@@ -287,6 +300,7 @@ namespace BudgetManagementModule.PresentationModels
             _optionGuard = true;
             _policy.SelectAllMonths();
             _optionGuard = false;
+            RememberChoices();
             DependencyObject root = ActiveViewControl as DependencyObject;
             if (root == null)
                 return;
@@ -303,6 +317,7 @@ namespace BudgetManagementModule.PresentationModels
             months.selindex = -1;
             months.selectedItem = all;
             _optionGuard = false;
+            RememberChoices();
             MonthOptionMark.Apply(root, months, all);
         }
 
@@ -495,7 +510,8 @@ WHERE CompanyId=@C AND ReportCode=@Code AND ISNULL(IsDeleted,0)=0",
             }
 
             ApplyColumns();
-            DressGrid(GridName);
+            DressReportGrid();
+            StackValueHeaders(FCtrl<LiveGridControl>(GridName));
             ResultView = _result.DefaultView;
             OnPropertyChanged(nameof(ResultView));
             RefreshGrid(GridName);
@@ -526,8 +542,33 @@ WHERE CompanyId=@C AND ReportCode=@Code AND ISNULL(IsDeleted,0)=0",
                 Period = Period,
                 MonthSelected = _policy?.ReadMonths() ?? AllMonthsSelected(),
                 HasActual = _hasActual,
-                ShowCostCenter = _cached == null || _cached.ShowCostCenter
+                ShowCostCenter = _cached == null || _cached.ShowCostCenter,
+                OnlyDifferences = _policy != null && _policy.DifferentRowsOnly
             };
+        }
+
+        void RememberChoices()
+        {
+            if (_policy == null)
+                return;
+            _policy.VisitAllOptions(ops =>
+            {
+                if (ops == null)
+                    return;
+                _choiceStamp[ops.Name ?? string.Empty] = _policy.ChoiceStamp(ops);
+            });
+        }
+
+        bool SameChoice(RepOps ops)
+        {
+            if (_policy == null || ops == null)
+                return false;
+            string name = ops.Name ?? string.Empty;
+            string stamp = _policy.ChoiceStamp(ops);
+            if (_choiceStamp.TryGetValue(name, out string previous) && previous == stamp)
+                return true;
+            _choiceStamp[name] = stamp;
+            return false;
         }
 
         static bool[] AllMonthsSelected()
@@ -566,6 +607,11 @@ WHERE CompanyId=@C AND ReportCode=@Code AND ISNULL(IsDeleted,0)=0",
             return property?.GetValue(company) as string ?? string.Empty;
         }
 
+        void DressReportGrid()
+        {
+            BudgetScreenGrid.Apply(FCtrl<LiveGridControl>(GridName), PaintColumnHeaders);
+        }
+
         void ApplyColumns()
         {
             LiveGridControl grid = FCtrl<LiveGridControl>(GridName);
@@ -575,18 +621,47 @@ WHERE CompanyId=@C AND ReportCode=@Code AND ISNULL(IsDeleted,0)=0",
             grid.Dispatcher.BeginInvoke(new Action(() =>
             {
                 ApplyColumnVisibility(grid);
-                DressGrid(GridName);
+                DressReportGrid();
+                StackValueHeaders(grid);
             }), DispatcherPriority.ApplicationIdle);
         }
 
-        static string ActualCaption(string field, string caption)
+        string ActualCaption(string field, string caption)
         {
             int month;
+            string word = string.IsNullOrWhiteSpace(ActualWord) ? "Fiili" : ActualWord;
             if (BudgetReportOptionGrid.TryMonth(field, 'A', out month))
-                return BudgetReportOptionGrid.MonthNames[month];
+                return StackValueType ? BudgetReportOptionGrid.MonthNames[month] + "\n" + word : BudgetReportOptionGrid.MonthNames[month];
             if (field == "ActualTotal")
-                return "Toplam";
+                return StackValueType ? "Toplam\n" + word : "Toplam";
             return caption;
+        }
+
+        void StackValueHeaders(GridControl grid)
+        {
+            if (grid == null || !StackValueType)
+                return;
+            foreach (GridColumn column in grid.Columns)
+            {
+                string caption = column?.Header as string;
+                if (string.IsNullOrEmpty(caption) || caption.IndexOf('\n') < 0)
+                    continue;
+                string[] lines = caption.Split('\n');
+                if (lines.Length < 2)
+                    continue;
+                string xaml =
+                    "<DataTemplate xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\">" +
+                    "<StackPanel MinHeight=\"36\" VerticalAlignment=\"Center\">" +
+                    "<TextBlock Text=\"" + HeaderEscape(lines[0]) + "\" FontWeight=\"SemiBold\" TextAlignment=\"Center\" HorizontalAlignment=\"Center\"/>" +
+                    "<TextBlock Text=\"" + HeaderEscape(lines[1]) + "\" TextAlignment=\"Center\" HorizontalAlignment=\"Center\"/>" +
+                    "</StackPanel></DataTemplate>";
+                column.HeaderTemplate = (DataTemplate)XamlReader.Parse(xaml);
+            }
+        }
+
+        static string HeaderEscape(string text)
+        {
+            return (text ?? string.Empty).Replace("&", "&amp;").Replace("\"", "&quot;").Replace("<", "&lt;");
         }
 
         void ApplyColumnVisibility(LiveGridControl grid)
@@ -747,7 +822,7 @@ WHERE CompanyId=@C AND ReportCode=@Code AND ISNULL(IsDeleted,0)=0",
                     string caption = columns[c].Header as string;
                     if (string.IsNullOrEmpty(caption))
                         caption = BudgetReportOptionGrid.Caption(columns[c].FieldName, ValueMode, Period, BudgetWord, ActualWord);
-                    ExcelWrite.Header(ws.Cell(headerRow, c + 1), caption);
+                    ExcelWrite.Header(ws.Cell(headerRow, c + 1), (caption ?? string.Empty).Replace("\n", " "));
                 }
 
                 int r = headerRow + 1;

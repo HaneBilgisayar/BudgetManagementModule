@@ -143,6 +143,7 @@ namespace BudgetManagementModule.PresentationModels
             _preview = table;
             OnPropertyChanged(nameof(PreviewView));
             RefreshGrid(GridName);
+            DressGrid(GridName);
             StatusText = string.Format(Text("{0} satır, {1} cari eşleşti. Eşleşmeyen cari yazılmaz."), _rows.Count, _rows.Count(r => r.CanTransfer));
         }
 

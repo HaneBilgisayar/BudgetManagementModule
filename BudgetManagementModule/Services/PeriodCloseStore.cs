@@ -163,6 +163,140 @@ SELECT i.CompanyId, @Id, i.RecId, i.ItemOrderNo, i.ItemType, i.FiscalMonth, i.St
                     "Source", sourceId));
         }
 
+        /// <summary>
+        /// Seçilen bütçe grubunda güncel fiili ile kapanmış fiili tutmayan fişler.
+        /// Tutar, raporla aynıdır: 6'lı hesapta alacak eksi borç, 7'li hesapta borç eksi alacak.
+        /// Fark, kapanmış eksi günceldir.
+        /// </summary>
+        public static DataTable GroupReceipts(int companyId, long closeId, string groupCode)
+        {
+            string group = FoldGroup(groupCode);
+            if (group.Length == 0 || closeId <= 0)
+                return new DataTable();
+            string canteen = BudgetManagementConsts.CanteenProjectCode.Replace("'", "''");
+            return BudgetDb.Query("ArchiveGroupReceipts", @"
+DECLARE @Year SMALLINT, @Month TINYINT;
+SELECT @Year = FiscalYear, @Month = FiscalMonth
+  FROM Erp_BudgetActualClose WITH (NOLOCK)
+ WHERE RecId = @CloseId AND CompanyId = @CompanyId AND ISNULL(IsDeleted, 0) = 0;
+
+;WITH live AS (
+    SELECT " + ReceiptKey("i") + @" AS MatchKey,
+           " + ReportGroup("i", "ag") + @" AS GroupCode,
+           i.FiscalMonth,
+           " + AccountCode("i", "acc") + @" AS AccountCode,
+           " + AccountName("i", "acc") + @" AS AccountName,
+           ISNULL(i.CostCenterCode, N'') AS CostCenterCode,
+           ISNULL(i.ReceiptNo, N'') AS ReceiptNo,
+           i.StartDate,
+           " + ReportAmount("i", "acc") + @" AS Amt
+      FROM Erp_BudgetActualItem i WITH (NOLOCK)
+      INNER JOIN Erp_BudgetActual a WITH (NOLOCK) ON a.RecId = i.BudgetActualId
+      LEFT JOIN Erp_GLAccount acc WITH (NOLOCK) ON acc.RecId = i.AccountId
+      LEFT JOIN Erp_BudgetMainGroup ag WITH (NOLOCK) ON ag.RecId = NULLIF(acc.BudgetGroupId, 0) AND ISNULL(ag.IsDeleted, 0) = 0
+      LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = NULLIF(i.ProjectId, 0)
+     WHERE a.CompanyId = @CompanyId AND a.FiscalYear = @Year
+       AND ISNULL(a.IsApproved, 0) = 1 AND ISNULL(a.IsDeleted, 0) = 0
+       AND ISNULL(i.IsDeleted, 0) = 0
+       AND ISNULL(i.FiscalMonth, 0) BETWEEN 1 AND 12
+       AND ISNULL(i.ProjectCode, N'') <> N'" + canteen + @"'
+       AND ISNULL(p.ProjectCode, N'') <> N'" + canteen + @"'
+       AND " + AccountBand("i", "acc") + @"
+),
+arch AS (
+    SELECT " + ReceiptKey("i") + @" AS MatchKey,
+           " + ReportGroup("i", "ag") + @" AS GroupCode,
+           i.FiscalMonth,
+           " + AccountCode("i", "acc") + @" AS AccountCode,
+           " + AccountName("i", "acc") + @" AS AccountName,
+           ISNULL(i.CostCenterCode, N'') AS CostCenterCode,
+           ISNULL(i.ReceiptNo, N'') AS ReceiptNo,
+           i.StartDate,
+           " + ReportAmount("i", "acc") + @" AS Amt
+      FROM Erp_BudgetActualCloseItem i WITH (NOLOCK)
+      LEFT JOIN Erp_GLAccount acc WITH (NOLOCK) ON acc.RecId = i.AccountId
+      LEFT JOIN Erp_BudgetMainGroup ag WITH (NOLOCK) ON ag.RecId = NULLIF(acc.BudgetGroupId, 0) AND ISNULL(ag.IsDeleted, 0) = 0
+      LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = NULLIF(i.ProjectId, 0)
+     WHERE i.CloseId = @CloseId AND ISNULL(i.IsDeleted, 0) = 0
+       AND ISNULL(i.ProjectCode, N'') <> N'" + canteen + @"'
+       AND ISNULL(p.ProjectCode, N'') <> N'" + canteen + @"'
+       AND " + AccountBand("i", "acc") + @"
+)
+SELECT CASE
+           WHEN l.MatchKey IS NULL THEN N'Yalnız arşiv'
+           WHEN r.MatchKey IS NULL THEN N'Yalnız güncel'
+           WHEN " + FoldSql("l.GroupCode") + @" <> " + FoldSql("r.GroupCode") + @" THEN N'Grup değişti'
+           ELSE N'Fark'
+       END AS Durum,
+       ISNULL(l.FiscalMonth, r.FiscalMonth) AS Ay,
+       CONVERT(nvarchar(10), ISNULL(l.StartDate, r.StartDate), 104) AS Tarih,
+       ISNULL(l.AccountCode, r.AccountCode) AS Hesap,
+       ISNULL(l.AccountName, r.AccountName) AS HesapAdi,
+       ISNULL(NULLIF(l.ReceiptNo, N''), ISNULL(r.ReceiptNo, N'')) AS FisNo,
+       ISNULL(NULLIF(l.CostCenterCode, N''), ISNULL(r.CostCenterCode, N'')) AS Masraf,
+       l.Amt AS Guncel,
+       r.Amt AS Kapanmis,
+       ISNULL(r.Amt, 0) - ISNULL(l.Amt, 0) AS Fark
+  FROM live l
+  FULL OUTER JOIN arch r ON r.MatchKey = l.MatchKey
+ WHERE (" + FoldSql("l.GroupCode") + @" = @Group OR " + FoldSql("r.GroupCode") + @" = @Group)
+   AND (l.MatchKey IS NULL OR r.MatchKey IS NULL
+        OR ABS(ISNULL(l.Amt, 0) - ISNULL(r.Amt, 0)) > 0.004
+        OR " + FoldSql("l.GroupCode") + @" <> " + FoldSql("r.GroupCode") + @")
+ ORDER BY ISNULL(l.AccountCode, r.AccountCode), ISNULL(l.FiscalMonth, r.FiscalMonth), ISNULL(l.ReceiptNo, r.ReceiptNo)",
+                BudgetDb.Args("CompanyId", companyId, "CloseId", closeId, "Group", group));
+        }
+
+        static string FoldGroup(string code)
+        {
+            if (string.IsNullOrWhiteSpace(code))
+                return string.Empty;
+            return code.Trim().ToUpper(System.Globalization.CultureInfo.GetCultureInfo("tr-TR")).Replace('Ç', 'C').Replace('ç', 'C');
+        }
+
+        static string FoldSql(string expression)
+        {
+            return "REPLACE(REPLACE(UPPER(LTRIM(RTRIM(ISNULL(" + expression + ", N'')))), N'Ç', N'C'), N'ç', N'c')";
+        }
+
+        static string AccountCode(string item, string account)
+        {
+            return "ISNULL(NULLIF(LTRIM(RTRIM(" + item + ".AccountCode)), N''), ISNULL(" + account + ".AccountCode, N''))";
+        }
+
+        static string AccountName(string item, string account)
+        {
+            return "ISNULL(NULLIF(LTRIM(RTRIM(" + item + ".AccountName)), N''), ISNULL(" + account + ".AccountName, N''))";
+        }
+
+        static string AccountBand(string item, string account)
+        {
+            string code = AccountCode(item, account);
+            return "((" + code + " >= N'6' AND " + code + " < N'7' AND " + item + ".ItemType IN (" + BudgetManagementConsts.ActualItemIncome + ", " + BudgetManagementConsts.ActualItemExpense + "))"
+                + " OR (" + code + " >= N'7' AND " + code + " < N'8' AND " + item + ".ItemType = " + BudgetManagementConsts.ActualItemExpense
+                + " AND " + code + " NOT LIKE N'" + BudgetManagementConsts.CanteenProjectCode.Replace("'", "''") + "%'))";
+        }
+
+        static string ReportGroup(string item, string accountGroup)
+        {
+            string code = AccountCode(item, "acc");
+            string accountWins = FoldSql(accountGroup + ".BudgetGroupCode") + " IN (N'GC33', N'GC34')";
+            string incomeGroup = "ISNULL(NULLIF(" + accountGroup + ".BudgetGroupCode, N''), ISNULL(" + item + ".BudgetGroupCode, N''))";
+            string expenseGroup = "CASE WHEN " + accountWins + " THEN ISNULL(" + accountGroup + ".BudgetGroupCode, N'') ELSE ISNULL(" + item + ".BudgetGroupCode, N'') END";
+            return "CASE WHEN " + code + " >= N'6' AND " + code + " < N'7' THEN " + incomeGroup + " ELSE " + expenseGroup + " END";
+        }
+
+        static string ReportAmount(string item, string account)
+        {
+            string code = AccountCode(item, account);
+            return "CASE WHEN " + code + " >= N'6' AND " + code + " < N'7' THEN ISNULL(" + item + ".Credit, 0) - ISNULL(" + item + ".Debit, 0) ELSE ISNULL(" + item + ".Debit, 0) - ISNULL(" + item + ".Credit, 0) END";
+        }
+
+        static string ReceiptKey(string alias)
+        {
+            return "CONCAT(ISNULL(" + alias + ".ItemType, 0), N'|', ISNULL(" + alias + ".FiscalMonth, 0), N'|', ISNULL(" + alias + ".AccountId, 0), N'|', ISNULL(" + alias + ".CostCenterId, 0), N'|', ISNULL(" + alias + ".ProjectId, 0), N'|', ISNULL(" + alias + ".DepartmentId, 0), N'|', ISNULL(" + alias + ".CurrentAccountId, 0), N'|', ISNULL(" + alias + ".ServiceCardId, 0), N'|', ISNULL(" + alias + ".InventoryId, 0), N'|', ISNULL(" + alias + ".CategoryId, 0), N'|', ISNULL(" + alias + ".ForexId, 0), N'|', ISNULL(" + alias + ".AccountCode, N''), N'|', ISNULL(" + alias + ".ReceiptNo, N''), N'|', ISNULL(CONVERT(nvarchar(8), " + alias + ".StartDate, 112), N''))";
+        }
+
         public static DataTable Compare(int companyId, long closeId, bool onlyDifferent)
         {
             return BudgetDb.Query("ActualArchiveCompare", @"

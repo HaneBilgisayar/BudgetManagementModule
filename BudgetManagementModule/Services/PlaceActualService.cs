@@ -10,9 +10,9 @@ namespace BudgetManagementModule.Services
     public enum PlaceActualTabKind
     {
         Group03,
-        AntYonetim,
-        AntHizmet740,
-        AntSatis,
+        AntManagement,
+        AntService740,
+        AntSales,
         Project,
         NoProject
     }
@@ -50,17 +50,12 @@ namespace BudgetManagementModule.Services
     /// </summary>
     public static class PlaceActualService
     {
-        public const string ReportTitle = "Gider Yerleri Bazında Genel Giderler Tablosu (Fiili)";
+        public const string ReportTitle = "Gider Yerleri Fiili";
         public const string TabGroup03 = "03 GRUP";
 
-        static readonly HashSet<string> ExpensePrefixes = new HashSet<string>(StringComparer.Ordinal)
-        {
-            "710", "720", "730", "740", "750", "760", "770", "780", "790"
-        };
-
-        static readonly string[] AntYonetimCodes = { "6100", "6900" };
-        static readonly string[] AntHizmetCodes = { "6200", "6300", "6400", "6500", "6600" };
-        static readonly string[] AntSatisCodes = { "6700" };
+        static readonly string[] AntManagementCodes = { "6100", "6900" };
+        static readonly string[] AntServiceCodes = { "6200", "6300", "6400", "6500", "6600" };
+        static readonly string[] AntSalesCodes = { "6700" };
 
         public static PlaceActualSnapshot Getir(int companyId, int year, int month)
         {
@@ -232,9 +227,9 @@ namespace BudgetManagementModule.Services
                     return true;
                 case PlaceActualTabKind.NoProject:
                     return f.ProjectId == 0 && IsExpensePrefix(f.AccountCode);
-                case PlaceActualTabKind.AntYonetim:
-                case PlaceActualTabKind.AntHizmet740:
-                case PlaceActualTabKind.AntSatis:
+                case PlaceActualTabKind.AntManagement:
+                case PlaceActualTabKind.AntService740:
+                case PlaceActualTabKind.AntSales:
                 case PlaceActualTabKind.Project:
                     return tab.ProjectIds != null && tab.ProjectIds.Contains(f.ProjectId);
                 default:
@@ -247,9 +242,9 @@ namespace BudgetManagementModule.Services
             List<PlaceActualTab> tabs = new List<PlaceActualTab>
             {
                 new PlaceActualTab { Key = "03grup", Title = TabGroup03, Kind = PlaceActualTabKind.Group03 },
-                AntTab("ant-yonetim", "ANT-YÖNETİM", PlaceActualTabKind.AntYonetim, AntYonetimCodes, projects),
-                AntTab("ant-hizmet-740", "ANT-HİZMET 740", PlaceActualTabKind.AntHizmet740, AntHizmetCodes, projects),
-                AntTab("ant-satis", "ANT-SATIŞ", PlaceActualTabKind.AntSatis, AntSatisCodes, projects)
+                AntTab("ant-yonetim", "ANT-YÖNETİM", PlaceActualTabKind.AntManagement, AntManagementCodes, projects),
+                AntTab("ant-hizmet-740", "ANT-HİZMET 740", PlaceActualTabKind.AntService740, AntServiceCodes, projects),
+                AntTab("ant-satis", "ANT-SATIŞ", PlaceActualTabKind.AntSales, AntSalesCodes, projects)
             };
 
             HashSet<int> withBalance = new HashSet<int>();
@@ -333,7 +328,8 @@ namespace BudgetManagementModule.Services
 
         public static bool IsExpensePrefix(string accountCode)
         {
-            return ExpensePrefixes.Contains(AccountPrefix3(accountCode));
+            string head = AccountPrefix3(accountCode);
+            return int.TryParse(head, out int prefix) && BudgetSettings.ExpensePrefixes.Contains(prefix);
         }
 
         public static string AccountPrefix3(string code)
@@ -368,8 +364,8 @@ SELECT MONTH(gli.ReceiptDate) AS Mon,
        ISNULL(c.CostCenterCode, N'') AS CostCenterCode,
        ISNULL(c.CostCenterName, N'') AS CostCenterName,
        SUM(ISNULL(gli.Debit, 0) - ISNULL(gli.Credit, 0)) AS Amount
-FROM dbo.Erp_GLReceiptItem AS gli WITH (NOLOCK)
-INNER JOIN dbo.Erp_GLReceipt AS gl WITH (NOLOCK) ON gl.RecId = gli.GLReceiptId
+FROM " + BudgetSql.ApprovedActual + @" gli
+INNER JOIN " + BudgetSql.ActualHeader + @" gl ON gl.RecId = gli.GLReceiptId
 INNER JOIN dbo.Erp_GLAccount AS a WITH (NOLOCK) ON a.RecId = gli.AccountId
 LEFT JOIN dbo.Erp_CostCenter AS c WITH (NOLOCK) ON c.RecId = gli.CostCenterId
 LEFT JOIN dbo.Erp_BudgetMainGroup AS g WITH (NOLOCK)
@@ -383,7 +379,7 @@ WHERE gl.CompanyId = @CompanyId
   AND ISNULL(gl.IsApproved, 0) = 1
   AND ISNULL(gl.IsCancelled, 0) = 0
   AND ISNULL(gli.IsApproved, 0) = 1
-  AND (a.AccountCode < N'6' OR a.AccountCode >= N'7')
+  AND " + BudgetSql.ExpenseAccountBand + @"
 GROUP BY MONTH(gli.ReceiptDate),
          ISNULL(gli.ProjectId, 0),
          ISNULL(g.RecId, 0),

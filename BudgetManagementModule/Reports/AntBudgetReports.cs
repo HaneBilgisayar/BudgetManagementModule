@@ -195,41 +195,41 @@ namespace BudgetManagementModule.Reports
         }
     }
 
-    public sealed class AntGrupRpr : AntBudgetRprBase
+    public sealed class AntGroupRpr : AntBudgetRprBase
     {
-        public const string ReportName = "AntGrupRpr";
+        public const string ReportName = "AntGroupRpr";
 
-        public AntGrupRpr(IContainerExtension container)
+        public AntGroupRpr(IContainerExtension container)
             : base(container, ReportName, "ANT-GRUP BÜTÇE", AntBudgetKind.Grup)
         {
         }
     }
 
-    public sealed class AntYonetimRpr : AntBudgetRprBase
+    public sealed class AntManagementRpr : AntBudgetRprBase
     {
-        public const string ReportName = "AntYonetimRpr";
+        public const string ReportName = "AntManagementRpr";
 
-        public AntYonetimRpr(IContainerExtension container)
+        public AntManagementRpr(IContainerExtension container)
             : base(container, ReportName, "ANT-YÖNETİM BÜTÇE", AntBudgetKind.Yonetim)
         {
         }
     }
 
-    public sealed class AntHizmet740Rpr : AntBudgetRprBase
+    public sealed class AntService740Rpr : AntBudgetRprBase
     {
-        public const string ReportName = "AntHizmet740Rpr";
+        public const string ReportName = "AntService740Rpr";
 
-        public AntHizmet740Rpr(IContainerExtension container)
+        public AntService740Rpr(IContainerExtension container)
             : base(container, ReportName, "ANT-HİZMET 740 BÜTÇE", AntBudgetKind.Hizmet740)
         {
         }
     }
 
-    public sealed class AntSatisRpr : AntBudgetRprBase
+    public sealed class AntSalesRpr : AntBudgetRprBase
     {
-        public const string ReportName = "AntSatisRpr";
+        public const string ReportName = "AntSalesRpr";
 
-        public AntSatisRpr(IContainerExtension container)
+        public AntSalesRpr(IContainerExtension container)
             : base(container, ReportName, "ANT-SATIŞ BÜTÇE", AntBudgetKind.Satis)
         {
         }

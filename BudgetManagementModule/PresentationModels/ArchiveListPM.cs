@@ -21,7 +21,7 @@ namespace BudgetManagementModule.PresentationModels
             new KeyValuePair<int, string>(PriorActualService.Forex, "Kur fiili")
         };
 
-        int _kind = PriorActualService.Sales;
+        int _kind;
         public int Kind
         {
             get { return _kind; }
@@ -36,8 +36,14 @@ namespace BudgetManagementModule.PresentationModels
         }
 
         public ArchiveListPM(IContainerExtension container)
+            : this(container, PriorActualService.Sales)
+        {
+        }
+
+        protected ArchiveListPM(IContainerExtension container, int kind)
             : base(container)
         {
+            _kind = kind;
         }
 
         public override void LoadCommands()
@@ -63,6 +69,7 @@ namespace BudgetManagementModule.PresentationModels
         {
             _lines = PriorActualService.Archive(Year, Kind);
             OnPropertyChanged(nameof(LineView));
+            DressGrid("gridArchive");
         }
     }
 }

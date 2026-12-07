@@ -2,9 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
+using System.Windows;
+using System.Windows.Input;
 using Prism.Ioc;
 using BudgetManagementModule.Common;
 using BudgetManagementModule.Services;
+using LiveCore.Desktop.UI.Controls;
+using Sentez.BudgetManagementModule;
 using Sentez.Localization;
 
 namespace BudgetManagementModule.PresentationModels
@@ -16,6 +20,7 @@ namespace BudgetManagementModule.PresentationModels
     public class ActualArchiveComparePM : BudgetReportRunPM
     {
         bool _closedReady;
+        bool _receiptHook;
         string _extra = "";
         string _closeSignature = "";
 
@@ -43,6 +48,23 @@ namespace BudgetManagementModule.PresentationModels
         {
             base.Init();
             PmTitle = SLanguage.GetString("Arşiv Fiili Karşılaştırma");
+        }
+
+        public override void _view_Loaded(object sender, RoutedEventArgs e)
+        {
+            base._view_Loaded(sender, e);
+            if (_receiptHook)
+                return;
+            LiveGridControl grid = FCtrl<LiveGridControl>("gridBudgetReportRun");
+            if (grid == null)
+                return;
+            _receiptHook = true;
+            grid.MouseDoubleClick += OpenGroupReceipts;
+        }
+
+        void OpenGroupReceipts(object sender, MouseButtonEventArgs e)
+        {
+            ArchiveReceiptDrill.Open(CurrentGridRow("gridBudgetReportRun"), ReadCloseId(), Warn, Info, (short)BudgetManagementModuleSecurityItems.ActualArchiveCompare);
         }
 
         protected override void CustomizePolicy()

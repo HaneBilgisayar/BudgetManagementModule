@@ -3,7 +3,7 @@
   <Tables>
     <Table Id="3501" Name="Erp_BudgetMainGroup" Description="Bütçe Ana Grup Tanımları" PrimaryKey="RecId" KeyField="BudgetGroupCode" Caption="Bütçe Ana Grup">
       <Fields>
-        <Field Id="1" Name="RecId" Description="Kayıt Numarası" DataType="Int32" Ordinal="1" UdtType="UdtRecId32" Caption="Kayıt Numarası" IsNullable="False" Precision="10" />
+        <Field Id="1" Name="RecId" Description="Kayıt Numarası" DataType="Int64" Ordinal="1" UdtType="UdtRecId" Caption="Kayıt Numarası" IsNullable="False" Precision="19" />
         <Field Id="2" Name="CompanyId" Description="Şirket Kayıt Numarası" DataType="Int32" Ordinal="2" UdtType="UdtInt32" Caption="Şirket Kodu" Precision="10" />
         <Field Id="3" Name="WorkplaceId" Description="İş Yeri Kartı Kayıt Numarası" DataType="Int32" Ordinal="3" UdtType="UdtInt32" Caption="İş Yeri Kodu" Precision="10" IsFilterField="True" />
         <Field Id="4" Name="BudgetType" Description="Bütçe Tipi" DataType="Int16" Ordinal="4" UdtType="UdtInt16" Caption="Bütçe Tipi" Precision="5" IsFilterField="True" IsDefaultFilterField="True" />
@@ -192,7 +192,7 @@
     </Table>
     <Table Id="115" Name="Erp_GLAccount" Description="Muhasebe Hesap Kartları" PrimaryKey="RecId" KeyField="AccountCode" Caption="Hesap">
       <Fields>
-        <Field Id="500" Name="BudgetGroupId" Description="Bütçe Ana Grup" DataType="Int32" Ordinal="500" UdtType="UdtInt32" Caption="Bütçe Grubu" Precision="10" IsFilterField="True" />
+        <Field Id="500" Name="BudgetGroupId" Description="Bütçe Ana Grup" DataType="Int64" Ordinal="500" UdtType="UdtRecId" Caption="Bütçe Grubu" Precision="19" IsFilterField="True" />
       </Fields>
       <Indexes>
       </Indexes>
@@ -206,8 +206,8 @@
     </Table>
     <Table Id="58" Name="Erp_CostCenter" Description="Masraf Yeri Kartları" PrimaryKey="RecId" KeyField="CostCenterCode" Caption="Masraf">
       <Fields>
-        <Field Id="500" Name="BudgetGroupId" Description="Bütçe Ana Grup" DataType="Int32" Ordinal="500" UdtType="UdtInt32" Caption="Bütçe Grubu" Precision="10" IsFilterField="True" />
-        <Field Id="501" Name="BudgetReportId" Description="Bütçe Rapor Kartı" DataType="Int32" Ordinal="501" UdtType="UdtInt32" Caption="Bütçe Rapor Kartı" Precision="10" IsFilterField="True" />
+        <Field Id="500" Name="BudgetGroupId" Description="Bütçe Ana Grup" DataType="Int64" Ordinal="500" UdtType="UdtRecId" Caption="Bütçe Grubu" Precision="19" IsFilterField="True" />
+        <Field Id="501" Name="BudgetReportId" Description="Bütçe Rapor Kartı" DataType="Int64" Ordinal="501" UdtType="UdtRecId" Caption="Bütçe Rapor Kartı" Precision="19" IsFilterField="True" />
       </Fields>
       <Indexes>
       </Indexes>
@@ -249,7 +249,7 @@
     </Table>
     <Table Id="3504" Name="Erp_BudgetCoverLine" Description="Bütçe Kapak Satır Şablonu" PrimaryKey="RecId" KeyField="LineCode" Caption="Kapak Satır Şablonu">
       <Fields>
-        <Field Id="1" Name="RecId" Description="Kayıt Numarası" DataType="Int32" Ordinal="1" UdtType="UdtRecId32" Caption="Kayıt Numarası" IsNullable="False" Precision="10" />
+        <Field Id="1" Name="RecId" Description="Kayıt Numarası" DataType="Int64" Ordinal="1" UdtType="UdtRecId" Caption="Kayıt Numarası" IsNullable="False" Precision="19" />
         <Field Id="2" Name="CompanyId" Description="Şirket Kayıt Numarası" DataType="Int32" Ordinal="2" UdtType="UdtInt32" Caption="Şirket" Precision="10" IsFilterField="True" />
         <Field Id="3" Name="ReportCode" Description="Rapor Kodu" DataType="String" Ordinal="3" UdtType="UdtExpLong" Caption="Rapor" Size="100" IsFilterField="True" IsDefaultFilterField="True" />
         <Field Id="4" Name="LineCode" Description="Satır Kodu" DataType="String" Ordinal="4" UdtType="UdtExpLong" Caption="Kod" Size="100" IsFilterField="True" IsDefaultFilterField="True" />
@@ -293,7 +293,7 @@
     </Table>
     <Table Id="205" Name="Erp_Project" Description="Proje Kartları" PrimaryKey="RecId" KeyField="ProjectCode" Caption="Proje">
       <Fields>
-        <Field Id="501" Name="BudgetReportId" Description="Bütçe Rapor Kartı" DataType="Int32" Ordinal="501" UdtType="UdtInt32" Caption="Bütçe Rapor Kartı" Precision="10" IsFilterField="True" />
+        <Field Id="501" Name="BudgetReportId" Description="Bütçe Rapor Kartı" DataType="Int64" Ordinal="501" UdtType="UdtRecId" Caption="Bütçe Rapor Kartı" Precision="19" IsFilterField="True" />
       </Fields>
       <Indexes>
       </Indexes>
@@ -307,7 +307,7 @@
     </Table>
     <Table Id="241" Name="Erp_Service" Description="Hizmet Kartları" PrimaryKey="RecId" KeyField="ServiceCode" Caption="Hizmet">
       <Fields>
-        <Field Id="501" Name="BudgetReportId" Description="Bütçe Rapor Kartı" DataType="Int32" Ordinal="501" UdtType="UdtInt32" Caption="Bütçe Rapor Kartı" Precision="10" IsFilterField="True" />
+        <Field Id="501" Name="BudgetReportId" Description="Bütçe Rapor Kartı" DataType="Int64" Ordinal="501" UdtType="UdtRecId" Caption="Bütçe Rapor Kartı" Precision="19" IsFilterField="True" />
       </Fields>
       <Indexes>
       </Indexes>
@@ -321,12 +321,12 @@
     </Table>
 ﻿    <Table Id="3505" Name="Erp_BudgetReport" Description="Bütçe Rapor Tanımı" PrimaryKey="RecId" KeyField="ReportCode" Caption="Bütçe Rapor">
       <Fields>
-        <Field Id="1" Name="RecId" Description="Kayıt Numarası" DataType="Int32" Ordinal="1" UdtType="UdtRecId32" Caption="Kayıt Numarası" IsNullable="False" Precision="10" />
+        <Field Id="1" Name="RecId" Description="Kayıt Numarası" DataType="Int64" Ordinal="1" UdtType="UdtRecId" Caption="Kayıt Numarası" IsNullable="False" Precision="19" />
         <Field Id="2" Name="CompanyId" Description="Şirket Kayıt Numarası" DataType="Int32" Ordinal="2" UdtType="UdtInt32" Caption="Şirket" Precision="10" IsFilterField="True" />
         <Field Id="3" Name="ReportCode" Description="Rapor Kodu" DataType="String" Ordinal="3" UdtType="UdtExpLong" Caption="Rapor Kodu" Size="100" IsFilterField="True" IsDefaultFilterField="True" />
         <Field Id="4" Name="ReportName" Description="Rapor Adı" DataType="String" Ordinal="4" UdtType="UdtExpLong" Caption="Rapor Adı" Size="1000" IsFilterField="True" IsDefaultFilterField="True" />
         <Field Id="5" Name="ReportLevel" Description="Katman" DataType="Byte" Ordinal="5" UdtType="UdtInt8" Caption="Katman" Precision="3" IsFilterField="True" />
-        <Field Id="6" Name="SourceReportId" Description="Kaynak Rapor" DataType="Int32" Ordinal="6" UdtType="UdtInt32" Caption="Kaynak Rapor" Precision="10" IsFilterField="True" />
+        <Field Id="6" Name="SourceReportId" Description="Kaynak Rapor" DataType="Int64" Ordinal="6" UdtType="UdtRecId" Caption="Kaynak Rapor" Precision="19" IsFilterField="True" />
         <Field Id="7" Name="ShowAccount" Description="Hesap Göster" DataType="Boolean" Ordinal="7" UdtType="UdtBool" Caption="Hesap Göster" Precision="3" IsFilterField="True" ReportEditorType="ListSelector" ReportListName="YesNo" ReportDefaultNullSelection="Yes" />
         <Field Id="8" Name="ShowCostCenter" Description="Masraf Yeri Göster" DataType="Boolean" Ordinal="8" UdtType="UdtBool" Caption="Masraf Yeri Göster" Precision="3" IsFilterField="True" ReportEditorType="ListSelector" ReportListName="YesNo" ReportDefaultNullSelection="Yes" />
         <Field Id="9" Name="GroupByReportCard" Description="Rapor Kartına Göre Grupla" DataType="Boolean" Ordinal="9" UdtType="UdtBool" Caption="Grupla" Precision="3" IsFilterField="True" ReportEditorType="ListSelector" ReportListName="YesNo" ReportDefaultNullSelection="Yes" />
@@ -363,9 +363,9 @@
     </Table>
     <Table Id="3506" Name="Erp_BudgetReportLine" Description="Bütçe Rapor Satırı" PrimaryKey="RecId" KeyField="LineCode" Caption="Rapor Satırı">
       <Fields>
-        <Field Id="1" Name="RecId" Description="Kayıt Numarası" DataType="Int32" Ordinal="1" UdtType="UdtRecId32" Caption="Kayıt Numarası" IsNullable="False" Precision="10" />
+        <Field Id="1" Name="RecId" Description="Kayıt Numarası" DataType="Int64" Ordinal="1" UdtType="UdtRecId" Caption="Kayıt Numarası" IsNullable="False" Precision="19" />
         <Field Id="2" Name="CompanyId" Description="Şirket" DataType="Int32" Ordinal="2" UdtType="UdtInt32" Caption="Şirket" Precision="10" IsFilterField="True" />
-        <Field Id="3" Name="ReportId" Description="Rapor" DataType="Int32" Ordinal="3" UdtType="UdtInt32" Caption="Rapor" Precision="10" IsFilterField="True" />
+        <Field Id="3" Name="ReportId" Description="Rapor" DataType="Int64" Ordinal="3" UdtType="UdtRecId" Caption="Rapor" Precision="19" IsFilterField="True" />
         <Field Id="4" Name="LineCode" Description="Satır Kodu" DataType="String" Ordinal="4" UdtType="UdtExpLong" Caption="Kod" Size="100" IsFilterField="True" IsDefaultFilterField="True" />
         <Field Id="5" Name="Label" Description="Kalem" DataType="String" Ordinal="5" UdtType="UdtExpLong" Caption="Kalem" Size="1000" IsFilterField="True" />
         <Field Id="6" Name="SortOrder" Description="Sıra" DataType="Int16" Ordinal="6" UdtType="UdtInt16" Caption="Sıra" Precision="5" />
@@ -410,9 +410,9 @@
     </Table>
     <Table Id="3507" Name="Erp_BudgetReportSource" Description="Bütçe Rapor Kaynağı" PrimaryKey="RecId" KeyField="RecId" Caption="Rapor Kaynağı">
       <Fields>
-        <Field Id="1" Name="RecId" Description="Kayıt Numarası" DataType="Int32" Ordinal="1" UdtType="UdtRecId32" Caption="Kayıt Numarası" IsNullable="False" Precision="10" />
+        <Field Id="1" Name="RecId" Description="Kayıt Numarası" DataType="Int64" Ordinal="1" UdtType="UdtRecId" Caption="Kayıt Numarası" IsNullable="False" Precision="19" />
         <Field Id="2" Name="CompanyId" Description="Şirket" DataType="Int32" Ordinal="2" UdtType="UdtInt32" Caption="Şirket" Precision="10" IsFilterField="True" />
-        <Field Id="3" Name="LineId" Description="Satır" DataType="Int32" Ordinal="3" UdtType="UdtInt32" Caption="Satır" Precision="10" IsFilterField="True" />
+        <Field Id="3" Name="LineId" Description="Satır" DataType="Int64" Ordinal="3" UdtType="UdtRecId" Caption="Satır" Precision="19" IsFilterField="True" />
         <Field Id="4" Name="SortOrder" Description="Sıra" DataType="Int16" Ordinal="4" UdtType="UdtInt16" Caption="Sıra" Precision="5" />
         <Field Id="5" Name="Sign" Description="İşaret" DataType="Int16" Ordinal="5" UdtType="UdtInt16" Caption="İşaret" Precision="5" />
         <Field Id="6" Name="SourceKind" Description="Kaynak Türü" DataType="String" Ordinal="6" UdtType="UdtExpLong" Caption="Kaynak" Size="100" IsFilterField="True" />
@@ -421,7 +421,7 @@
         <Field Id="9" Name="Measure" Description="Ölçü" DataType="String" Ordinal="9" UdtType="UdtExpLong" Caption="Ölçü" Size="100" />
         <Field Id="10" Name="AccountPrefix" Description="Hesap Öneki" DataType="String" Ordinal="10" UdtType="UdtExpLong" Caption="Hesap Öneki" Size="100" />
         <Field Id="11" Name="AccountSide" Description="Hesap Tarafı" DataType="Byte" Ordinal="11" UdtType="UdtInt8" Caption="Hesap Tarafı" Precision="3" />
-        <Field Id="12" Name="RefReportId" Description="Referans Rapor" DataType="Int32" Ordinal="12" UdtType="UdtInt32" Caption="Referans Rapor" Precision="10" />
+        <Field Id="12" Name="RefReportId" Description="Referans Rapor" DataType="Int64" Ordinal="12" UdtType="UdtRecId" Caption="Referans Rapor" Precision="19" />
         <Field Id="13" Name="RefLineCode" Description="Referans Satır" DataType="String" Ordinal="13" UdtType="UdtExpLong" Caption="Referans Satır" Size="100" />
         <Field Id="14" Name="Formula" Description="Formül" DataType="String" Ordinal="14" UdtType="UdtExpLong" Caption="Formül" Size="100" />
         <Field Id="15" Name="InsertedAt" Description="Kayıt Zamanı" DataType="DateTime" Ordinal="15" UdtType="UdtDateTime" FieldUsage="DateTime" Caption="Kayıt Zamanı" />
@@ -460,9 +460,9 @@
     </Table>
     <Table Id="3508" Name="Erp_BudgetReportSourceMember" Description="Bütçe Rapor Kaynak Üyesi" PrimaryKey="RecId" KeyField="MemberCode" Caption="Kaynak Üyesi">
       <Fields>
-        <Field Id="1" Name="RecId" Description="Kayıt Numarası" DataType="Int32" Ordinal="1" UdtType="UdtRecId32" Caption="Kayıt Numarası" IsNullable="False" Precision="10" />
+        <Field Id="1" Name="RecId" Description="Kayıt Numarası" DataType="Int64" Ordinal="1" UdtType="UdtRecId" Caption="Kayıt Numarası" IsNullable="False" Precision="19" />
         <Field Id="2" Name="CompanyId" Description="Şirket" DataType="Int32" Ordinal="2" UdtType="UdtInt32" Caption="Şirket" Precision="10" IsFilterField="True" />
-        <Field Id="3" Name="SourceId" Description="Kaynak" DataType="Int32" Ordinal="3" UdtType="UdtInt32" Caption="Kaynak" Precision="10" IsFilterField="True" />
+        <Field Id="3" Name="SourceId" Description="Kaynak" DataType="Int64" Ordinal="3" UdtType="UdtRecId" Caption="Kaynak" Precision="19" IsFilterField="True" />
         <Field Id="4" Name="MemberKind" Description="Üye Türü" DataType="String" Ordinal="4" UdtType="UdtExpLong" Caption="Üye Türü" Size="100" IsFilterField="True" />
         <Field Id="5" Name="MemberCode" Description="Üye Kodu" DataType="String" Ordinal="5" UdtType="UdtExpLong" Caption="Üye Kodu" Size="100" IsFilterField="True" />
         <Field Id="6" Name="SortOrder" Description="Sıra" DataType="Int16" Ordinal="6" UdtType="UdtInt16" Caption="Sıra" Precision="5" />
@@ -581,11 +581,11 @@
         <Field Id="25" Name="CategoryId" Description="Kategori" DataType="Int32" Ordinal="25" UdtType="UdtInt32" Caption="Kategori" Precision="10" IsFilterField="True" />
         <Field Id="26" Name="ForexId" Description="Döviz" DataType="Int32" Ordinal="26" UdtType="UdtRecId32" Caption="Döviz" Precision="10" IsFilterField="True" />
         <Field Id="27" Name="ForexRate" Description="Kur" DataType="Decimal" Ordinal="27" UdtType="UdtAmount" FieldUsage="Amount" Caption="Kur" Precision="28" Scale="8" />
-        <Field Id="28" Name="BudgetGroupId" Description="Bütçe Grubu" DataType="Int32" Ordinal="28" UdtType="UdtRecId32" Caption="Bütçe Grubu" Precision="10" IsFilterField="True" />
+        <Field Id="28" Name="BudgetGroupId" Description="Bütçe Grubu" DataType="Int64" Ordinal="28" UdtType="UdtRecId" Caption="Bütçe Grubu" Precision="19" IsFilterField="True" />
         <Field Id="29" Name="BudgetGroupCode" Description="Bütçe Grup Kodu" DataType="String" Ordinal="29" UdtType="UdtExpLong" Caption="Grup Kodu" Size="100" />
         <Field Id="30" Name="BudgetGroupName" Description="Bütçe Grup Adı" DataType="String" Ordinal="30" UdtType="UdtExpLong" Caption="Grup Adı" Size="1000" />
         <Field Id="31" Name="AccountGroupCode" Description="Hesap Grup Kodu" DataType="String" Ordinal="31" UdtType="UdtExpLong" Caption="Hesap Grup Kodu" Size="100" />
-        <Field Id="32" Name="BudgetReportId" Description="Bütçe Rapor Kartı" DataType="Int32" Ordinal="32" UdtType="UdtRecId32" Caption="Rapor Kartı" Precision="10" IsFilterField="True" />
+        <Field Id="32" Name="BudgetReportId" Description="Bütçe Rapor Kartı" DataType="Int64" Ordinal="32" UdtType="UdtRecId" Caption="Rapor Kartı" Precision="19" IsFilterField="True" />
         <Field Id="33" Name="Quantity" Description="Miktar" DataType="Decimal" Ordinal="33" UdtType="UdtAmount" FieldUsage="Amount" Caption="Miktar" Precision="28" Scale="8" />
         <Field Id="34" Name="UnitId" Description="Birim" DataType="Int32" Ordinal="34" UdtType="UdtRecId32" Caption="Birim" Precision="10" IsFilterField="True" />
         <Field Id="35" Name="Pax" Description="Kişi Sayısı" DataType="Int32" Ordinal="35" UdtType="UdtInt32" Caption="Kişi" Precision="10" />
@@ -694,7 +694,7 @@
     </Table>
     <Table Id="3511" Name="Erp_BudgetReportTotal" Description="Bütçe Rapor Toplamı" PrimaryKey="RecId" KeyField="Code" Caption="Bütçe Rapor Toplamı">
       <Fields>
-        <Field Id="1" Name="RecId" Description="Kayıt Numarası" DataType="Int32" Ordinal="1" UdtType="UdtRecId32" Caption="Kayıt Numarası" IsNullable="False" Precision="10" />
+        <Field Id="1" Name="RecId" Description="Kayıt Numarası" DataType="Int64" Ordinal="1" UdtType="UdtRecId" Caption="Kayıt Numarası" IsNullable="False" Precision="19" />
         <Field Id="2" Name="CompanyId" Description="Şirket" DataType="Int32" Ordinal="2" UdtType="UdtInt32" Caption="Şirket" Precision="10" IsNullable="False" IsFilterField="True" />
         <Field Id="3" Name="Code" Description="Kod" DataType="String" Ordinal="3" UdtType="UdtExpLong" Caption="Kod" Size="100" IsNullable="False" IsFilterField="True" IsDefaultFilterField="True" />
         <Field Id="4" Name="Name" Description="Ad" DataType="String" Ordinal="4" UdtType="UdtExpLong" Caption="Ad" Size="1000" IsNullable="False" IsFilterField="True" />
@@ -734,7 +734,7 @@
     </Table>
     <Table Id="3512" Name="Erp_BudgetReportTotalFormula" Description="Bütçe Rapor Toplam Formülü" PrimaryKey="RecId" KeyField="Code" Caption="Bütçe Rapor Toplam Formülü">
       <Fields>
-        <Field Id="1" Name="RecId" Description="Kayıt Numarası" DataType="Int32" Ordinal="1" UdtType="UdtRecId32" Caption="Kayıt Numarası" IsNullable="False" Precision="10" />
+        <Field Id="1" Name="RecId" Description="Kayıt Numarası" DataType="Int64" Ordinal="1" UdtType="UdtRecId" Caption="Kayıt Numarası" IsNullable="False" Precision="19" />
         <Field Id="2" Name="CompanyId" Description="Şirket" DataType="Int32" Ordinal="2" UdtType="UdtInt32" Caption="Şirket" Precision="10" IsNullable="False" IsFilterField="True" />
         <Field Id="3" Name="Code" Description="Kod" DataType="String" Ordinal="3" UdtType="UdtExpLong" Caption="Kod" Size="100" IsNullable="False" IsFilterField="True" IsDefaultFilterField="True" />
         <Field Id="4" Name="Name" Description="Ad" DataType="String" Ordinal="4" UdtType="UdtExpLong" Caption="Ad" Size="1000" IsNullable="False" />
@@ -867,11 +867,11 @@
         <Field Id="26" Name="CategoryId" Description="Kategori" DataType="Int32" Ordinal="26" UdtType="UdtInt32" Caption="Kategori" Precision="10" IsFilterField="True" />
         <Field Id="27" Name="ForexId" Description="Döviz" DataType="Int32" Ordinal="27" UdtType="UdtRecId32" Caption="Döviz" Precision="10" IsFilterField="True" />
         <Field Id="28" Name="ForexRate" Description="Kur" DataType="Decimal" Ordinal="28" UdtType="UdtAmount" FieldUsage="Amount" Caption="Kur" Precision="28" Scale="8" />
-        <Field Id="29" Name="BudgetGroupId" Description="Bütçe Grubu" DataType="Int32" Ordinal="29" UdtType="UdtRecId32" Caption="Bütçe Grubu" Precision="10" IsFilterField="True" />
+        <Field Id="29" Name="BudgetGroupId" Description="Bütçe Grubu" DataType="Int64" Ordinal="29" UdtType="UdtRecId" Caption="Bütçe Grubu" Precision="19" IsFilterField="True" />
         <Field Id="30" Name="BudgetGroupCode" Description="Bütçe Grup Kodu" DataType="String" Ordinal="30" UdtType="UdtExpLong" Caption="Grup Kodu" Size="100" />
         <Field Id="31" Name="BudgetGroupName" Description="Bütçe Grup Adı" DataType="String" Ordinal="31" UdtType="UdtExpLong" Caption="Grup Adı" Size="1000" />
         <Field Id="32" Name="AccountGroupCode" Description="Hesap Grup Kodu" DataType="String" Ordinal="32" UdtType="UdtExpLong" Caption="Hesap Grup Kodu" Size="100" />
-        <Field Id="33" Name="BudgetReportId" Description="Bütçe Rapor Kartı" DataType="Int32" Ordinal="33" UdtType="UdtRecId32" Caption="Rapor Kartı" Precision="10" IsFilterField="True" />
+        <Field Id="33" Name="BudgetReportId" Description="Bütçe Rapor Kartı" DataType="Int64" Ordinal="33" UdtType="UdtRecId" Caption="Rapor Kartı" Precision="19" IsFilterField="True" />
         <Field Id="34" Name="Quantity" Description="Miktar" DataType="Decimal" Ordinal="34" UdtType="UdtAmount" FieldUsage="Amount" Caption="Miktar" Precision="28" Scale="8" />
         <Field Id="35" Name="UnitId" Description="Birim" DataType="Int32" Ordinal="35" UdtType="UdtRecId32" Caption="Birim" Precision="10" IsFilterField="True" />
         <Field Id="36" Name="Amount" Description="Tutar" DataType="Decimal" Ordinal="36" UdtType="UdtAmount" FieldUsage="Amount" Caption="Tutar" Precision="28" Scale="8" />

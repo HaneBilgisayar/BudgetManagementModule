@@ -32,6 +32,10 @@ namespace BudgetManagementModule.Services
         public const string ShowCostCenterOption = "ShowCostCenter";
         public const string GroupByOption = "GroupByReportCard";
         public const string ClosePeriodOption = "OptionsGroupClosePeriod";
+        public const string RowDisplayOption = "OptionsGroupRowDisplay";
+        public const string ReportShapeOption = "OptionsGroupReportShape";
+        public const string ShapeItems = "Kalem Detay";
+        public const string ShapeGroup = "Ana Grup";
 
         readonly string _reportCode;
         readonly int _defaultValueMode;
@@ -128,6 +132,7 @@ namespace BudgetManagementModule.Services
             {
                 ops.AddItem("0", SLanguage.GetString("Kapanış yok"));
                 ops.SelItem("0");
+                PlaceRowDisplay();
                 return;
             }
             string pick = periods[0].Key.ToString(CultureInfo.InvariantCulture);
@@ -139,7 +144,34 @@ namespace BudgetManagementModule.Services
                     pick = id;
             }
             ops.SelItem(pick);
+            PlaceRowDisplay();
         }
+
+        void PlaceRowDisplay()
+        {
+            RepOps display = FindOption(RowDisplayOption);
+            if (display != null)
+                PlaceAfter(display, ClosePeriodOption);
+        }
+
+        /// <summary>Arşiv bütçe: veri seçimi yok. Kapatma döneminin altında satır süzmesi durur.</summary>
+        public void UseArchiveValuePair()
+        {
+            FindOption(ValueModeOption)?.SelItem(1);
+            Drop(ValueModeOption);
+            RepOps display = FindOption(RowDisplayOption);
+            if (display == null)
+            {
+                display = AddOptionGroup(RowDisplayOption, SLanguage.GetString("Veri Gösterimi"), false, EditorType.ComboBox);
+                display.AddItem(0, SLanguage.GetString("Bütün Satırlar"));
+                display.AddItem(1, SLanguage.GetString("Farklı Satırlar"));
+                display.SelItem(0);
+            }
+            PlaceAfter(display, ClosePeriodOption);
+            SyncDependentVisibility();
+        }
+
+        public bool DifferentRowsOnly => ReadInt(RowDisplayOption, 0) == 1;
 
         public void KeepBudgetValues()
         {
@@ -155,6 +187,16 @@ namespace BudgetManagementModule.Services
             FindOption(ValueModeOption)?.SelItem(1);
             Drop(ValueModeOption);
             SyncDependentVisibility();
+        }
+
+        /// <summary>Fiili İcmal. Kalem satırı ile ana grup aynı ekranda seçilir.</summary>
+        public void AddReportShape()
+        {
+            RepOps shape = AddOptionGroup(ReportShapeOption, SLanguage.GetString("Raporlar"), false, EditorType.ComboBox);
+            shape.AddItem(ShapeItems, SLanguage.GetString(ShapeItems));
+            shape.AddItem(ShapeGroup, SLanguage.GetString(ShapeGroup));
+            shape.SelItem(ShapeItems);
+            PlaceAfter(shape, YearOption);
         }
 
         /// <summary>Veri seçimini fiilide tutar. Bütçe, fark ve oran listeden çıkar.</summary>
@@ -215,6 +257,19 @@ namespace BudgetManagementModule.Services
             {
                 list.Remove(ops);
             }
+        }
+
+        void PlaceAfter(RepOps ops, string afterName)
+        {
+            if (ops == null || OptionsList == null)
+                return;
+            if (OptionsList.Contains(ops))
+                OptionsList.Remove(ops);
+            int after = IndexOf(afterName);
+            if (after >= 0 && after + 1 <= OptionsList.Count)
+                OptionsList.Insert(after + 1, ops);
+            else
+                OptionsList.Add(ops);
         }
 
         int IndexOf(string name)

@@ -110,7 +110,7 @@ FROM Keys k
 INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = k.AccountId
 LEFT JOIN Erp_CostCenter cc WITH (NOLOCK) ON cc.RecId = NULLIF(k.CostCenterId, 0)
 LEFT JOIN Erp_BudgetMainGroup mg WITH (NOLOCK) ON mg.RecId = COALESCE(NULLIF(a.BudgetGroupId, 0), NULLIF(cc.BudgetGroupId, 0)) AND ISNULL(mg.IsDeleted, 0) = 0
-WHERE a.AccountCode NOT LIKE N'6%'
+WHERE a.AccountCode LIKE N'7%'
 GROUP BY k.ProjectId, k.AccountId, k.CostCenterId, k.Mon, a.AccountCode, a.AccountName, cc.CostCenterCode, cc.CostCenterName, mg.RecId, mg.BudgetGroupCode, mg.BudgetGroupName";
 
                 DataTable table = BudgetDb.Query("WorkbookSheet", sql, BudgetDb.Args("CompanyId", context.CompanyId, "Year", context.Year, "BudgetType", BudgetManagementConsts.GLAccountBudgetType));

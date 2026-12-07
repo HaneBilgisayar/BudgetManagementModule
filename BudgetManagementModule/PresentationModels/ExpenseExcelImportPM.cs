@@ -137,6 +137,7 @@ namespace BudgetManagementModule.PresentationModels
 
             OnPropertyChanged(nameof(PreviewView));
             RefreshGrid(GridName);
+            DressGrid(GridName);
 
             int broken = _result.Lines.Count(l => !l.Matched);
             StatusText = string.Format(Text("{0} yılı, {1} satır, {2} satır eşleşmedi, {3} satır hesap kodu boş olduğu için atlandı."),

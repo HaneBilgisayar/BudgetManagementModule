@@ -127,6 +127,39 @@ namespace BudgetManagementModule.Services
             return ops == null ? defaultValue : ops.IsChecked == true;
         }
 
+        public string ChoiceStamp(RepOps ops)
+        {
+            if (ops == null)
+                return string.Empty;
+            return (ops.IsChecked == true ? "1" : "0") + "|" + StampValue(ops.selectedItem);
+        }
+
+        static string StampValue(object selected)
+        {
+            if (selected == null)
+                return string.Empty;
+            if (selected is string text)
+                return text;
+            if (selected is IList list)
+            {
+                List<string> keys = new List<string>();
+                foreach (object item in list)
+                    keys.Add(ItemKey(item));
+                keys.Sort(StringComparer.Ordinal);
+                return string.Join(",", keys);
+            }
+            return ItemKey(selected);
+        }
+
+        static string ItemKey(object item)
+        {
+            if (item == null)
+                return string.Empty;
+            if (item is ObjPair pair)
+                return Convert.ToString(pair.Value, CultureInfo.InvariantCulture) ?? string.Empty;
+            return Convert.ToString(item, CultureInfo.InvariantCulture) ?? string.Empty;
+        }
+
         protected virtual object SelectedValue(string optionName)
         {
             object selected = SelectedOpsItem(optionName);

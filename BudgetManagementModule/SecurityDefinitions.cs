@@ -12,56 +12,108 @@ namespace Sentez.BudgetManagementModule
         public static void RegisterSecurityDefinitions()
         {
             short moduleId = (short)Modules.ExternalModule37;
-            short logicalModuleId = moduleId;
 
-            SecurityDefinition mainSecurity = new SecurityDefinition(
+            SecurityDefinition main = new SecurityDefinition(
                 SLanguage.GetString("Bütçe Yönetimi"),
-                logicalModuleId, moduleId, 0, 0, Privileges.Select);
+                moduleId, moduleId, 0, 0, Privileges.Select);
 
-            Add(mainSecurity, "Bütçe Ana Grupları", BudgetManagementModuleSecurityItems.BudgetMainGroup, EditPrivileges);
-            Add(mainSecurity, "Bütçe Tipleri", BudgetManagementModuleSecurityItems.BudgetTypeList, Privileges.Select);
-            Add(mainSecurity, "Bütçe Hesap Listeleri", BudgetManagementModuleSecurityItems.BudgetAccountList, ScreenPrivileges);
+            SecurityDefinition budget = Group("Bütçe", MenuSubRoots.Transactions);
 
-            Add(mainSecurity, "Fiili Girişi", BudgetManagementModuleSecurityItems.ActualEntry, EditPrivileges);
-            Add(mainSecurity, "Muhasebe Gider Bütçesi", BudgetManagementModuleSecurityItems.ExpenseBudget, EditPrivileges);
-            Add(mainSecurity, "Muhasebe Gelir Bütçesi", BudgetManagementModuleSecurityItems.IncomeBudget, EditPrivileges);
-            Add(mainSecurity, "Personel Bütçesi", BudgetManagementModuleSecurityItems.PersonnelBudget, EditPrivileges);
-            Add(mainSecurity, "Günlük Personel Çizelgesi", BudgetManagementModuleSecurityItems.DailyStaffCheckIn, EditPrivileges);
-            Add(mainSecurity, "Ortalama Döviz Kuru Bütçesi", BudgetManagementModuleSecurityItems.ForexBudget, EditPrivileges);
-            Add(mainSecurity, "Satış Bütçe Tanımları", BudgetManagementModuleSecurityItems.SalesBudget, EditPrivileges);
+            SecurityDefinition fixedDefinitions = Group("Sabit Tanımlamalar", MenuSubRoots.FixedDefinitions);
+            Add(fixedDefinitions, "Satış (Tonaj) bütçesi — Hizmet kartları", BudgetManagementModuleSecurityItems.ServiceCards, EditPrivileges);
+            Add(fixedDefinitions, "Muhasebe Gider Bütçesi Hesap Kartları", BudgetManagementModuleSecurityItems.BudgetAccountList, ScreenPrivileges);
+            Add(fixedDefinitions, "Muhasebe Gelir Bütçesi Hesap Kartları", BudgetManagementModuleSecurityItems.IncomeAccountCards, ScreenPrivileges);
+            budget.AddChild(fixedDefinitions);
 
-            Add(mainSecurity, "Geçmiş Yıl Fiili Aktarımı", BudgetManagementModuleSecurityItems.PriorYearTransfer, ScreenPrivileges);
-            Add(mainSecurity, "Gider Bütçe Excel Aktarımı", BudgetManagementModuleSecurityItems.ExpenseExcelImport, ScreenPrivileges);
-            Add(mainSecurity, "Satış Bütçe Excel Aktarımı", BudgetManagementModuleSecurityItems.SalesExcelImport, ScreenPrivileges);
+            SecurityDefinition budgetDefinitions = Group("Bütçe Tanımları", MenuSubRoots.BudgetDefinitions);
+            Add(budgetDefinitions, "Muhasebe Gider Bütçesi", BudgetManagementModuleSecurityItems.ExpenseBudget, EditPrivileges);
+            Add(budgetDefinitions, "Muhasebe Gelir Bütçesi", BudgetManagementModuleSecurityItems.IncomeBudget, EditPrivileges);
+            Add(budgetDefinitions, "Ortalama Döviz Kuru Bütçesi", BudgetManagementModuleSecurityItems.ForexBudget, EditPrivileges);
+            Add(budgetDefinitions, "Sabit Kıymet Bütçe Tanımı", BudgetManagementModuleSecurityItems.FixedAssetBudgetDefinition, Privileges.Select);
+            Add(budgetDefinitions, "Gerçek Değerler", BudgetManagementModuleSecurityItems.ActualValues, Privileges.Select);
+            Add(budgetDefinitions, "Arşiv Bütçe Raporu", BudgetManagementModuleSecurityItems.ArchiveBudgetReport, Privileges.Select);
+            Add(budgetDefinitions, "Günlük Puantaj", BudgetManagementModuleSecurityItems.DailyStaffCheckIn, EditPrivileges);
+            budget.AddChild(budgetDefinitions);
 
-            Add(mainSecurity, "Gelir Tablosu Dökümü", BudgetManagementModuleSecurityItems.IncomeBreakdown, Privileges.Select);
-            Add(mainSecurity, "Bütçe Rapor Kitabı", BudgetManagementModuleSecurityItems.Workbook, Privileges.Select);
-            Add(mainSecurity, "Bütçe Kapak", BudgetManagementModuleSecurityItems.CoverReport, Privileges.Select);
-            Add(mainSecurity, "Bütçe Raporu Grup", BudgetManagementModuleSecurityItems.GroupReport, Privileges.Select);
-            Add(mainSecurity, "Bütçe Raporu Masraf Yeri", BudgetManagementModuleSecurityItems.CostCenterReport, Privileges.Select);
-            Add(mainSecurity, "Bütçe Raporu Proje", BudgetManagementModuleSecurityItems.ProjectReport, Privileges.Select);
-            Add(mainSecurity, "Bütçe Raporu Gider (Hesap)", BudgetManagementModuleSecurityItems.AccountReport, Privileges.Select);
-            Add(mainSecurity, "Muhasebe Gelir Bütçesi Raporu", BudgetManagementModuleSecurityItems.IncomeReport, Privileges.Select);
-            Add(mainSecurity, "Gider Yerleri Bazında Genel Giderler", BudgetManagementModuleSecurityItems.ExpensePlaceReport, Privileges.Select);
-            Add(mainSecurity, "ANT-GRUP BÜTÇE", BudgetManagementModuleSecurityItems.AntGrupReport, Privileges.Select);
-            Add(mainSecurity, "ANT-YÖNETİM BÜTÇE", BudgetManagementModuleSecurityItems.AntYonetimReport, Privileges.Select);
-            Add(mainSecurity, "ANT-HİZMET 740 BÜTÇE", BudgetManagementModuleSecurityItems.AntHizmet740Report, Privileges.Select);
-            Add(mainSecurity, "ANT-SATIŞ BÜTÇE", BudgetManagementModuleSecurityItems.AntSatisReport, Privileges.Select);
-            Add(mainSecurity, "Genel Giderler İcmali Bütçe/Fiili Karşılaştırma Tabloları (TL)", BudgetManagementModuleSecurityItems.ExpenseSummaryCompare, Privileges.Select);
-            Add(mainSecurity, "Gider Yerleri Bazında Genel Giderler Tablosu (Fiili)", BudgetManagementModuleSecurityItems.PlaceActualReport, Privileges.Select);
-            Add(mainSecurity, "Kapak satır şablonu", BudgetManagementModuleSecurityItems.CoverTemplate, EditPrivileges);
-            Add(mainSecurity, "Cari Hesap Tonaj Bütçe Raporu", BudgetManagementModuleSecurityItems.CustomerTonajReport, Privileges.Select);
-            Add(mainSecurity, "Satış (Tonaj) Bütçe Raporu", BudgetManagementModuleSecurityItems.SalesTonajReport, Privileges.Select);
-            Add(mainSecurity, "Ana Grup Bazında Gider Çeşidi", BudgetManagementModuleSecurityItems.MainGroupExpenseReport, Privileges.Select);
-            Add(mainSecurity, "Fatura Tonaj Raporu", BudgetManagementModuleSecurityItems.InvoiceTonajReport, Privileges.Select);
-            Add(mainSecurity, "Dağıtım Tablosu", BudgetManagementModuleSecurityItems.DistributionReport, Privileges.Select);
-            Add(mainSecurity, "Dağıtım Özeti", BudgetManagementModuleSecurityItems.DistributionSummary, Privileges.Select);
-            Add(mainSecurity, "Arşiv Fiili", BudgetManagementModuleSecurityItems.ArchiveList, Privileges.Select);
-            Add(mainSecurity, "Yıl Karşılaştırma", BudgetManagementModuleSecurityItems.YearCompare, Privileges.Select);
+            SecurityDefinition reports = Group("Raporlar", MenuSubRoots.Reports);
 
-            Add(mainSecurity, "Bütçe Modülü Parametreleri", BudgetManagementModuleSecurityItems.Parameters, ScreenPrivileges);
+            SecurityDefinition budgetReports = Group("Bütçe Raporları", MenuSubRoots.BudgetReports);
+            Add(budgetReports, "Bütçe Kapak", BudgetManagementModuleSecurityItems.EstimatedBudgetCover, Privileges.Select);
+            Add(budgetReports, "Tahmini Bütçe Raporu", BudgetManagementModuleSecurityItems.EstimatedForecast, Privileges.Select);
+            Add(budgetReports, "Bütçe Raporu", BudgetManagementModuleSecurityItems.EstimatedBudget, Privileges.Select);
+            Add(budgetReports, "Fiili İcmal Raporu", BudgetManagementModuleSecurityItems.ActualIcmal, Privileges.Select);
+            Add(budgetReports, "Bütçe Detay Raporu", BudgetManagementModuleSecurityItems.BudgetDetailReport, Privileges.Select);
+            Add(budgetReports, "Laundry Grup Bütçe Raporu", BudgetManagementModuleSecurityItems.LaundryGroupReport, Privileges.Select);
+            Add(budgetReports, "Gider Bütçe Raporu", BudgetManagementModuleSecurityItems.ExpenseBudgetReviewReport, Privileges.Select);
+            Add(budgetReports, "Aylık Bütçe-Fiili Karşılaştırma", BudgetManagementModuleSecurityItems.MonthlyBudgetActualReport, Privileges.Select);
+            Add(budgetReports, "Gelir Bütçe Raporu", BudgetManagementModuleSecurityItems.IncomeReport, Privileges.Select);
+            Add(budgetReports, "Gelir Hesaplar Mizan Raporu", BudgetManagementModuleSecurityItems.IncomeAccountTrialReport, Privileges.Select);
+            Add(budgetReports, "Gider Hesaplar Mizan Raporu", BudgetManagementModuleSecurityItems.ExpenseAccountTrialReport, Privileges.Select);
+            Add(budgetReports, "Gelir Tablosu Aylık Bütçe", BudgetManagementModuleSecurityItems.MonthlyIncomeStatementReport, Privileges.Select);
+            reports.AddChild(budgetReports);
 
-            PrivilegeInfo.SecurityDefinitions.AddDefinition(mainSecurity);
+            SecurityDefinition salesMarketing = Group("Satış Pazarlama Bütçeleri", MenuSubRoots.SalesMarketingReports);
+            Add(salesMarketing, "Satış Tonaj", BudgetManagementModuleSecurityItems.SalesTonnageReport, Privileges.Select);
+            Add(salesMarketing, "Cari Hesap Tonaj Karşılaştırma Raporu", BudgetManagementModuleSecurityItems.CustomerTonnageReport, Privileges.Select);
+            Add(salesMarketing, "Satış Kategori (İrsaliye)", BudgetManagementModuleSecurityItems.SalesCategoryReport, Privileges.Select);
+            reports.AddChild(salesMarketing);
+
+            SecurityDefinition future = Group("Gelecek Dönem Bütçe Çalışmaları", MenuSubRoots.FutureBudget);
+            Add(future, "Gelir Bütçe Karşılaştırma", BudgetManagementModuleSecurityItems.RevenueBudgetCompareReport, Privileges.Select);
+            Add(future, "Sabit Kıymet Bütçe", BudgetManagementModuleSecurityItems.FixedAssetBudget, EditPrivileges);
+            reports.AddChild(future);
+
+            SecurityDefinition compare = Group("Karşılaştırma Raporları", MenuSubRoots.CompareReports);
+            Add(compare, "Karşılaştırma Sonuçları", BudgetManagementModuleSecurityItems.YearCompare, Privileges.Select);
+            Add(compare, "Yıllık Gelir Karşılaştırma", BudgetManagementModuleSecurityItems.YearlyIncomeCompare, Privileges.Select);
+            Add(compare, "Yıllık Gider Karşılaştırma", BudgetManagementModuleSecurityItems.YearlyExpenseCompare, Privileges.Select);
+            reports.AddChild(compare);
+
+            SecurityDefinition charts = Group("Grafikler", MenuSubRoots.Charts);
+            Add(charts, "Yıkama Kg", BudgetManagementModuleSecurityItems.WashKgChart, Privileges.Select);
+            Add(charts, "Kar / Zarar", BudgetManagementModuleSecurityItems.ProfitChart, Privileges.Select);
+            Add(charts, "Bütçe Grup", BudgetManagementModuleSecurityItems.BudgetGroupChart, Privileges.Select);
+            reports.AddChild(charts);
+
+            budget.AddChild(reports);
+
+            SecurityDefinition parameters = Group("Parametreler", MenuSubRoots.Settings);
+
+            SecurityDefinition descriptions = Group("Tanımlamalar", MenuSubRoots.Descriptions);
+            Add(descriptions, "Bütçe Modülü Parametreleri", BudgetManagementModuleSecurityItems.Parameters, ScreenPrivileges);
+            SecurityDefinition system = Group("Sistem Tanımları", MenuSubRoots.SystemDefinitions);
+            Add(system, "Proje Tanımları", BudgetManagementModuleSecurityItems.ProjectCards, EditPrivileges);
+            Add(system, "Departman Tanımları", BudgetManagementModuleSecurityItems.DepartmentCards, EditPrivileges);
+            Add(system, "Bütçe Ana Grup", BudgetManagementModuleSecurityItems.BudgetMainGroup, EditPrivileges);
+            Add(system, "Bütçe Tip Tanımları", BudgetManagementModuleSecurityItems.BudgetTypeList, Privileges.Select);
+            descriptions.AddChild(system);
+            parameters.AddChild(descriptions);
+
+            SecurityDefinition operations = Group("Servis İşlemleri", MenuSubRoots.Operations);
+            Add(operations, "Gelir Bütçe Excel Aktarım", BudgetManagementModuleSecurityItems.SalesExcelImport, ScreenPrivileges);
+            Add(operations, "Bütçe Tonaj Excel Eşleştirme", BudgetManagementModuleSecurityItems.TonnageExcelMatch, ScreenPrivileges);
+            Add(operations, "Gider Bütçe Excel Aktarım", BudgetManagementModuleSecurityItems.ExpenseExcelImport, ScreenPrivileges);
+            Add(operations, "Bütçe Arşiv İşlemleri", BudgetManagementModuleSecurityItems.BudgetArchive, EditPrivileges);
+            Add(operations, "Bütçe Dönem Kapama", BudgetManagementModuleSecurityItems.PeriodClose, Privileges.Select);
+            Add(operations, "Arşiv Fiili Karşılaştırma", BudgetManagementModuleSecurityItems.ActualArchiveCompare, Privileges.Select);
+            Add(operations, "Arşiv Veri Güncelleme", BudgetManagementModuleSecurityItems.ArchiveDataUpdate, Privileges.Select);
+            Add(operations, "Fiili Veri Güncelleme", BudgetManagementModuleSecurityItems.ActualDataUpdate, Privileges.Select);
+            parameters.AddChild(operations);
+
+            budget.AddChild(parameters);
+            main.AddChild(budget);
+            PrivilegeInfo.SecurityDefinitions.AddDefinition(main);
+        }
+
+        static SecurityDefinition Group(string caption, MenuSubRoots item)
+        {
+            short moduleId = (short)Modules.ExternalModule37;
+            return new SecurityDefinition(
+                SLanguage.GetString(caption),
+                moduleId, moduleId,
+                (short)item,
+                (short)BudgetManagementModuleSecuritySubItems.None,
+                Privileges.Select);
         }
 
         static void Add(SecurityDefinition parent, string caption, BudgetManagementModuleSecurityItems item, Privileges privileges)

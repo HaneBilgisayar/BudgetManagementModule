@@ -53,7 +53,7 @@
                 <UtilCore:ReceiptColumn ColumnName="CurrentAccount" Caption="Bulunan Cari" Width="260" EditorType="ReadOnlyTextEditor"/>
                 <UtilCore:ReceiptColumn ColumnName="Status" Caption="Durum" Width="120" EditorType="ReadOnlyTextEditor"/>
                 <UtilCore:ReceiptColumn ColumnName="CanTransfer" Caption="Aktarılabilir" Width="85" EditorType="ReadOnlyCheckBox" DataType="{x:Type system:Boolean}" UdtType="UdtBool"/>
-                <UtilCore:ReceiptColumn ColumnName="YearQuantity" Caption="Yıl Miktarı" Width="110" EditorType="ReadOnlyTextEditor" UsageType="Quantity" UdtType="UdtQuantity"/>
+                <UtilCore:ReceiptColumn ColumnName="YearQuantity" Caption="Yıllık Yıkama KG" Width="110" EditorType="ReadOnlyTextEditor" UsageType="Quantity" UdtType="UdtQuantity"/>
                 <UtilCore:ReceiptColumn ColumnName="YearAmount" Caption="Yıl Tutarı" Width="120" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
             </live:LiveGridControl.ColumnDefinitions>
         </live:LiveGridControl>

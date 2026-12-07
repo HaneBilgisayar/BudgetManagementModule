@@ -3,6 +3,7 @@ using BudgetManagementModule.Models;
 using BudgetManagementModule.Parameters;
 using BudgetManagementModule.PresentationModels;
 using BudgetManagementModule.Reports;
+using BudgetManagementModule.Services;
 using BudgetManagementModule.WorkList;
 using LiveCore.Desktop.Common;
 using LiveCore.Desktop.SBase.MenuManager;
@@ -67,6 +68,8 @@ namespace Sentez.BudgetManagementModule
         public override void OnInitialize(IContainerProvider containerProvider)
         {
             _sysMng.AddApplication("BudgetManagementModule");
+            BudgetDepartmentBO.EnsureDepartmentType();
+            BudgetOptionChrome.Install();
         }
 
         public override void RegisterModuleCommands()
@@ -77,10 +80,32 @@ namespace Sentez.BudgetManagementModule
 
         private void _sysMng_AfterDesktopLogin(object sender, EventArgs e)
         {
+            BudgetOptionChrome.Install();
             LookupList lists = BudgetDb.Session?.LookupList;
             if (lists != null)
                 BudgetLookups.Ensure(lists);
+            BudgetUpdateLog.Write();
             WarnMissingColumns();
+
+            try
+            {
+                if (BudgetDb.CompanyId > 0)
+                {
+                    string sideMsg = LedgerBudgetSideSeed.Ensure(BudgetDb.CompanyId);
+                    if (!string.IsNullOrEmpty(sideMsg))
+                        ShowMessage(sideMsg, ConstantStr.Warning);
+                    if (BudgetReportSeed.TableExists())
+                    {
+                        string reportMsg = UsedReportSeed.Ensure(BudgetDb.CompanyId, BudgetDb.UserId);
+                        if (!string.IsNullOrEmpty(reportMsg))
+                            ShowMessage(reportMsg, ConstantStr.Warning);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowMessage(SLanguage.GetString("Bütçe modülü açılış hazırlığı tamamlanamadı.") + " " + ex.GetType().Name + ": " + ex.Message, ConstantStr.Warning);
+            }
         }
 
         static void WarnMissingColumns()
@@ -92,14 +117,22 @@ SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
             WHEN COL_LENGTH(N'Erp_BudgetMainGroup', N'IncomeOrderNo') IS NULL OR COL_LENGTH(N'Erp_BudgetMainGroup', N'ExpenseOrderNo') IS NULL THEN 1
             ELSE 0 END");
                 if (BudgetDb.Int(missing) == 1)
-                    ShowMessage(SLanguage.GetString("Bütçe modülü veritabanı güncellemesi yapılmamış; \"Gelir Sıra No\" ve \"Gider Sıra No\" alanları eksik. Uygulama yeniden açılıp veritabanı güncellemesi çalıştırılmalı."), ConstantStr.Warning);
+                    ShowMessage(SLanguage.GetString("Bütçe modülü veritabanı güncellemesi yapılmamış; \"Gelir Sıra No\" ve \"Gider Sıra No\" alanları eksik. Uygulama yeniden açılıp veritabanı güncellemesi çalıştırılmalı.") + BudgetUpdateLog.DialogSuffix(), ConstantStr.Warning);
 
                 object coverMissing = BudgetDb.Scalar("SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetCoverLine', N'U') IS NULL THEN 1 ELSE 0 END");
                 if (BudgetDb.Int(coverMissing) == 1)
-                    ShowMessage(SLanguage.GetString("Bütçe modülü veritabanı güncellemesi yapılmamış; kapak satır şablonu tablosu (Erp_BudgetCoverLine) eksik. Uygulama yeniden açılıp veritabanı güncellemesi çalıştırılmalı."), ConstantStr.Warning);
+                    ShowMessage(SLanguage.GetString("Bütçe modülü veritabanı güncellemesi yapılmamış; kapak satır şablonu tablosu (Erp_BudgetCoverLine) eksik. Uygulama yeniden açılıp veritabanı güncellemesi çalıştırılmalı.") + BudgetUpdateLog.DialogSuffix(), ConstantStr.Warning);
+
+                object reportMissing = BudgetDb.Scalar("SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetReport', N'U') IS NULL THEN 1 ELSE 0 END");
+                if (BudgetDb.Int(reportMissing) == 1)
+                    ShowMessage(SLanguage.GetString("Bütçe modülü veritabanı güncellemesi yapılmamış; bütçe rapor tanım tabloları (Erp_BudgetReport) eksik. Uygulama yeniden açılıp veritabanı güncellemesi çalıştırılmalı.") + BudgetUpdateLog.DialogSuffix(), ConstantStr.Warning);
+
+                if (!LedgerBudgetSideSeed.ColumnExists())
+                    ShowMessage(LedgerBudgetSideSeed.MissingColumnMessage() + BudgetUpdateLog.DialogSuffix(), ConstantStr.Warning);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ShowMessage(SLanguage.GetString("Bütçe modülü veritabanı kontrolü tamamlanamadı.") + " " + ex.GetType().Name + ": " + ex.Message, ConstantStr.Warning);
             }
         }
 
@@ -108,6 +141,8 @@ SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
             ParameterFactory.StaticFactory.RegisterParameterClass(typeof(BudgetManagementParameters), (int)Modules.ExternalModule37);
 
             _container.Register<IBusinessObject, BudgetMainGroupBO>("BudgetMainGroupBO");
+            _container.Register<IBusinessObject, BudgetDepartmentBO>("BudgetDepartmentBO");
+            _container.Register<IBusinessObject, BudgetReportBO>("BudgetReportBO");
             _container.Register<IBusinessObject, IncomeBudgetBO>("IncomeBudgetBO");
             _container.Register<IBusinessObject, DailyStaffCheckInBO>("DailyStaffCheckInBO");
         }
@@ -120,6 +155,8 @@ SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
         private void RegisterViews()
         {
             AddView("BudgetMainGroup", "BudgetMainGroup");
+            AddView("BudgetMainGroupCard", "BudgetMainGroupCard");
+            AddView("BudgetDepartmentCard", "BudgetDepartmentCard");
             AddView("BudgetTypeListViewW", "BudgetTypeListView");
             AddView("BudgetAccountListViewW", "BudgetAccountListView");
             AddView("ExpenseBudgetViewW", "ExpenseBudgetView");
@@ -132,17 +169,54 @@ SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
             AddView("BudgetGLAccountTabViewW", "BudgetGLAccountTabView");
             AddView("BudgetCostCenterTabViewW", "BudgetCostCenterTabView");
             AddView("BudgetDepartmentTabViewW", "BudgetDepartmentTabView");
+            AddView("DepartmentProjectViewW", "DepartmentProjectView");
             AddView("BudgetManagementParameterViewW", "BudgetManagementParameterView");
             AddView("BudgetWorkbookViewW", "BudgetWorkbookView");
             AddView("ActualEntryViewW", "ActualEntryView");
             AddView("IncomeBreakdownViewW", "IncomeBreakdownView");
-            AddView("PriorYearTransferViewW", "PriorYearTransferView");
             AddView("ArchiveListViewW", "ArchiveListView");
             AddView("YearCompareViewW", "YearCompareView");
+            AddView("WashKgChartViewW", "WashKgChartView");
+            AddView("ProfitChartViewW", "ProfitChartView");
+            AddView("BudgetGroupChartViewW", "WashKgChartView");
             AddView("ExpenseSummaryCompareViewW", "ExpenseSummaryCompareView");
             AddView("AntBudgetScreenViewW", "AntBudgetScreenView");
             AddView("PlaceActualViewW", "PlaceActualView");
             AddView("CoverTemplateViewW", "CoverTemplateView");
+            AddView("BudgetReportRunViewW", "BudgetReportRunView");
+            AddView("LaundryGroupViewW", "LaundryGroupView");
+            AddView("ExpenseBudgetReviewViewW", "ExpenseBudgetReviewView");
+            AddView("MonthlyBudgetActualViewW", "MonthlyBudgetActualView");
+            AddView("SalesTonnageViewW", "SalesTonnageView");
+            AddView("SalesCategoryViewW", "SalesTonnageView");
+            AddView("RevenueBudgetCompareViewW", "RevenueBudgetCompareView");
+            AddView("InvoiceTonnageViewW", "InvoiceTonnageView");
+            AddView("IncomeStatementViewW", "IncomeStatementView");
+            AddView("MonthlyIncomeStatementViewW", "MonthlyIncomeStatementView");
+            AddView("AssetBudgetBoardViewW", "AssetBudgetBoardView");
+            AddView("RevenueBudgetActualViewW", "RevenueBudgetActualView");
+            AddView("MainGroupRevenueViewW", "MainGroupRevenueView");
+            AddView("IncomeAccountTrialViewW", "IncomeAccountTrialView");
+            AddView("ExpenseAccountTrialViewW", "IncomeAccountTrialView");
+            AddView("IncomeAccountYearCompareViewW", "IncomeAccountYearCompareView");
+            AddView("CustomerTonnageCompareViewW", "CustomerTonnageCompareView");
+            AddView("BudgetDetailReportViewW", "BudgetDetailReportView");
+            AddView("ControlReportViewW", "ControlReportView");
+            AddView("FixedAssetBudgetViewW", "FixedAssetBudgetView");
+            AddView("FixedAssetBudgetReportViewW", "FixedAssetBudgetReportView");
+            AddView("TonnageExcelMatchViewW", "TonnageExcelMatchView");
+            AddView("BudgetArchiveViewW", "BudgetArchiveView");
+            AddView("PeriodCloseViewW", "PeriodCloseView");
+            AddView("ActualArchiveCompareViewW", "ActualArchiveCompareView");
+            AddView("ArchiveGroupReceiptViewW", "ArchiveGroupReceiptView");
+            AddView("BudgetGroupMovementViewW", "BudgetGroupMovementView");
+            AddView("BudgetServiceReportTabViewW", "BudgetServiceReportTabView");
+            AddView("BudgetProjectReportTabViewW", "BudgetProjectReportTabView");
+            AddView("BudgetLedgerSideTabViewW", "BudgetLedgerSideTabView");
+            AddView("BudgetCdTypeHeaderViewW", "BudgetCdTypeHeaderView");
+            AddView("ActualValuesViewW", "ActualValuesView");
+            AddView("FixedAssetBudgetDefinitionViewW", "FixedAssetBudgetDefinitionView");
+            AddView("FixedAssetBudgetLineViewW", "FixedAssetBudgetLineView");
         }
 
         static void AddView(string resourceName, string fileName)
@@ -152,6 +226,8 @@ SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
 
         private void RegisterPM()
         {
+            _container.Register<IPMBase, BudgetMainGroupPM>("BudgetMainGroupPM");
+            _container.Register<IPMBase, BudgetDepartmentPM>("BudgetDepartmentPM");
             _container.Register<IPMBase, BudgetTypeListPM>("BudgetTypeListPM");
             _container.Register<IPMBase, ExpenseAccountListPM>("ExpenseAccountListPM");
             _container.Register<IPMBase, IncomeAccountListPM>("IncomeAccountListPM");
@@ -166,39 +242,99 @@ SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
             _container.Register<IPMBase, BudgetWorkbookPM>("BudgetWorkbookPM");
             _container.Register<IPMBase, ActualEntryPM>("ActualEntryPM");
             _container.Register<IPMBase, IncomeBreakdownPM>("IncomeBreakdownPM");
-            _container.Register<IPMBase, PriorYearTransferPM>("PriorYearTransferPM");
             _container.Register<IPMBase, ArchiveListPM>("ArchiveListPM");
+            _container.Register<IPMBase, ArchiveSalesPM>("ArchiveSalesPM");
+            _container.Register<IPMBase, ArchiveExpensePM>("ArchiveExpensePM");
+            _container.Register<IPMBase, ArchiveIncomePM>("ArchiveIncomePM");
+            _container.Register<IPMBase, ArchiveForexPM>("ArchiveForexPM");
             _container.Register<IPMBase, YearComparePM>("YearComparePM");
+            _container.Register<IPMBase, WashKgChartPM>("WashKgChartPM");
+            _container.Register<IPMBase, ProfitChartPM>("ProfitChartPM");
+            _container.Register<IPMBase, BudgetGroupChartPM>("BudgetGroupChartPM");
+            _container.Register<IPMBase, YearCompareCariPM>("YearCompareCariPM");
+            _container.Register<IPMBase, YearCompareResultPM>("YearCompareResultPM");
+            _container.Register<IPMBase, YearCompareBookPM>("YearCompareBookPM");
+            _container.Register<IPMBase, YearCompareCostPM>("YearCompareCostPM");
+            _container.Register<IPMBase, YearCompareProjectPM>("YearCompareProjectPM");
+            _container.Register<IPMBase, YearCompareAccountPM>("YearCompareAccountPM");
+            _container.Register<IPMBase, YearCompareIncomePM>("YearCompareIncomePM");
+            _container.Register<IPMBase, YearCompareSalesPM>("YearCompareSalesPM");
+            _container.Register<IPMBase, YearCompareGroupPM>("YearCompareGroupPM");
+            _container.Register<IPMBase, IncomeAccountYearComparePM>("IncomeAccountYearComparePM");
+            _container.Register<IPMBase, CustomerTonnageComparePM>("CustomerTonnageComparePM");
+            _container.Register<IPMBase, BudgetDetailReportPM>("BudgetDetailReportPM");
             _container.Register<IPMBase, ExpenseSummaryComparePM>("ExpenseSummaryComparePM");
-            _container.Register<IPMBase, AntGrupBudgetScreenPM>("AntGrupBudgetScreenPM");
-            _container.Register<IPMBase, AntYonetimBudgetScreenPM>("AntYonetimBudgetScreenPM");
-            _container.Register<IPMBase, AntHizmet740BudgetScreenPM>("AntHizmet740BudgetScreenPM");
-            _container.Register<IPMBase, AntSatisBudgetScreenPM>("AntSatisBudgetScreenPM");
+            _container.Register<IPMBase, AntGroupBudgetScreenPM>("AntGroupBudgetScreenPM");
+            _container.Register<IPMBase, AntManagementBudgetScreenPM>("AntManagementBudgetScreenPM");
+            _container.Register<IPMBase, AntService740BudgetScreenPM>("AntService740BudgetScreenPM");
+            _container.Register<IPMBase, AntSalesBudgetScreenPM>("AntSalesBudgetScreenPM");
             _container.Register<IPMBase, PlaceActualPM>("PlaceActualPM");
             _container.Register<IPMBase, CoverTemplatePM>("CoverTemplatePM");
+            _container.Register<IPMBase, BudgetReportGenelPM>("BudgetReportGenelPM");
+            _container.Register<IPMBase, BudgetReportIcmalPM>("BudgetReportIcmalPM");
+            _container.Register<IPMBase, BudgetReportKapakPM>("BudgetReportKapakPM");
+            _container.Register<IPMBase, BudgetDetailReportAccountPM>("BudgetDetailReportAccountPM");
+            _container.Register<IPMBase, BudgetDetailReportCostPM>("BudgetDetailReportCostPM");
+            _container.Register<IPMBase, EstimatedBudgetPM>("EstimatedBudgetPM");
+            _container.Register<IPMBase, ArchiveBudgetReportPM>("ArchiveBudgetReportPM");
+            _container.Register<IPMBase, ActualIcmalPM>("ActualIcmalPM");
+            _container.Register<IPMBase, EstimatedBudgetCoverPM>("EstimatedBudgetCoverPM");
+            _container.Register<IPMBase, EstimatedForecastPM>("EstimatedForecastPM");
+            _container.Register<IPMBase, ActualValuesPM>("ActualValuesPM");
+            _container.Register<IPMBase, LaundryGroupPM>("LaundryGroupPM");
+            _container.Register<IPMBase, ExpenseBudgetReviewPM>("ExpenseBudgetReviewPM");
+            _container.Register<IPMBase, MonthlyBudgetActualPM>("MonthlyBudgetActualPM");
+            _container.Register<IPMBase, SalesTonnagePM>("SalesTonnagePM");
+            _container.Register<IPMBase, SalesCategoryPM>("SalesCategoryPM");
+            _container.Register<IPMBase, RevenueBudgetComparePM>("RevenueBudgetComparePM");
+            _container.Register<IPMBase, InvoiceTonnagePM>("InvoiceTonnagePM");
+            _container.Register<IPMBase, IncomeStatementPM>("IncomeStatementPM");
+            _container.Register<IPMBase, AssetBudgetBoardPM>("AssetBudgetBoardPM");
+            _container.Register<IPMBase, RevenueBudgetActualPM>("RevenueBudgetActualPM");
+            _container.Register<IPMBase, MonthlyIncomeStatementPM>("MonthlyIncomeStatementPM");
+            _container.Register<IPMBase, MainGroupRevenuePM>("MainGroupRevenuePM");
+            _container.Register<IPMBase, IncomeAccountTrialPM>("IncomeAccountTrialPM");
+            _container.Register<IPMBase, ExpenseAccountTrialPM>("ExpenseAccountTrialPM");
+            _container.Register<IPMBase, Control6100PM>("Control6100PM");
+            _container.Register<IPMBase, Control6200PM>("Control6200PM");
+            _container.Register<IPMBase, Control6300PM>("Control6300PM");
+            _container.Register<IPMBase, Control6400PM>("Control6400PM");
+            _container.Register<IPMBase, Control6500PM>("Control6500PM");
+            _container.Register<IPMBase, Control6600PM>("Control6600PM");
+            _container.Register<IPMBase, Control6700PM>("Control6700PM");
+            _container.Register<IPMBase, Control6800PM>("Control6800PM");
+            _container.Register<IPMBase, Control6900PM>("Control6900PM");
+            _container.Register<IPMBase, FixedAssetBudgetPM>("FixedAssetBudgetPM");
+            _container.Register<IPMBase, FixedAssetBudgetReportPM>("FixedAssetBudgetReportPM");
+            _container.Register<IPMBase, TonnageExcelMatchPM>("TonnageExcelMatchPM");
+            _container.Register<IPMBase, BudgetArchivePM>("BudgetArchivePM");
+            _container.Register<IPMBase, PeriodClosePM>("PeriodClosePM");
+            _container.Register<IPMBase, ActualArchiveComparePM>("ActualArchiveComparePM");
+            _container.Register<IPMBase, ArchiveGroupReceiptPM>("ArchiveGroupReceiptPM");
+            _container.Register<IPMBase, BudgetGroupMovementPM>("BudgetGroupMovementPM");
+            _container.Register<IPMBase, FixedAssetBudgetDefinitionPM>("FixedAssetBudgetDefinitionPM");
+            _container.Register<IPMBase, FixedAssetBudgetLinePM>("FixedAssetBudgetLinePM");
         }
 
         private void RegisterReports()
         {
             _container.Register<IReport, BudgetMainGroupList>(BudgetMainGroupBO.ListName);
+            _container.Register<IReport, BudgetDepartmentList>(BudgetDepartmentBO.ListName);
+            _container.Register<IReport, IncomeBudgetAccountList>(IncomeBudgetAccountList.ListName);
+            _container.Register<IReport, ExpenseBudgetAccountList>(ExpenseBudgetAccountList.ListName);
+            _container.Register<IReport, SystemAccountCardList>(SystemAccountCardList.ListName);
 
             _container.Register<IReport, BudgetCoverRpr>(BudgetCoverRpr.ReportName);
+            _container.Register<IReport, EstimatedBudgetCoverRpr>(EstimatedBudgetCoverRpr.ReportName);
+            _container.Register<IReport, BudgetCoverIcmalRpr>(BudgetCoverIcmalRpr.ReportName);
             _container.Register<IReport, BudgetGroupRpr>(BudgetGroupRpr.ReportName);
             _container.Register<IReport, BudgetCostCenterRpr>(BudgetCostCenterRpr.ReportName);
             _container.Register<IReport, BudgetProjectRpr>(BudgetProjectRpr.ReportName);
             _container.Register<IReport, BudgetAccountRpr>(BudgetAccountRpr.ReportName);
-            _container.Register<IReport, IncomeBudgetRpr>(IncomeBudgetRpr.ReportName);
             _container.Register<IReport, ExpensePlaceRpr>(ExpensePlaceRpr.ReportName);
-            _container.Register<IReport, AntGrupRpr>(AntGrupRpr.ReportName);
-            _container.Register<IReport, AntYonetimRpr>(AntYonetimRpr.ReportName);
-            _container.Register<IReport, AntHizmet740Rpr>(AntHizmet740Rpr.ReportName);
-            _container.Register<IReport, AntSatisRpr>(AntSatisRpr.ReportName);
-            _container.Register<IReport, CustomerTonajRpr>(CustomerTonajRpr.ReportName);
-            _container.Register<IReport, SalesTonajRpr>(SalesTonajRpr.ReportName);
-            _container.Register<IReport, MainGroupExpenseRpr>(MainGroupExpenseRpr.ReportName);
-            _container.Register<IReport, InvoiceTonajRpr>(InvoiceTonajRpr.ReportName);
-            _container.Register<IReport, DistributionRpr>(DistributionRpr.ReportName);
-            _container.Register<IReport, DistributionSummaryRpr>(DistributionSummaryRpr.ReportName);
+            _container.Register<IReport, InvoiceTonnageRpr>(InvoiceTonnageRpr.ReportName);
+            _container.Register<IReport, IncomeAccountYearCompareRpr>(IncomeAccountYearCompareRpr.ReportName);
+            _container.Register<IReport, ExpenseAccountYearCompareRpr>(ExpenseAccountYearCompareRpr.ReportName);
         }
 
         public void RegisterCoreDocuments()

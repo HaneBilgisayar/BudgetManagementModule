@@ -65,7 +65,7 @@
             <live:LiveComboBoxEdit Width="80" Margin="0,0,10,0" ItemsSource="{Binding YearList}" EditValue="{Binding Year, Mode=TwoWay}"/>
             <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Ay}"/>
             <live:LiveComboBoxEdit Width="120" Margin="0,0,10,0" ItemsSource="{Binding MonthList}" DisplayMember="Value" ValueMember="Key" EditValue="{Binding Month, Mode=TwoWay}"/>
-            <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Getir}" Command="{Binding CmdList[ExpenseSummaryGetirCommand]}"/>
+            <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Getir}" Command="{Binding CmdList[ExpenseSummaryRefreshCommand]}"/>
             <live:LiveButton MinWidth="100" Margin="0,0,6,0" Content="{lange:TranslateExtension &quot;Excel'e aktar&quot;}" Command="{Binding CmdList[ExpenseSummaryExcelCommand]}"/>
         </WrapPanel>
 
@@ -103,11 +103,12 @@
             </ListBox>
         </Border>
 
-        <dxg:GridControl x:Name="gridExpenseSummary" Grid.Row="3" Margin="5,0,5,0" SelectionMode="Row">
-            <dxg:GridControl.View>
-                <dxg:TableView ShowGroupPanel="False" AllowEditing="False" NavigationStyle="Row" AutoWidth="False"/>
-            </dxg:GridControl.View>
-        </dxg:GridControl>
+        <live:LiveGridControl x:Name="gridExpenseSummary" Grid.Row="3" Margin="5,0,5,0" SelectionMode="Row"
+                              EnableSaveLayout="False" AllowNewRow="False" AllowDeleteRow="False">
+            <live:LiveGridControl.View>
+                <live:ReceiptView AllowEditing="False" ShowGroupPanel="False" NavigationStyle="Row" AutoWidth="False" UseEvenRowBackground="False"/>
+            </live:LiveGridControl.View>
+        </live:LiveGridControl>
 
         <TextBlock Grid.Row="4" Margin="6,4,6,6" TextWrapping="Wrap" Text="{Binding StatusText}"/>
     </Grid>

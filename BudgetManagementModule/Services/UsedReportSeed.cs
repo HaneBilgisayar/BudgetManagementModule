@@ -7,13 +7,13 @@ using BudgetManagementModule.Common;
 namespace BudgetManagementModule.Services
 {
     /// <summary>
-    /// Kullanılan üç rapor tanımı: 001 (a) Ana grup detay, Bütçe Raporu, Bütçe Kapak.
-    /// Şirkette yoksa açılışta yazılır. Kayıtlı tanıma dokunulmaz.
+    /// Kullanılan üç rapor tanımı: Ana Grup Detay, Bütçe Raporu, Bütçe Kapak.
+    /// Şirkette yoksa açılışta yazılır. Kayıtlı satırın formülü durur; eski tonaj etiketi Aylık Yıkama KG olur.
     /// </summary>
     public static class UsedReportSeed
     {
         public const string GelirCode = "butceraporgelirgider";
-        public const string GelirName = "001 (a) Ana grup detay";
+        public const string GelirName = "Ana Grup Detay";
         public const string BudgetCode = "tahminibutce";
         public const string BudgetName = "Bütçe Raporu";
         public const string CoverCode = "tahminibutcekapak";
@@ -26,52 +26,17 @@ namespace BudgetManagementModule.Services
             LastNote = null;
             if (companyId <= 0)
                 return null;
-
-            DataTable ready = BudgetDb.Query("UsedReady", @"
-IF OBJECT_ID(N'Erp_BudgetReport', N'U') IS NULL
-BEGIN
-  SELECT CAST(0 AS INT) AS HasTable, CAST(NULL AS INT) AS BudgetId, CAST(NULL AS INT) AS GelirId,
-         CAST(NULL AS INT) AS CoverId, CAST(NULL AS INT) AS ExtraGelir, CAST(0 AS INT) AS BucketsOk;
-  RETURN;
-END
-SELECT CAST(1 AS INT) AS HasTable,
-  b.RecId AS BudgetId, src.RecId AS GelirId, c.RecId AS CoverId, extra.RecId AS ExtraGelir,
-  CASE WHEN g.RecId IS NOT NULL AND m.RecId IS NOT NULL THEN 1 ELSE 0 END AS BucketsOk
-FROM (SELECT @C AS CompanyId) x
-LEFT JOIN Erp_BudgetReport b WITH (NOLOCK)
-  ON b.CompanyId = x.CompanyId AND b.ReportCode = @Budget AND ISNULL(b.IsDeleted,0)=0
-LEFT JOIN Erp_BudgetReport src WITH (NOLOCK)
-  ON src.RecId = b.SourceReportId AND ISNULL(src.IsDeleted,0)=0 AND ISNULL(src.ReportLevel,1)=1
-LEFT JOIN Erp_BudgetReport c WITH (NOLOCK)
-  ON c.CompanyId = x.CompanyId AND c.ReportCode = @Cover AND ISNULL(c.IsDeleted,0)=0
-LEFT JOIN Erp_BudgetReport extra WITH (NOLOCK)
-  ON extra.CompanyId = x.CompanyId AND extra.ReportCode = @Gelir AND ISNULL(extra.IsDeleted,0)=0
- AND extra.RecId <> ISNULL(src.RecId, 0)
-OUTER APPLY (
-  SELECT TOP 1 l.RecId
-  FROM Erp_BudgetReportLine l WITH (NOLOCK)
-  WHERE l.CompanyId = x.CompanyId AND l.ReportId = src.RecId AND l.LineCode = N'GELIR'
-    AND ISNULL(l.IsDeleted,0)=0 AND ISNULL(l.InUse,0)=1
-    AND EXISTS (SELECT 1 FROM Erp_BudgetReportSource s WITH (NOLOCK)
-                WHERE s.LineId = l.RecId AND ISNULL(s.IsDeleted,0)=0 AND s.SourceKind = N'Fact')
-) g
-OUTER APPLY (
-  SELECT TOP 1 l.RecId
-  FROM Erp_BudgetReportLine l WITH (NOLOCK)
-  WHERE l.CompanyId = x.CompanyId AND l.ReportId = src.RecId AND l.LineCode = N'MASRAF'
-    AND ISNULL(l.IsDeleted,0)=0 AND ISNULL(l.InUse,0)=1
-    AND EXISTS (SELECT 1 FROM Erp_BudgetReportSource s WITH (NOLOCK)
-                WHERE s.LineId = l.RecId AND ISNULL(s.IsDeleted,0)=0 AND s.SourceKind = N'Fact')
-) m", BudgetDb.Args("C", companyId, "Budget", BudgetCode, "Cover", CoverCode, "Gelir", GelirCode));
-            if (ready.Rows.Count == 0 || BudgetDb.Int(ready.Rows[0]["HasTable"]) == 0)
+            int ready = DefinitionReady(companyId);
+            if (ready < 0)
                 return BudgetReportSeed.MissingTableMessage();
-            DataRow probe = ready.Rows[0];
-            if (BudgetDb.Int(probe["BudgetId"]) > 0 && BudgetDb.Int(probe["GelirId"]) > 0 && BudgetDb.Int(probe["CoverId"]) > 0
-                && BudgetDb.Int(probe["BucketsOk"]) == 1 && BudgetDb.Int(probe["ExtraGelir"]) == 0)
+            if (ready > 0)
                 return null;
-
-            if (!BudgetReportSeed.TableExists())
-                return BudgetReportSeed.MissingTableMessage();
+            string renamed = RenameTonajLabel(companyId, userId);
+            if (!string.IsNullOrEmpty(renamed))
+                return renamed;
+            string aligned = AlignEbitda(companyId, userId);
+            if (!string.IsNullOrEmpty(aligned))
+                return aligned;
 
             int catalogGelir = ActiveId(companyId, GelirCode);
             int budget = ActiveId(companyId, BudgetCode);
@@ -113,20 +78,218 @@ OUTER APPLY (
                 Report(sb, "@CoverId", CoverCode, CoverName, 3, "@BudgetId", false, false, 30);
                 AppendCover(sb);
             }
+            else if (cover > 0 && budget > 0 && LineCount(companyId, cover) == 0)
+            {
+                sb.Append("SET @CoverId = ").Append(cover).AppendLine(";");
+                sb.Append("SET @BudgetId = ").Append(budget).AppendLine(";");
+                AppendCover(sb);
+            }
 
             string note = gelir > 0 ? AppendBuckets(sb, companyId, gelir) : null;
+            RewriteCoverSources(sb);
             if (catalogGelir > 0 && catalogGelir != gelir && !Referenced(companyId, catalogGelir))
                 DropReport(sb, catalogGelir);
             string text = sb.ToString();
             if (text.IndexOf("INSERT INTO", StringComparison.Ordinal) < 0
                 && text.IndexOf("UPDATE ", StringComparison.Ordinal) < 0
                 && text.IndexOf("DELETE ", StringComparison.Ordinal) < 0)
-                return null;
+                return CoverCatalogSync.Ensure(companyId, userId);
             string error = BudgetDb.Execute(text, BudgetDb.Args("CompanyId", companyId, "UserId", userId));
             if (!string.IsNullOrEmpty(error))
                 return error;
             LastNote = note;
-            return null;
+            return CoverCatalogSync.Ensure(companyId, userId);
+        }
+
+        /// <summary>
+        /// Üç rapor, seviye 1 kaynak, GELİR ve MASRAF fiş satırı, kapak sırası ve eski formül kalmamışsa 1.
+        /// Tablo yoksa -1. Eksik veya eski kayıt varsa 0; yazma yolu o zaman açılır.
+        /// </summary>
+        static int DefinitionReady(int companyId)
+        {
+            object value = BudgetDb.Scalar(DefinitionReadySql(), BudgetDb.Args("C", companyId));
+            return BudgetDb.Int(value);
+        }
+
+        static string DefinitionReadySql()
+        {
+            return @"
+IF OBJECT_ID(N'Erp_BudgetReport', N'U') IS NULL
+BEGIN
+    SELECT -1;
+END
+ELSE
+BEGIN
+    DECLARE @BudgetId INT, @CoverId INT, @GelirId INT, @Ready INT;
+    SET @Ready = 1;
+    SELECT TOP 1 @BudgetId = RecId FROM Erp_BudgetReport WITH (NOLOCK)
+    WHERE CompanyId = @C AND ReportCode = N'tahminibutce' AND ISNULL(IsDeleted, 0) = 0;
+    SELECT TOP 1 @CoverId = RecId FROM Erp_BudgetReport WITH (NOLOCK)
+    WHERE CompanyId = @C AND ReportCode = N'tahminibutcekapak' AND ISNULL(IsDeleted, 0) = 0;
+    SELECT TOP 1 @GelirId = src.RecId
+    FROM Erp_BudgetReport r WITH (NOLOCK)
+    INNER JOIN Erp_BudgetReport src WITH (NOLOCK) ON src.RecId = r.SourceReportId
+    WHERE r.CompanyId = @C AND r.RecId = @BudgetId AND ISNULL(r.IsDeleted, 0) = 0
+      AND ISNULL(src.IsDeleted, 0) = 0 AND ISNULL(src.ReportLevel, 1) = 1;
+    IF @BudgetId IS NULL OR @CoverId IS NULL OR @GelirId IS NULL SET @Ready = 0;
+    IF @Ready = 1 AND NOT EXISTS (
+        SELECT 1 FROM Erp_BudgetReport WITH (NOLOCK)
+        WHERE CompanyId = @C AND RecId = @CoverId AND ISNULL(IsDeleted, 0) = 0 AND ISNULL(SourceReportId, 0) = @BudgetId)
+        SET @Ready = 0;
+    IF @Ready = 1 AND (
+        SELECT COUNT(*) FROM Erp_BudgetReportLine WITH (NOLOCK)
+        WHERE CompanyId = @C AND ReportId = @CoverId AND ISNULL(IsDeleted, 0) = 0) <> 50
+        SET @Ready = 0;
+    IF @Ready = 1 AND EXISTS (
+        SELECT 1
+        FROM (
+            SELECT LineCode, ROW_NUMBER() OVER (ORDER BY SortOrder, RecId) AS Rn
+            FROM Erp_BudgetReportLine WITH (NOLOCK)
+            WHERE CompanyId = @C AND ReportId = @CoverId AND ISNULL(IsDeleted, 0) = 0
+        ) x
+        INNER JOIN (VALUES
+            (1, N'TONAJ'), (2, N'KUR'), (3, N'GELIR_HDR'), (4, N'YIKAMA'), (5, N'KURU'),
+            (6, N'DIS_CAMASIR'), (7, N'TEKSTIL_KIRA'), (8, N'NAKLIYE_GEL'), (9, N'TEKSTIL_SATIS'),
+            (10, N'OZEL'), (11, N'DIGER_HIZMET'), (12, N'YEMEK_SATIS'), (13, N'SOGUK_DEPO'),
+            (14, N'DIGER_SATIS'), (15, N'PRIM'), (16, N'DIGER_FAAL'), (17, N'GAP17'),
+            (18, N'GELIR_TOP'), (19, N'BRUT_KG'), (20, N'SATIS_KG'), (21, N'NET_KG'),
+            (22, N'FX_GELIR'), (23, N'GIDER_HDR'), (24, N'HIZMET'), (25, N'PAZARLAMA'),
+            (26, N'YONETIM'), (27, N'FINANS_780'), (28, N'ISKONTO_IADE'), (29, N'GIDER_ARA'),
+            (30, N'DETERJAN'), (31, N'AMBALAJ'), (32, N'SU_ATIK'), (33, N'PERSONEL'),
+            (34, N'ELEKTRIK'), (35, N'GAZ'), (36, N'ARAC_LOJISTIK'), (37, N'BAKIM'),
+            (38, N'DIGER'), (39, N'AMORTISMAN'), (40, N'FINANS'), (41, N'KUR_FARK'),
+            (42, N'GIDER_TOP'), (43, N'GIDER_KG'), (44, N'AMORT_HARIC_KG'), (45, N'EBITDA_KG'),
+            (46, N'KAR'), (47, N'KAR_AMORT'), (48, N'EBITDA'), (49, N'EBITDA_EUR'), (50, N'EBITDA_PCT')
+        ) v(Rn, Code) ON v.Rn = x.Rn
+        WHERE x.LineCode <> v.Code)
+        SET @Ready = 0;
+    IF @Ready = 1 AND (
+        SELECT COUNT(*) FROM (
+            SELECT l.LineCode
+            FROM Erp_BudgetReportLine l WITH (NOLOCK)
+            WHERE l.CompanyId = @C AND l.ReportId = @GelirId
+              AND l.LineCode IN (N'GELIR', N'MASRAF')
+              AND ISNULL(l.IsDeleted, 0) = 0 AND ISNULL(l.InUse, 0) = 1
+              AND EXISTS (
+                  SELECT 1 FROM Erp_BudgetReportSource s WITH (NOLOCK)
+                  WHERE s.LineId = l.RecId AND ISNULL(s.IsDeleted, 0) = 0 AND s.SourceKind = N'Fact')
+            GROUP BY l.LineCode
+        ) q) <> 2
+        SET @Ready = 0;
+    IF @Ready = 1 AND EXISTS (
+        SELECT 1 FROM Erp_BudgetReport g WITH (NOLOCK)
+        WHERE g.CompanyId = @C AND g.ReportCode = N'butceraporgelirgider' AND ISNULL(g.IsDeleted, 0) = 0
+          AND g.RecId <> @GelirId
+          AND NOT EXISTS (
+              SELECT 1 FROM Erp_BudgetReport r WITH (NOLOCK)
+              WHERE r.CompanyId = @C AND r.SourceReportId = g.RecId AND r.RecId <> g.RecId AND ISNULL(r.IsDeleted, 0) = 0)
+          AND NOT EXISTS (
+              SELECT 1 FROM Erp_BudgetReportSource s WITH (NOLOCK)
+              INNER JOIN Erp_BudgetReportLine l WITH (NOLOCK) ON l.RecId = s.LineId
+              WHERE s.CompanyId = @C AND s.RefReportId = g.RecId AND l.ReportId <> g.RecId AND ISNULL(s.IsDeleted, 0) = 0))
+        SET @Ready = 0;
+    IF @Ready = 1 AND EXISTS (
+        SELECT 1 FROM Erp_BudgetReportLine WITH (NOLOCK)
+        WHERE CompanyId = @C AND ISNULL(IsDeleted, 0) = 0
+          AND LineCode IN (N'TONAJ', N'AYLIK_TONAJ')
+          AND Label IN (N'AYLIK TONAJ', N'Aylık Tonaj', N'Aylık tonaj', N'Tonaj'))
+        SET @Ready = 0;
+    IF @Ready = 1 AND EXISTS (
+        SELECT 1 FROM Erp_BudgetReport WITH (NOLOCK)
+        WHERE CompanyId = @C AND ISNULL(IsDeleted, 0) = 0 AND ReportName = N'001 (a) Ana grup detay')
+        SET @Ready = 0;
+    IF @Ready = 1 AND EXISTS (
+        SELECT 1 FROM Erp_BudgetReportSource s WITH (NOLOCK)
+        INNER JOIN Erp_BudgetReportLine l WITH (NOLOCK) ON l.RecId = s.LineId AND l.CompanyId = s.CompanyId
+        WHERE s.CompanyId = @C AND ISNULL(s.IsDeleted, 0) = 0 AND ISNULL(l.IsDeleted, 0) = 0
+          AND (
+            (l.LineCode = N'EBITDA' AND s.SourceKind = N'Formula'
+              AND (s.Formula LIKE N'%-GL13%' OR s.Formula LIKE N'%-DIGER_FAAL%' OR s.Formula LIKE N'%AMORT - FINANS%'))
+            OR (l.LineCode = N'FINANS' AND s.SourceKind = N'Formula'
+              AND (s.Formula IN (" + SqlList(DeadFinance) + @") OR s.Formula LIKE N'%GD06%' OR s.Formula LIKE N'%GÇ40%' OR s.Formula LIKE N'%GC40%'))
+            OR (l.LineCode = N'KUR_FARK' AND s.SourceKind = N'Formula'
+              AND (s.Formula IN (" + SqlList(DeadExchange) + @") OR s.Formula LIKE N'%GD04%' OR s.Formula LIKE N'%GÇ41%' OR s.Formula LIKE N'%GC41%'))
+            OR (s.SourceKind = N'Formula' AND l.LineCode IN (N'HIZMET', N'PAZARLAMA', N'YONETIM', N'FINANS_780', N'AMORTISMAN', N'FINANS', N'KUR_FARK')
+              AND ISNULL(s.Formula, N'') = CASE l.LineCode
+                WHEN N'HIZMET' THEN N'GG.HESAP_740'
+                WHEN N'PAZARLAMA' THEN N'GG.HESAP_760'
+                WHEN N'YONETIM' THEN N'GG.HESAP_770'
+                WHEN N'FINANS_780' THEN N'GG.HESAP_780'
+                WHEN N'AMORTISMAN' THEN N'GG.GÇ32-GG.D:GÇ32|1|FINANS'
+                WHEN N'FINANS' THEN N'GG.D:GÇ32|1|FINANS'
+                WHEN N'KUR_FARK' THEN N'GG.D:GÇ32|1|KUR'
+                ELSE N'__none__' END)
+          ))
+        SET @Ready = 0;
+    IF @Ready = 1 AND EXISTS (
+        SELECT 1
+        FROM Erp_BudgetReportLine l WITH (NOLOCK)
+        INNER JOIN Erp_BudgetReportSource s WITH (NOLOCK) ON s.LineId = l.RecId AND s.CompanyId = l.CompanyId AND ISNULL(s.IsDeleted, 0) = 0
+        INNER JOIN Erp_BudgetReportSourceMember m WITH (NOLOCK) ON m.SourceId = s.RecId AND ISNULL(m.IsDeleted, 0) = 0
+        WHERE l.CompanyId = @C AND ISNULL(l.IsDeleted, 0) = 0
+          AND m.MemberKind = N'MainGroup'
+          AND REPLACE(REPLACE(UPPER(m.MemberCode), N'Ç', N'C'), N'ç', N'c') IN (N'GD04', N'GD06')
+          AND NOT EXISTS (
+              SELECT 1 FROM Erp_BudgetReportSourceMember o WITH (NOLOCK)
+              WHERE o.SourceId = s.RecId AND ISNULL(o.IsDeleted, 0) = 0
+                AND REPLACE(REPLACE(UPPER(o.MemberCode), N'Ç', N'C'), N'ç', N'c') NOT IN (N'GD04', N'GD06')))
+        SET @Ready = 0;
+    IF @Ready = 1 AND OBJECT_ID(N'Erp_BudgetCoverLine', N'U') IS NOT NULL
+    BEGIN
+        DECLARE @OldTonaj INT, @OldEbitda INT, @OldKg INT;
+        EXEC sp_executesql N'
+            SELECT @T = CASE WHEN EXISTS (
+                SELECT 1 FROM Erp_BudgetCoverLine WITH (NOLOCK)
+                WHERE CompanyId = @C AND ISNULL(IsDeleted, 0) = 0 AND LineCode = N''TONAJ''
+                  AND Label IN (N''AYLIK TONAJ'', N''Aylık Tonaj'', N''Aylık tonaj'', N''Tonaj'')) THEN 1 ELSE 0 END,
+                   @E = CASE WHEN EXISTS (
+                SELECT 1 FROM Erp_BudgetCoverLine WITH (NOLOCK)
+                WHERE CompanyId = @C AND ISNULL(IsDeleted, 0) = 0 AND LineCode = N''EBITDA''
+                  AND Formula LIKE N''%AMORT - FINANS%'') THEN 1 ELSE 0 END,
+                   @K = CASE WHEN EXISTS (
+                SELECT 1 FROM Erp_BudgetCoverLine WITH (NOLOCK)
+                WHERE CompanyId = @C AND ISNULL(IsDeleted, 0) = 0 AND LineCode = N''EBITDA_KG''
+                  AND Formula = N''DIV(GIDER - AMORT, TONAJ)'') THEN 1 ELSE 0 END',
+            N'@C INT, @T INT OUTPUT, @E INT OUTPUT, @K INT OUTPUT',
+            @C = @C, @T = @OldTonaj OUTPUT, @E = @OldEbitda OUTPUT, @K = @OldKg OUTPUT;
+        IF ISNULL(@OldTonaj, 0) = 1 OR ISNULL(@OldEbitda, 0) = 1 OR ISNULL(@OldKg, 0) = 1
+            SET @Ready = 0;
+    END
+    SELECT @Ready;
+END";
+        }
+
+        /// <summary>
+        /// Kayıtlı bütçe raporunda kapak 24–27 ve 40–41 kaynaklarını yeni anahtara çeker.
+        /// 24–27, ana grup kartı dolu 6’lı hesaptır. 40 ve 41, GÇ40 ile GÇ41 kartıdır.
+        /// </summary>
+        static void RewriteCoverSources(StringBuilder sb)
+        {
+            sb.AppendLine("UPDATE s SET s.Formula = CASE l.LineCode");
+            sb.AppendLine(" WHEN N'HIZMET' THEN N'GG.HESAP_622'");
+            sb.AppendLine(" WHEN N'PAZARLAMA' THEN N'GG.HESAP_631'");
+            sb.AppendLine(" WHEN N'YONETIM' THEN N'GG.HESAP_632'");
+            sb.AppendLine(" WHEN N'FINANS_780' THEN N'GG.HESAP_66'");
+            sb.AppendLine(" WHEN N'AMORTISMAN' THEN N'GG.GÇ32'");
+            sb.AppendLine(" WHEN N'FINANS' THEN N'GG.GÇ40+GG.GC40'");
+            sb.AppendLine(" WHEN N'KUR_FARK' THEN N'GG.GÇ41+GG.GC41'");
+            sb.AppendLine(" ELSE s.Formula END, s.UpdatedAt=@Now, s.UpdatedBy=@UserId");
+            sb.AppendLine("FROM Erp_BudgetReportSource s");
+            sb.AppendLine("INNER JOIN Erp_BudgetReportLine l ON l.RecId = s.LineId AND l.CompanyId = s.CompanyId");
+            sb.AppendLine("INNER JOIN Erp_BudgetReport r ON r.RecId = l.ReportId AND r.CompanyId = l.CompanyId");
+            sb.Append("WHERE r.CompanyId=@CompanyId AND r.ReportCode=N'").Append(BudgetCode).AppendLine("'");
+            sb.AppendLine(" AND ISNULL(r.IsDeleted,0)=0 AND ISNULL(l.IsDeleted,0)=0 AND ISNULL(s.IsDeleted,0)=0");
+            sb.AppendLine(" AND s.SourceKind=N'Formula'");
+            sb.AppendLine(" AND l.LineCode IN (N'HIZMET', N'PAZARLAMA', N'YONETIM', N'FINANS_780', N'AMORTISMAN', N'FINANS', N'KUR_FARK')");
+            sb.AppendLine(" AND ISNULL(s.Formula, N'') = CASE l.LineCode");
+            sb.AppendLine(" WHEN N'HIZMET' THEN N'GG.HESAP_740'");
+            sb.AppendLine(" WHEN N'PAZARLAMA' THEN N'GG.HESAP_760'");
+            sb.AppendLine(" WHEN N'YONETIM' THEN N'GG.HESAP_770'");
+            sb.AppendLine(" WHEN N'FINANS_780' THEN N'GG.HESAP_780'");
+            sb.AppendLine(" WHEN N'AMORTISMAN' THEN N'GG.GÇ32-GG.D:GÇ32|1|FINANS'");
+            sb.AppendLine(" WHEN N'FINANS' THEN N'GG.D:GÇ32|1|FINANS'");
+            sb.AppendLine(" WHEN N'KUR_FARK' THEN N'GG.D:GÇ32|1|KUR'");
+            sb.AppendLine(" ELSE N'__none__' END;");
         }
 
         static string AppendBuckets(StringBuilder sb, int companyId, int reportId)
@@ -207,7 +370,7 @@ ORDER BY l.RecId", BudgetDb.Args("C", companyId, "R", reportId));
 
         static void AppendBudget(StringBuilder sb)
         {
-            Formula(sb, "@BudgetId", 1, "TONAJ", "AYLIK TONAJ", "Tonaj", "Detail", "Quantity", "Sum", "Yok", "Hizmet", false, "GG.T:*+GG.TONAJ");
+            Formula(sb, "@BudgetId", 1, "TONAJ", "Aylık Yıkama KG", "Tonaj", "Detail", "Quantity", "Sum", "Yok", "Hizmet", false, "GG.T:*+GG.TONAJ");
             Formula(sb, "@BudgetId", 2, "KUR", "KUR", "Kur", "Detail", "ForexRate", "AverageNonZero", "Yok", "Doviz", false, "GG.KUR");
             Head(sb, "@BudgetId", 3, "GELIR_HDR", "GELİRLER", "Gelir");
             Income(sb, 4, "YIKAMA", "YIKAMA GELİRİ", "GL01", "Yok");
@@ -233,10 +396,10 @@ ORDER BY l.RecId", BudgetDb.Args("C", companyId, "R", reportId));
             Formula(sb, "@BudgetId", 22, "NET_KG", "Net Gelir Kg (iade-isk. düşülmüş)", "Sonuc", "Formula", "PerKg", "Recompute", "Yok", "", false, "(GELIR_TOP-DIGER_FAAL-ABS(IADE)-ABS(ISKONTO))/TONAJ");
             Formula(sb, "@BudgetId", 23, "FX_GELIR", "Döviz Gelir", "Sonuc", "Formula", "Fx", "Recompute", "Yok", "", false, "SATIS_KG/KUR");
             Head(sb, "@BudgetId", 24, "GIDER_HDR", "GİDERLER", "Gider");
-            Formula(sb, "@BudgetId", 25, "HIZMET", "Hizmet Maliyeti", "Gider", "Detail", "Amount", "Sum", "Yok", "Hesap", false, "GG.HESAP_740");
-            Formula(sb, "@BudgetId", 26, "PAZARLAMA", "Pazarlama Satış ve Dağ.Gid.", "Gider", "Detail", "Amount", "Sum", "Yok", "Hesap", false, "GG.HESAP_760");
-            Formula(sb, "@BudgetId", 27, "YONETIM", "Yönetim Giderleri", "Gider", "Detail", "Amount", "Sum", "Yok", "Hesap", false, "GG.HESAP_770");
-            Formula(sb, "@BudgetId", 28, "FINANS_780", "Finansman Giderleri", "Gider", "Detail", "Amount", "Sum", "Yok", "Hesap", false, "GG.HESAP_780");
+            Formula(sb, "@BudgetId", 25, "HIZMET", "Hizmet Maliyeti", "Gider", "Detail", "Amount", "Sum", "Yok", "Hesap", false, "GG.HESAP_622");
+            Formula(sb, "@BudgetId", 26, "PAZARLAMA", "Pazarlama Satış ve Dağ.Gid.", "Gider", "Detail", "Amount", "Sum", "Yok", "Hesap", false, "GG.HESAP_631");
+            Formula(sb, "@BudgetId", 27, "YONETIM", "Yönetim Giderleri", "Gider", "Detail", "Amount", "Sum", "Yok", "Hesap", false, "GG.HESAP_632");
+            Formula(sb, "@BudgetId", 28, "FINANS_780", "Finansman Giderleri", "Gider", "Detail", "Amount", "Sum", "Yok", "Hesap", false, "GG.HESAP_66");
             Formula(sb, "@BudgetId", 29, "IADE", "Satıştan İadeler", "Gider", "Detail", "Amount", "Sum", "Iade", "Gelir", true, "GG.IADE:*");
             Formula(sb, "@BudgetId", 30, "ISKONTO", "Satış İskontoları", "Gider", "Detail", "Amount", "Sum", "Iskonto", "Gelir", true, "GG.ISKONTO:*");
             Plain(sb, "@BudgetId", 31, "YEMEK_MAL", "Yemek Maliyeti");
@@ -261,7 +424,6 @@ ORDER BY l.RecId", BudgetDb.Args("C", companyId, "R", reportId));
             Cost(sb, 50, "ARITMA_ELK", "Arıtma Elektrik Gid.", "203");
             Cost(sb, 51, "SU_MAL", "Su Maliyet", "204");
             Cost(sb, 52, "KAZAN_ELK", "Kazan Elektrik", "205");
-            Plain(sb, "@BudgetId", 53, "MAZOT", "Mazot Giderleri");
             Cost(sb, 54, "NAKLIYE", "Nakliye Giderleri", "3");
             Cost(sb, 55, "HABERLESME", "Haberleşme Giderleri", "401", "402");
             Cost(sb, 56, "BURO", "Büro Giderleri", "5");
@@ -279,14 +441,14 @@ ORDER BY l.RecId", BudgetDb.Args("C", companyId, "R", reportId));
             Cost(sb, 68, "DISARIDA", "Dışarıda Yaptırılan Giderler", "17");
             Cost(sb, 69, "VERGI", "Vergi Resim ve Harç,Giderleri", "301", "302", "399");
             Ref(sb, "@BudgetId", "@GelirId", 70, "KKEG", "Kkeg Giderleri", "Gider", "Detail", "Amount", "Sum", "Yok", "MasrafYeri", true, "MASRAF", Group("GÇ31"));
-            Formula(sb, "@BudgetId", 71, "AMORTISMAN", "Amortisman", "Gider", "Detail", "Amount", "Sum", "Amortisman", "MasrafYeri", true, "GG.GÇ32-GG.D:GÇ32|1|FINANS");
-            Formula(sb, "@BudgetId", 72, "FINANS", "Finansman Giderleri", "Gider", "Detail", "Amount", "Sum", "Finansman", "MasrafYeri", true, "GG.D:GÇ32|1|FINANS");
-            Formula(sb, "@BudgetId", 73, "KUR_FARK", "Kur Farkı", "Gider", "Detail", "Amount", "Sum", "Finansman", "MasrafYeri", true, "GG.D:GÇ32|1|KUR");
+            Formula(sb, "@BudgetId", 71, "AMORTISMAN", "Amortisman", "Gider", "Detail", "Amount", "Sum", "Amortisman", "MasrafYeri", true, "GG.GÇ32");
+            Formula(sb, "@BudgetId", 72, "FINANS", "Finansman Giderleri", "Gider", "Detail", "Amount", "Sum", "Finansman", "MasrafYeri", true, SheetOf(BudgetDb.CompanyId, false));
+            Formula(sb, "@BudgetId", 73, "KUR_FARK", "Kur Farkı", "Gider", "Detail", "Amount", "Sum", "Finansman", "MasrafYeri", true, SheetOf(BudgetDb.CompanyId, true));
             Formula(sb, "@BudgetId", 74, "GIDER_TOP", "GİDERLER TOPLAMI", "Gider", "Total", "Amount", "Sum", "Yok", "", false,
                 "IADE+ISKONTO+YEMEK_MAL+SMM",
                 "YIKAMA_DET+KURU_DET+AMBALAJ+KAZAN_KIM+SU_KIMYA+TUZ+ARITMA_KIM+SU+ATIK_SU",
                 "MAAS+YEMEK_GID+SERVIS+IKRAMIYE+PER_DIGER+ELEKTRIK+GAZ+ARITMA_ELK+SU_MAL+KAZAN_ELK",
-                "MAZOT+NAKLIYE+HABERLESME+BURO+BAKIM+MALZEME+SIGORTA+KIRALAMA",
+                "NAKLIYE+HABERLESME+BURO+BAKIM+MALZEME+SIGORTA+KIRALAMA",
                 "SEYAHAT+YIYECEK+TEMSIL+ARAC+BILGI+REKLAM+CESITLI+DISARIDA+VERGI+KKEG",
                 "AMORTISMAN+FINANS+KUR_FARK");
             Formula(sb, "@BudgetId", 75, "GIDER_KG", "Kg Başına Genel Maliyet", "Sonuc", "Formula", "PerKg", "Recompute", "Yok", "", false, "GIDER_TOP/TONAJ");
@@ -294,14 +456,14 @@ ORDER BY l.RecId", BudgetDb.Args("C", companyId, "R", reportId));
             Formula(sb, "@BudgetId", 77, "EBITDA_KG", "E Bitda Kg Maliyet", "Sonuc", "Formula", "PerKg", "Recompute", "Yok", "", false, "(GIDER_TOP-AMORTISMAN-FINANS-KUR_FARK)/TONAJ");
             Formula(sb, "@BudgetId", 78, "KAR", "KAR/ZARAR", "Sonuc", "Formula", "Amount", "Sum", "Yok", "", false, "GELIR_TOP-GIDER_TOP");
             Formula(sb, "@BudgetId", 79, "KAR_AMORT", "Amor. Hariç Kar-Zarar", "Sonuc", "Formula", "Amount", "Sum", "Yok", "", false, "KAR+AMORTISMAN");
-            Formula(sb, "@BudgetId", 80, "EBITDA", "E Bitda", "Sonuc", "Formula", "Amount", "Sum", "Yok", "", false, "KAR_AMORT+FINANS+KUR_FARK-DIGER_FAAL");
+            Formula(sb, "@BudgetId", 80, "EBITDA", "E Bitda", "Sonuc", "Formula", "Amount", "Sum", "Yok", "", false, "KAR_AMORT+FINANS+KUR_FARK");
             Formula(sb, "@BudgetId", 81, "EBITDA_EUR", "E Bitda €", "Sonuc", "Formula", "Fx", "Recompute", "Yok", "", false, "EBITDA/KUR");
             Formula(sb, "@BudgetId", 82, "EBITDA_PCT", "E Bitda %", "Sonuc", "Formula", "Rate", "Recompute", "Yok", "", false, "EBITDA/(GELIR_TOP-DIGER_FAAL-ABS(IADE)-ABS(ISKONTO))*100");
         }
 
         static void AppendCover(StringBuilder sb)
         {
-            Pull(sb, 1, "TONAJ", "AYLIK TONAJ", "Tonaj", "Detail", "Quantity", false, "Yok", "TONAJ");
+            Pull(sb, 1, "TONAJ", "Aylık Yıkama KG", "Tonaj", "Detail", "Quantity", false, "Yok", "TONAJ");
             Pull(sb, 2, "KUR", "KUR", "Kur", "Detail", "ForexRate", false, "Yok", "KUR");
             Head(sb, "@CoverId", 3, "GELIR_HDR", "GELİRLER", "Gelir");
             Pull(sb, 4, "YIKAMA", "YIKAMA GELİRİ", "Gelir", "Detail", "Amount", true, "Yok", "YIKAMA");
@@ -340,7 +502,7 @@ ORDER BY l.RecId", BudgetDb.Args("C", companyId, "R", reportId));
             Pull(sb, 37, "BAKIM", "Bakım Onarım Giderleri", "Gider", "Detail", "Amount", true, "Yok", "BAKIM");
             Pull(sb, 38, "DIGER", "Diğer Giderler", "Gider", "Detail", "Amount", true, "Yok",
                 "YEMEK_MAL", "SMM", "KAZAN_KIM", "SU_KIMYA", "TUZ", "ARITMA_KIM",
-                "ARITMA_ELK", "SU_MAL", "KAZAN_ELK", "MAZOT", "HABERLESME", "BURO",
+                "ARITMA_ELK", "SU_MAL", "KAZAN_ELK", "HABERLESME", "BURO",
                 "MALZEME", "SIGORTA", "KIRALAMA", "SEYAHAT", "YIYECEK", "TEMSIL",
                 "BILGI", "REKLAM", "CESITLI", "DISARIDA", "VERGI", "KKEG");
             Pull(sb, 39, "AMORTISMAN", "Amortisman", "Gider", "Detail", "Amount", true, "Amortisman", "AMORTISMAN");
@@ -514,12 +676,128 @@ WHERE s.CompanyId=@C AND s.RefReportId=@Id AND l.ReportId<>@Id AND ISNULL(s.IsDe
             sb.AppendLine("DELETE FROM Erp_BudgetReport WHERE RecId=" + reportId + " AND CompanyId=@CompanyId;");
         }
 
+        /// <summary>
+        /// E Bitda kapak formülüdür: amortisman hariç kara finansman ve kur farkı eklenir.
+        /// Diğer faaliyet geliri düşülmez. Finansman GÇ33, kur farkı GÇ34'tür.
+        /// </summary>
+        static string AlignEbitda(int companyId, int userId)
+        {
+            string finance = SheetOf(companyId, false);
+            string exchange = SheetOf(companyId, true);
+            string financeList = SqlList(DeadFinance);
+            string exchangeList = SqlList(DeadExchange);
+            string sql = @"
+UPDATE s
+SET Formula = REPLACE(REPLACE(REPLACE(s.Formula, N'-DIGER_FAAL', N''), N'-GL13', N''), N'KAR + AMORT - FINANS', N'KAR + AMORT + FINANS'),
+    UpdatedAt = GETDATE(), UpdatedBy = @UserId
+FROM Erp_BudgetReportSource s
+INNER JOIN Erp_BudgetReportLine l ON l.RecId = s.LineId AND l.CompanyId = s.CompanyId
+WHERE s.CompanyId = @CompanyId AND ISNULL(s.IsDeleted,0) = 0 AND ISNULL(l.IsDeleted,0) = 0
+  AND l.LineCode = N'EBITDA' AND s.SourceKind = N'Formula'
+  AND (s.Formula LIKE N'%-GL13%' OR s.Formula LIKE N'%-DIGER_FAAL%' OR s.Formula LIKE N'%AMORT - FINANS%');
+UPDATE s
+SET Formula = N'" + finance + @"', UpdatedAt = GETDATE(), UpdatedBy = @UserId
+FROM Erp_BudgetReportSource s
+INNER JOIN Erp_BudgetReportLine l ON l.RecId = s.LineId AND l.CompanyId = s.CompanyId
+WHERE s.CompanyId = @CompanyId AND ISNULL(s.IsDeleted,0) = 0 AND ISNULL(l.IsDeleted,0) = 0
+  AND l.LineCode = N'FINANS' AND s.SourceKind = N'Formula'
+  AND (s.Formula IN (" + financeList + @") OR s.Formula LIKE N'%GD06%' OR s.Formula LIKE N'%GÇ40%' OR s.Formula LIKE N'%GC40%');
+UPDATE s
+SET Formula = N'" + exchange + @"', UpdatedAt = GETDATE(), UpdatedBy = @UserId
+FROM Erp_BudgetReportSource s
+INNER JOIN Erp_BudgetReportLine l ON l.RecId = s.LineId AND l.CompanyId = s.CompanyId
+WHERE s.CompanyId = @CompanyId AND ISNULL(s.IsDeleted,0) = 0 AND ISNULL(l.IsDeleted,0) = 0
+  AND l.LineCode = N'KUR_FARK' AND s.SourceKind = N'Formula'
+  AND (s.Formula IN (" + exchangeList + @") OR s.Formula LIKE N'%GD04%' OR s.Formula LIKE N'%GÇ41%' OR s.Formula LIKE N'%GC41%');
+UPDATE l
+SET l.IsDeleted = 1, l.InUse = 0, l.UpdatedAt = GETDATE(), l.UpdatedBy = @UserId
+FROM Erp_BudgetReportLine l
+INNER JOIN Erp_BudgetReportSource s ON s.LineId = l.RecId AND s.CompanyId = l.CompanyId AND ISNULL(s.IsDeleted,0) = 0
+INNER JOIN Erp_BudgetReportSourceMember m ON m.SourceId = s.RecId AND ISNULL(m.IsDeleted,0) = 0
+WHERE l.CompanyId = @CompanyId AND ISNULL(l.IsDeleted,0) = 0
+  AND m.MemberKind = N'MainGroup'
+  AND REPLACE(REPLACE(UPPER(m.MemberCode), N'Ç', N'C'), N'ç', N'c') IN (N'GD04', N'GD06')
+  AND NOT EXISTS (
+      SELECT 1 FROM Erp_BudgetReportSourceMember o
+      WHERE o.SourceId = s.RecId AND ISNULL(o.IsDeleted,0) = 0
+        AND REPLACE(REPLACE(UPPER(o.MemberCode), N'Ç', N'C'), N'ç', N'c') NOT IN (N'GD04', N'GD06'));
+IF OBJECT_ID(N'Erp_BudgetCoverLine', N'U') IS NOT NULL
+BEGIN
+UPDATE Erp_BudgetCoverLine
+SET Formula = N'KAR + AMORT + FINANS'
+WHERE CompanyId = @CompanyId AND ISNULL(IsDeleted,0) = 0 AND LineCode = N'EBITDA'
+  AND Formula LIKE N'%AMORT - FINANS%';
+UPDATE Erp_BudgetCoverLine
+SET Formula = N'DIV(GIDER - AMORT - FINANS, TONAJ)',
+    YearFormula = N'DIV(Y(GIDER_TOP) - AMORT - FINANS, Y(TONAJ))'
+WHERE CompanyId = @CompanyId AND ISNULL(IsDeleted,0) = 0 AND LineCode = N'EBITDA_KG'
+  AND Formula = N'DIV(GIDER - AMORT, TONAJ)';
+END";
+            return BudgetDb.Execute(sql, BudgetDb.Args("CompanyId", companyId, "UserId", userId));
+        }
+
+        static readonly string[] DeadFinance =
+        {
+            "780:GÇ33", "780:GC33", "GG.GÇ33", "GG.GC33", "GG.GÇ40", "GG.GC40", "GG.GÇ40+GG.GC40", "GG.D:GÇ32|1|FINANS", "GG.GD06"
+        };
+
+        static readonly string[] DeadExchange =
+        {
+            "780:GÇ34", "780:GC34", "GG.GÇ34", "GG.GC34", "GG.GÇ41", "GG.GC41", "GG.GÇ41+GG.GC41", "GG.D:GÇ32|1|KUR", "GG.GD04"
+        };
+
+        static string SqlList(string[] values)
+        {
+            StringBuilder sb = new StringBuilder();
+            foreach (string value in values)
+            {
+                if (sb.Length > 0)
+                    sb.Append(", ");
+                sb.Append("N'").Append(value.Replace("'", "''")).Append("'");
+            }
+            return sb.ToString();
+        }
+
+        static string SheetOf(int companyId, bool exchange)
+        {
+            return exchange ? "GG.GÇ34" : "GG.GÇ33";
+        }
+
+        static string RenameTonajLabel(int companyId, int userId)
+        {
+            string sql = @"
+UPDATE Erp_BudgetReportLine
+SET Label = N'Aylık Yıkama KG', UpdatedAt = GETDATE(), UpdatedBy = @UserId
+WHERE CompanyId = @CompanyId AND ISNULL(IsDeleted,0) = 0
+  AND LineCode IN (N'TONAJ', N'AYLIK_TONAJ')
+  AND Label IN (N'AYLIK TONAJ', N'Aylık Tonaj', N'Aylık tonaj', N'Tonaj');
+IF OBJECT_ID(N'Erp_BudgetCoverLine', N'U') IS NOT NULL
+UPDATE Erp_BudgetCoverLine
+SET Label = N'Aylık Yıkama KG'
+WHERE CompanyId = @CompanyId AND ISNULL(IsDeleted,0) = 0
+  AND LineCode = N'TONAJ'
+  AND Label IN (N'AYLIK TONAJ', N'Aylık Tonaj', N'Aylık tonaj', N'Tonaj');
+UPDATE Erp_BudgetReport
+SET ReportName = N'Ana Grup Detay'
+WHERE CompanyId = @CompanyId AND ISNULL(IsDeleted,0) = 0
+  AND ReportName = N'001 (a) Ana grup detay';";
+            return BudgetDb.Execute(sql, BudgetDb.Args("CompanyId", companyId, "UserId", userId));
+        }
+
         static int ActiveId(int companyId, string code)
         {
             object id = BudgetDb.Scalar(
                 "SELECT TOP 1 RecId FROM Erp_BudgetReport WITH (NOLOCK) WHERE CompanyId=@C AND ReportCode=@Code AND ISNULL(IsDeleted,0)=0",
                 BudgetDb.Args("C", companyId, "Code", code));
             return BudgetDb.Int(id);
+        }
+
+        static int LineCount(int companyId, int reportId)
+        {
+            object count = BudgetDb.Scalar(
+                "SELECT COUNT(1) FROM Erp_BudgetReportLine WITH (NOLOCK) WHERE CompanyId=@C AND ReportId=@R AND ISNULL(IsDeleted,0)=0",
+                BudgetDb.Args("C", companyId, "R", reportId));
+            return BudgetDb.Int(count);
         }
 
         static int AnyId(int companyId, string code)

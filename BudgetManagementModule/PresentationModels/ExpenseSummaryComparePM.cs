@@ -85,8 +85,8 @@ namespace BudgetManagementModule.PresentationModels
         {
             base.Init();
             YearList.Clear();
-            int max = DateTime.Today.Year + 1;
-            for (int y = max; y >= 2015; y--)
+            int max = BudgetSettings.YearHigh(1);
+            for (int y = max; y >= BudgetSettings.YearLow(2015); y--)
                 YearList.Add(y);
 
             MonthList.Clear();
@@ -102,14 +102,14 @@ namespace BudgetManagementModule.PresentationModels
             catch
             {
             }
-            Year = session.Year;
+            Year = BudgetSettings.WorkingYear;
             Month = session.Month;
         }
 
         public override void LoadCommands()
         {
             base.LoadCommands();
-            CmdList.AddCmd(3820, "ExpenseSummaryGetirCommand", Text("Getir"), p => Getir(), null);
+            CmdList.AddCmd(3820, "ExpenseSummaryRefreshCommand", Text("Getir"), p => Getir(), null);
             CmdList.AddCmd(3821, "ExpenseSummaryExcelCommand", Text("Excel'e aktar"), p => ExportExcel(), null);
         }
 
@@ -167,6 +167,14 @@ namespace BudgetManagementModule.PresentationModels
                 Warn(StatusText);
                 return;
             }
+            if (!PrepareActuals())
+            {
+                StatusText = Text(ActualSnapshot.EmptyText);
+                _filled = false;
+                _table = ExpenseSummaryCompareService.ToTable(new List<ExpenseSummaryRow>(), Year, Month, false);
+                BindGrid();
+                return;
+            }
 
             try
             {
@@ -174,8 +182,10 @@ namespace BudgetManagementModule.PresentationModels
             }
             catch (Exception ex)
             {
-                StatusText = Text("Veri okunamadı.") + " " + ex.Message;
-                Warn(StatusText);
+                StatusText = ReadFailure(ex);
+                _filled = false;
+                _table = ExpenseSummaryCompareService.ToTable(new List<ExpenseSummaryRow>(), Year, Month, false);
+                BindGrid();
                 return;
             }
 
@@ -257,7 +267,7 @@ namespace BudgetManagementModule.PresentationModels
 
                 grid.CustomColumnDisplayText -= Grid_CustomColumnDisplayText;
                 grid.CustomColumnDisplayText += Grid_CustomColumnDisplayText;
-                grid.ItemsSource = _table.DefaultView;
+                BudgetGridMenu.Bind(grid, _table.DefaultView);
             }
             finally
             {
@@ -374,22 +384,14 @@ namespace BudgetManagementModule.PresentationModels
                 sheets.Add(new KeyValuePair<string, DataTable>(sheetName, _table ?? ExpenseSummaryCompareService.ToTable(new List<ExpenseSummaryRow>(), Year, Month, false)));
             }
 
-            SaveFileDialog dialog = new SaveFileDialog
-            {
-                Filter = "Excel (*.xlsx)|*.xlsx",
-                FileName = ExpenseSummaryCompareExcel.FileNameFromTitle(title)
-            };
-            if (dialog.ShowDialog() != true)
-                return;
-
-            string error = ExpenseSummaryCompareExcel.Save(dialog.FileName, title, sheets);
+            string path = ExcelWrite.Prepare(ExpenseSummaryCompareExcel.FileNameFromTitle(title));
+            string error = ExpenseSummaryCompareExcel.Save(path, title, sheets);
             if (error != null)
             {
                 Warn(error);
                 return;
             }
-            if (Confirm(Text("Excel dosyası oluşturuldu. Açılsın mı?")) && File.Exists(dialog.FileName))
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
+            ExcelWrite.Show(path);
         }
     }
 }

@@ -16,7 +16,7 @@ namespace BudgetManagementModule.Services.Workbook
     {
         public string Key => "budgetresult";
 
-        public string Title => WorkbookMath.T("Karşılaştırma sonuçları");
+        public string Title => WorkbookMath.T("Karşılaştırma Sonuçları");
 
         public WorkbookSpan DefaultSpan => WorkbookSpan.Yearly;
 
@@ -177,14 +177,12 @@ namespace BudgetManagementModule.Services.Workbook
     AND i.StartDate >= DATEFROMPARTS(@Year, 1, 1) AND i.StartDate < DATEFROMPARTS(@Year + 1, 1, 1)
   GROUP BY MONTH(i.StartDate), i.ServiceCardId
 ), Act AS (
-  SELECT MONTH(inv.ReceiptDate) AS Mon, ri.ServiceCardId, SUM(ISNULL(ri.Quantity, 0)) AS Qty, SUM(ISNULL(ri.ItemTotal, 0)) AS Amount
-  FROM Erp_InventoryReceiptItem ri WITH (NOLOCK)
-  INNER JOIN Erp_InventoryReceipt r WITH (NOLOCK) ON r.RecId = ri.InventoryReceiptId AND ISNULL(r.IsDeleted, 0) = 0
-  INNER JOIN Erp_Invoice inv WITH (NOLOCK) ON inv.RecId = r.InvoiceId
-  WHERE inv.CompanyId = @CompanyId AND inv.ReceiptType = @ReceiptType AND ISNULL(ri.ServiceCardId, 0) <> 0 AND ISNULL(ri.IsDeleted, 0) = 0
-    AND ISNULL(inv.IsDeleted, 0) = 0 AND ISNULL(inv.IsCancelled, 0) = 0
-    AND inv.ReceiptDate >= DATEFROMPARTS(@Year, 1, 1) AND inv.ReceiptDate < DATEFROMPARTS(@Year + 1, 1, 1)
-  GROUP BY MONTH(inv.ReceiptDate), ri.ServiceCardId
+  SELECT i.FiscalMonth AS Mon, i.ServiceCardId, SUM(ISNULL(i.Quantity, 0)) AS Qty, SUM(ISNULL(i.Amount, 0)) AS Amount
+  FROM Erp_BudgetActualItem i WITH (NOLOCK)
+  INNER JOIN Erp_BudgetActual a WITH (NOLOCK) ON a.RecId = i.BudgetActualId
+  WHERE a.CompanyId = @CompanyId AND a.FiscalYear = @Year AND i.ItemType = " + BudgetManagementConsts.ActualItemTonnage + @" AND ISNULL(i.ServiceCardId, 0) <> 0
+    AND ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0
+  GROUP BY i.FiscalMonth, i.ServiceCardId
 )
 SELECT COALESCE(b.Mon, a.Mon) AS Mon, ISNULL(s.ServiceCode, N'') AS Code, ISNULL(s.ServiceName, N'') AS Name,
        ISNULL(b.Qty, 0) AS BudQty, ISNULL(a.Qty, 0) AS ActQty, ISNULL(b.Amount, 0) AS BudAmt, ISNULL(a.Amount, 0) AS ActAmt
@@ -193,7 +191,7 @@ FULL OUTER JOIN Act a ON a.Mon = b.Mon AND a.ServiceCardId = b.ServiceCardId
 LEFT JOIN Erp_Service s WITH (NOLOCK) ON s.RecId = COALESCE(b.ServiceCardId, a.ServiceCardId)";
             DataTable table = BudgetDb.Query("CompareServices", sql, BudgetDb.Args(
                 "CompanyId", context.CompanyId, "Year", context.Year, "BudgetType", BudgetManagementConsts.SalesBudgetType,
-                "ReceiptType", (int)BudgetSettings.InvoiceTonajReceiptType));
+                "ReceiptType", (int)BudgetSettings.InvoiceTonnageReceiptType));
             return table.Rows.Cast<DataRow>().Select(r => new Line
             {
                 Month = BudgetDb.Int(r["Mon"]),

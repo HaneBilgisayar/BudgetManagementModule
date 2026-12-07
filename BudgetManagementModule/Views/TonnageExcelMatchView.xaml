@@ -1,0 +1,44 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
+    xmlns:UtilCore="clr-namespace:Sentez.Common.Utilities;assembly=LiveCore"
+    xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    x:Name="TonnageExcelMatchView"
+    Tag="TonnageExcelMatchViewW">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <WrapPanel Grid.Row="0" Margin="5">
+            <live:LiveButton MinWidth="90" Margin="0,0,8,0" Content="{lange:TranslateExtension &quot;Dosya seç&quot;}" Command="{Binding CmdList[TonnageExcelPickCommand]}"/>
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Sayfa}"/>
+            <live:LiveComboBoxEdit Width="220" ItemsSource="{Binding SheetNames}" EditValue="{Binding SelectedSheet, Mode=TwoWay}"/>
+        </WrapPanel>
+        <live:LiveGridControl x:Name="gridTonnageExcel" Grid.Row="1" Margin="5,0,5,0" ShowBorder="False" SelectionMode="Row" AllowNewRow="False" AllowDeleteRow="False" EnableSaveLayout="False" TableName="TonnageExcel" ItemsSource="{Binding SheetView}">
+            <live:LiveGridControl.View><live:ReceiptView/></live:LiveGridControl.View>
+            <live:LiveGridControl.ColumnDefinitions>
+                <UtilCore:ReceiptColumn ColumnName="Satır" Caption="Satır" Width="50" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="C1" Caption="C1" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="C2" Caption="C2" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="C3" Caption="C3" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="C4" Caption="C4" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="C5" Caption="C5" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="C6" Caption="C6" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="C7" Caption="C7" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="C8" Caption="C8" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="C9" Caption="C9" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="C10" Caption="C10" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="C11" Caption="C11" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="C12" Caption="C12" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="C13" Caption="C13" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="C14" Caption="C14" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="C15" Caption="C15" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="C16" Caption="C16" Width="90" EditorType="ReadOnlyTextEditor"/>
+            </live:LiveGridControl.ColumnDefinitions>
+        </live:LiveGridControl>
+        <TextBlock Grid.Row="2" Margin="6,4,6,6" TextWrapping="Wrap" Text="{Binding Caption}"/>
+    </Grid>
+</UserControl>

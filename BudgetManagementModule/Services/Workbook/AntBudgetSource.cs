@@ -1,8 +1,7 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
-using System.Text;
 using BudgetManagementModule.Common;
 
 namespace BudgetManagementModule.Services.Workbook
@@ -71,7 +70,7 @@ namespace BudgetManagementModule.Services.Workbook
 
     /// <summary>
     /// ANT-YÖNETİM / HİZMET 740 / SATIŞ / GRUP ortak okuma.
-    /// Tip 2, BudgetNo GD01%, hesap COALESCE(AccountId, ItemId), ay = MONTH(StartDate).
+    /// Tip 2 gider tarafı (b.CDType / LedgerBudgetSide.ExpenseSql), hesap COALESCE(AccountId, ItemId), ay = MONTH(StartDate).
     /// </summary>
     public static class AntBudgetSource
     {
@@ -110,7 +109,8 @@ namespace BudgetManagementModule.Services.Workbook
             if (projectCodes == null || projectCodes.Count == 0)
                 return new List<AntBudgetProject>();
 
-            string inList = InList(projectCodes);
+            Dictionary<string, object> args = BudgetDb.Args("CompanyId", companyId);
+            string inList = BudgetSql.Codes(args, projectCodes, "Pc");
             string sql = @"
 SELECT ISNULL(p.ProjectCode, N'') AS ProjectCode, ISNULL(p.ProjectName, N'') AS ProjectName
 FROM dbo.Erp_Project AS p WITH (NOLOCK)
@@ -119,7 +119,7 @@ WHERE p.CompanyId = @CompanyId
   AND p.ProjectCode IN (" + inList + @")
 ORDER BY p.ProjectCode";
 
-            Dictionary<string, AntBudgetProject> found = BudgetDb.Query("AntProjects", sql, BudgetDb.Args("CompanyId", companyId))
+            Dictionary<string, AntBudgetProject> found = BudgetDb.Query("AntProjects", sql, args)
                 .Rows.Cast<DataRow>()
                 .Select(r => new AntBudgetProject
                 {
@@ -148,7 +148,16 @@ ORDER BY p.ProjectCode";
             if (projectCodes == null || projectCodes.Count == 0)
                 return new List<AntBudgetLine>();
 
-            string inList = InList(projectCodes);
+            DateTime yearStart = new DateTime(year, 1, 1);
+            DateTime yearEnd = new DateTime(year + 1, 1, 1);
+            Dictionary<string, object> args = BudgetDb.Args(
+                    "CompanyId", companyId,
+                    "BudgetType", BudgetManagementConsts.GLAccountBudgetType,
+                    "AccountFrom", accountFrom ?? string.Empty,
+                    "AccountTo", accountTo ?? string.Empty,
+                    "YearStart", yearStart,
+                    "YearEnd", yearEnd);
+            string inList = BudgetSql.Codes(args, projectCodes, "Pc");
             string sql = @"
 SELECT ISNULL(p.ProjectCode, N'') AS ProjectCode,
        ISNULL(p.ProjectName, N'') AS ProjectName,
@@ -171,9 +180,9 @@ LEFT JOIN dbo.Erp_BudgetMainGroup AS g WITH (NOLOCK)
    AND ISNULL(g.IsDeleted, 0) = 0
 WHERE b.CompanyId = @CompanyId
   AND b.BudgetType = @BudgetType
-  AND b.BudgetNo LIKE N'GD01%'
+  AND " + LedgerBudgetSide.ExpenseSql("b") + @"
   AND p.ProjectCode IN (" + inList + @")
-  AND p.ProjectCode <> N'6800'
+  AND p.ProjectCode <> N'" + BudgetManagementConsts.CanteenProjectCode + @"'
   AND a.AccountCode >= @AccountFrom
   AND a.AccountCode < @AccountTo
   AND i.StartDate >= @YearStart
@@ -187,15 +196,7 @@ GROUP BY p.ProjectCode, p.ProjectName,
          a.AccountCode, a.AccountName,
          MONTH(i.StartDate)";
 
-            DateTime yearStart = new DateTime(year, 1, 1);
-            DateTime yearEnd = new DateTime(year + 1, 1, 1);
-            return BudgetDb.Query("AntBudgetLines", sql, BudgetDb.Args(
-                    "CompanyId", companyId,
-                    "BudgetType", BudgetManagementConsts.GLAccountBudgetType,
-                    "AccountFrom", accountFrom ?? string.Empty,
-                    "AccountTo", accountTo ?? string.Empty,
-                    "YearStart", yearStart,
-                    "YearEnd", yearEnd))
+            return BudgetDb.Query("AntBudgetLines", sql, args)
                 .Rows.Cast<DataRow>()
                 .Select(r => new AntBudgetLine
                 {
@@ -212,18 +213,6 @@ GROUP BY p.ProjectCode, p.ProjectName,
                 })
                 .Where(l => l.Month >= 1 && l.Month <= 12)
                 .ToList();
-        }
-
-        static string InList(IReadOnlyList<string> codes)
-        {
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < codes.Count; i++)
-            {
-                if (i > 0)
-                    sb.Append(", ");
-                sb.Append('N').Append('\'').Append((codes[i] ?? string.Empty).Replace("'", "''")).Append('\'');
-            }
-            return sb.Length == 0 ? "N''" : sb.ToString();
         }
     }
 }

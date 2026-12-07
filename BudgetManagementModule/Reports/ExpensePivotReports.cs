@@ -29,10 +29,10 @@ namespace BudgetManagementModule.Reports
 
         protected override void LoadExtraOptions()
         {
-            RepOps value = AddOptionGroup(ValueOption, Caption("Değer"), false, EditorType.ComboBox);
-            value.AddItem(0, "Bütçe");
-            value.AddItem(1, "Fiili");
-            value.AddItem(2, "Fark (Fiili - Bütçe)");
+            RepOps value = AddOptionGroup(ValueOption, Caption("Veri Değerleri"), false, EditorType.ComboBox);
+            value.AddItem(1, Caption("Fiili Değerler"));
+            value.AddItem(0, Caption("Bütçe Değerler"));
+            value.AddItem(2, Caption("Fiili - Bütçe"));
             value.SelItem(0);
             LoadWorkbookOptions(WorkbookFeatures.Layout | WorkbookFeatures.RowFilters);
         }
@@ -43,7 +43,7 @@ namespace BudgetManagementModule.Reports
         {
             base.LoadReportSubInformation();
             int kind = ReadInt(ValueOption, 0);
-            AddReportSubInformation(Caption("Değer") + " :", Caption(kind == 1 ? "Fiili" : kind == 2 ? "Fark (Fiili - Bütçe)" : "Bütçe"));
+            AddReportSubInformation(Caption("Veri Değerleri") + " :", Caption(kind == 1 ? "Fiili Değerler" : kind == 2 ? "Fiili - Bütçe" : "Bütçe Değerler"));
             AppendWorkbookSubInformation(true);
         }
 
@@ -126,7 +126,7 @@ namespace BudgetManagementModule.Reports
     {
         public const string ReportName = "ExpensePlaceRpr";
 
-        public ExpensePlaceRpr(IContainerExtension container) : base(container, ReportName, "Gider Yerleri Bazında Genel Giderler")
+        public ExpensePlaceRpr(IContainerExtension container) : base(container, ReportName, "Gider Yeri")
         {
         }
 

@@ -1,27 +1,98 @@
 <UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:system="clr-namespace:System;assembly=mscorlib"
     xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
     xmlns:sye="clr-namespace:Sentez.Common.Extension;assembly=LiveCore.Desktop"
     xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    xmlns:UtilCore="clr-namespace:Sentez.Common.Utilities;assembly=LiveCore"
     x:Name="BudgetManagementParameterView"
     Tag="{lange:TranslateExtension Bütçe Modülü Parametreleri}">
+    <UserControl.Resources>
+        <Style x:Key="ColorButton" TargetType="Button">
+            <Setter Property="Width" Value="22"/>
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="Margin" Value="4,0,0,0"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="BorderBrush" Value="#FF6B7280"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
     <Grid Margin="5,5,5,5">
         <live:LiveDockPanel LastChildFill="True">
-            <live:LiveDockPanel DockPanel.Dock="Bottom" Visibility="{Binding Path=CompanyBasedParameterVisibility}">
+            <live:LiveDockPanel DockPanel.Dock="Bottom" Visibility="Collapsed" IsEnabled="False">
                 <Grid>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" MinHeight="30" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="80" />
+                        <ColumnDefinition Width="450" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <live:LiveLabel Grid.Row="0" HorizontalAlignment="Right" HorizontalContentAlignment="Right" Padding="2" Height="23" VerticalContentAlignment="Center" Width="70" Content="{lange:TranslateExtension Şirket}"/>
-                    <live:LiveComboBoxEdit Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" VerticalContentAlignment="Center" Padding="2" Height="23" Width="250" ItemsSource="{sye:SBinding Path=Lists[ParameterCompanyList]}" DisplayMember="CompanyCodeName" ValueMember="RecId" EditValue="{sye:SBinding Path=ParameterCompanyId}"/>
+                    <live:LiveLabel Grid.Row="0" HorizontalAlignment="Right" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Şirket}"/>
+                    <live:LiveComboBoxEdit Grid.Column="1" Margin="5,0,0,0" IsEnabled="False" FontSize="16" ItemsSource="{sye:SBinding Path=Lists[ParameterCompanyList]}" DisplayMember="CompanyCodeName" ValueMember="RecId" EditValue="{sye:SBinding Path=ParameterCompanyId}"/>
                 </Grid>
             </live:LiveDockPanel>
             <live:LiveTabControl Name="TabGenel">
                 <live:LiveTabItem Header="{lange:TranslateExtension Genel}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+                        <Grid Margin="0,5,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="300" />
+                                <ColumnDefinition Width="500" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="6" />
+                            </Grid.RowDefinitions>
+                            <live:LiveLabel Grid.Row="0" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Gider Bütçe Hesap Önekleri}"/>
+                            <live:LiveTextEdit Grid.Row="0" Grid.Column="1" Margin="5,0,0,0" HorizontalAlignment="Left" Width="420" EditValue="{sye:SBinding Path=BudgetManagementParameters.ExpenseAccountPrefixes}" ToolTip="{lange:TranslateExtension Virgülle ayrılmış üç haneli 7xx önekleri}"/>
+
+                            <live:LiveLabel Grid.Row="1" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Gelir Bütçe Hesap Öneki}"/>
+                            <live:LiveTextEdit Grid.Row="1" Grid.Column="1" Margin="5,0,0,0" HorizontalAlignment="Left" Width="230" EditValue="{sye:SBinding Path=BudgetManagementParameters.IncomeAccountPrefix}"/>
+
+                            <live:LiveLabel Grid.Row="2" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Fatura Tonaj Fiş Tipi}"/>
+                            <live:LiveTextEdit x:Name="ReceiptTypeEdit" Grid.Row="2" Grid.Column="1" Margin="5,0,0,0" HorizontalAlignment="Left" Width="230" MaskType="RegEx" Mask="\d{0,5}" MaskUseAsDisplayFormat="True" EditValue="{sye:SBinding Path=BudgetManagementParameters.InvoiceTonnageReceiptType}"/>
+
+                            <live:LiveLabel Grid.Row="3" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Fatura Tonaj Cari Ticari Grup No}"/>
+                            <live:LiveTextEdit x:Name="TradingGroupEdit" Grid.Row="3" Grid.Column="1" Margin="5,0,0,0" HorizontalAlignment="Left" Width="230" MaskType="RegEx" Mask="\d{0,9}" MaskUseAsDisplayFormat="True" EditValue="{sye:SBinding Path=BudgetManagementParameters.InvoiceTonnageTradingGroupId}"/>
+
+                            <live:LiveLabel Grid.Row="4" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Satış Tonaj Hizmet Özel Kodu}"/>
+                            <live:LiveTextEdit Grid.Row="4" Grid.Column="1" Margin="5,0,0,0" HorizontalAlignment="Left" Width="230" EditValue="{sye:SBinding Path=BudgetManagementParameters.SalesServiceSpecialCode}" ToolTip="{lange:TranslateExtension Boşsa Bütçe}"/>
+
+                            <live:LiveLabel Grid.Row="5" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Fatura Satırı Kg Kolonu}"/>
+                            <live:LiveTextEdit Grid.Row="5" Grid.Column="1" Margin="5,0,0,0" HorizontalAlignment="Left" Width="230" EditValue="{sye:SBinding Path=BudgetManagementParameters.InvoiceLineKgColumn}" ToolTip="{lange:TranslateExtension Boşsa UD_KG}"/>
+
+                            <live:LiveLabel Grid.Row="6" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Fiili Tonaj Hizmet Kodu}"/>
+                            <live:LiveComboBoxEdit Grid.Row="6" Grid.Column="1" Margin="5,0,0,0" HorizontalAlignment="Left" Width="420" ItemsSource="{Binding Path=ActualTonnageServices}" DisplayMember="Display" ValueMember="ServiceCode" EditValue="{sye:SBinding Path=BudgetManagementParameters.ActualTonnageServiceCode}" ToolTip="{lange:TranslateExtension Kilogram fiili satırı bu hizmet kartına yazılır}"/>
+
+                            <live:LiveLabel Grid.Row="7" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Öndeğer Birim}"/>
+                            <live:LiveComboBoxEdit Grid.Row="7" Grid.Column="1" Margin="5,0,0,0" HorizontalAlignment="Left" Width="420" ItemsSource="{Binding Path=ActualTonnageUnits}" DisplayMember="Display" ValueMember="UnitItemId" EditValue="{sye:SBinding Path=BudgetManagementParameters.ActualTonnageUnitItemId}" ToolTip="{lange:TranslateExtension Seçilen hizmet kartının birim seti ve birimi}"/>
+
+                            <live:LiveLabel Grid.Row="8" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Çalışma Yılı}"/>
+                            <live:LiveTextEdit x:Name="WorkingYearEdit" Grid.Row="8" Grid.Column="1" Margin="5,0,0,0" HorizontalAlignment="Left" Width="230" MaskType="RegEx" Mask="\d{0,4}" MaskUseAsDisplayFormat="True" EditValue="{sye:SBinding Path=BudgetManagementParameters.WorkingYear}" ToolTip="{lange:TranslateExtension 'Ekranlar ve raporlar bu yıl ile açılır. 0 ise bugünün yılı'}"/>
+                        </Grid>
+                    </ScrollViewer>
+                </live:LiveTabItem>
+                <live:LiveTabItem Header="{lange:TranslateExtension Fiş No Serisi}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
                         <Grid Margin="0,5,0,0">
                             <Grid.RowDefinitions>
@@ -36,46 +107,419 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="250" />
-                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="80" />
+                                <ColumnDefinition Width="220" />
+                                <ColumnDefinition Width="500" />
                             </Grid.ColumnDefinitions>
-                            <live:LiveLabel Grid.Row="0" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Bütçe Kontrolü Yapılsın}"/>
-                            <live:LiveCheckEdit Grid.Row="0" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" IsChecked="{sye:SBinding Path=BudgetManagementParameters.IsBudgetControlActive}"/>
-
-                            <live:LiveLabel Grid.Row="1" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Bütçe Aşımında}"/>
-                            <live:LiveComboBoxEdit Grid.Row="1" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="220" ItemsSource="{Binding Path=BudgetControlTypeList}" DisplayMember="Value" ValueMember="Key" EditValue="{sye:SBinding Path=BudgetManagementParameters.BudgetControlType}"/>
-
-                            <live:LiveLabel Grid.Row="2" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Personel Gider Hesap Öneki}"/>
-                            <live:LiveTextEdit Grid.Row="2" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="220" EditValue="{sye:SBinding Path=BudgetManagementParameters.PersonnelAccountPrefix}"/>
-
-                            <live:LiveLabel Grid.Row="3" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Gider Bütçe Hesap Önekleri}"/>
-                            <live:LiveTextEdit Grid.Row="3" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="320" EditValue="{sye:SBinding Path=BudgetManagementParameters.ExpenseAccountPrefixes}" ToolTip="{lange:TranslateExtension Virgülle ayrılmış üç haneli 7xx önekleri}"/>
-
-                            <live:LiveLabel Grid.Row="4" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Gelir Bütçe Hesap Öneki}"/>
-                            <live:LiveTextEdit Grid.Row="4" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="120" EditValue="{sye:SBinding Path=BudgetManagementParameters.IncomeAccountPrefix}"/>
-
-                            <live:LiveLabel Grid.Row="5" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Fatura Tonaj Fiş Tipi}"/>
-                            <live:LiveTextEdit Grid.Row="5" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="120" EditValue="{sye:SBinding Path=BudgetManagementParameters.InvoiceTonajReceiptType}"/>
-
-                            <live:LiveLabel Grid.Row="6" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Fatura Tonaj Cari Ticari Grup No}"/>
-                            <live:LiveTextEdit Grid.Row="6" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="120" EditValue="{sye:SBinding Path=BudgetManagementParameters.InvoiceTonajTradingGroupId}"/>
-
-                            <live:LiveLabel Grid.Row="7" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Satış Tonaj Hizmet Özel Kodu}"/>
-                            <live:LiveTextEdit Grid.Row="7" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="220" EditValue="{sye:SBinding Path=BudgetManagementParameters.SalesServiceSpecialCode}" ToolTip="{lange:TranslateExtension Boşsa Bütçe}"/>
-
-                            <live:LiveLabel Grid.Row="8" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Fatura Satırı Kg Kolonu}"/>
-                            <live:LiveTextEdit Grid.Row="8" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="220" EditValue="{sye:SBinding Path=BudgetManagementParameters.InvoiceLineKgColumn}" ToolTip="{lange:TranslateExtension Boşsa UD_KG}"/>
-
-                            <live:LiveLabel Grid.Row="9" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Gelir Bütçe Serisi}"/>
-                            <live:LiveTextEdit Grid.Row="9" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="80" EditValue="{sye:SBinding Path=BudgetManagementParameters.IncomeBudgetSeries}" ToolTip="{lange:TranslateExtension 'İki hane. Örnek 00, numara GL00202601'}"/>
-
-                            <live:LiveLabel Grid.Row="10" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Margin="5" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Gider Bütçe Serisi}"/>
-                            <live:LiveTextEdit Grid.Row="10" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="80" EditValue="{sye:SBinding Path=BudgetManagementParameters.ExpenseBudgetSeries}" ToolTip="{lange:TranslateExtension 'İki hane. Örnek 01, numara GD01202612'}"/>
+                            <TextBlock Grid.Row="0" Grid.ColumnSpan="3" Margin="0,0,0,6" TextWrapping="Wrap" Foreground="#1E293B"
+                                       Text="Her satır bir bütçe tipidir. Seri fiş numarasının başlangıcıdır. # işareti yıl ve ayın geleceği yerdir. Gelir Bütçe GL00#####, Gider Bütçe GD00####. Kaydet seçili şirketin satırını yazar."/>
+                            <live:LiveLabel Grid.Row="1" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Tip}"/>
+                            <live:LiveLabel Grid.Row="1" Grid.Column="1" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Bütçe Tipi}"/>
+                            <live:LiveLabel Grid.Row="1" Grid.Column="2" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Seri}"/>
+                            <live:LiveLabel Grid.Row="2" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[0].TypeText}"/>
+                            <live:LiveLabel Grid.Row="2" Grid.Column="1" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[0].Title}"/>
+                            <live:LiveTextEdit Grid.Row="2" Grid.Column="2" Margin="5,0,0,0" Width="230" HorizontalAlignment="Left" VerticalContentAlignment="Center" EditValue="{sye:SBinding Path=ReceiptSeries[0].Series, Mode=TwoWay}"/>
+                            <live:LiveLabel Grid.Row="3" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[1].TypeText}"/>
+                            <live:LiveLabel Grid.Row="3" Grid.Column="1" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[1].Title}"/>
+                            <live:LiveTextEdit Grid.Row="3" Grid.Column="2" Margin="5,0,0,0" Width="230" HorizontalAlignment="Left" VerticalContentAlignment="Center" EditValue="{sye:SBinding Path=ReceiptSeries[1].Series, Mode=TwoWay}"/>
+                            <live:LiveLabel Grid.Row="4" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[2].TypeText}"/>
+                            <live:LiveLabel Grid.Row="4" Grid.Column="1" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[2].Title}"/>
+                            <live:LiveTextEdit Grid.Row="4" Grid.Column="2" Margin="5,0,0,0" Width="230" HorizontalAlignment="Left" VerticalContentAlignment="Center" EditValue="{sye:SBinding Path=ReceiptSeries[2].Series, Mode=TwoWay}"/>
+                            <live:LiveLabel Grid.Row="5" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[3].TypeText}"/>
+                            <live:LiveLabel Grid.Row="5" Grid.Column="1" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[3].Title}"/>
+                            <live:LiveTextEdit Grid.Row="5" Grid.Column="2" Margin="5,0,0,0" Width="230" HorizontalAlignment="Left" VerticalContentAlignment="Center" EditValue="{sye:SBinding Path=ReceiptSeries[3].Series, Mode=TwoWay}"/>
+                            <live:LiveLabel Grid.Row="6" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[4].TypeText}"/>
+                            <live:LiveLabel Grid.Row="6" Grid.Column="1" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[4].Title}"/>
+                            <live:LiveTextEdit Grid.Row="6" Grid.Column="2" Margin="5,0,0,0" Width="230" HorizontalAlignment="Left" VerticalContentAlignment="Center" EditValue="{sye:SBinding Path=ReceiptSeries[4].Series, Mode=TwoWay}"/>
+                            <live:LiveLabel Grid.Row="7" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[5].TypeText}"/>
+                            <live:LiveLabel Grid.Row="7" Grid.Column="1" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[5].Title}"/>
+                            <live:LiveTextEdit Grid.Row="7" Grid.Column="2" Margin="5,0,0,0" Width="230" HorizontalAlignment="Left" VerticalContentAlignment="Center" EditValue="{sye:SBinding Path=ReceiptSeries[5].Series, Mode=TwoWay}"/>
+                            <live:LiveLabel Grid.Row="8" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[6].TypeText}"/>
+                            <live:LiveLabel Grid.Row="8" Grid.Column="1" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[6].Title}"/>
+                            <live:LiveTextEdit Grid.Row="8" Grid.Column="2" Margin="5,0,0,0" Width="230" HorizontalAlignment="Left" VerticalContentAlignment="Center" EditValue="{sye:SBinding Path=ReceiptSeries[6].Series, Mode=TwoWay}"/>
+                            <live:LiveLabel Grid.Row="9" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[7].TypeText}"/>
+                            <live:LiveLabel Grid.Row="9" Grid.Column="1" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[7].Title}"/>
+                            <live:LiveTextEdit Grid.Row="9" Grid.Column="2" Margin="5,0,0,0" Width="230" HorizontalAlignment="Left" VerticalContentAlignment="Center" EditValue="{sye:SBinding Path=ReceiptSeries[7].Series, Mode=TwoWay}"/>
+                            <live:LiveLabel Grid.Row="10" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[8].TypeText}"/>
+                            <live:LiveLabel Grid.Row="10" Grid.Column="1" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[8].Title}"/>
+                            <live:LiveTextEdit Grid.Row="10" Grid.Column="2" Margin="5,0,0,0" Width="230" HorizontalAlignment="Left" VerticalContentAlignment="Center" EditValue="{sye:SBinding Path=ReceiptSeries[8].Series, Mode=TwoWay}"/>
+                            <live:LiveLabel Grid.Row="11" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[9].TypeText}"/>
+                            <live:LiveLabel Grid.Row="11" Grid.Column="1" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[9].Title}"/>
+                            <live:LiveTextEdit Grid.Row="11" Grid.Column="2" Margin="5,0,0,0" Width="230" HorizontalAlignment="Left" VerticalContentAlignment="Center" EditValue="{sye:SBinding Path=ReceiptSeries[9].Series, Mode=TwoWay}"/>
+                            <live:LiveLabel Grid.Row="12" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[10].TypeText}"/>
+                            <live:LiveLabel Grid.Row="12" Grid.Column="1" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[10].Title}"/>
+                            <live:LiveTextEdit Grid.Row="12" Grid.Column="2" Margin="5,0,0,0" Width="230" HorizontalAlignment="Left" VerticalContentAlignment="Center" EditValue="{sye:SBinding Path=ReceiptSeries[10].Series, Mode=TwoWay}"/>
+                            <live:LiveLabel Grid.Row="13" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[11].TypeText}"/>
+                            <live:LiveLabel Grid.Row="13" Grid.Column="1" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[11].Title}"/>
+                            <live:LiveTextEdit Grid.Row="13" Grid.Column="2" Margin="5,0,0,0" Width="230" HorizontalAlignment="Left" VerticalContentAlignment="Center" EditValue="{sye:SBinding Path=ReceiptSeries[11].Series, Mode=TwoWay}"/>
+                            <live:LiveLabel Grid.Row="14" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[12].TypeText}"/>
+                            <live:LiveLabel Grid.Row="14" Grid.Column="1" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{sye:SBinding Path=ReceiptSeries[12].Title}"/>
+                            <live:LiveTextEdit Grid.Row="14" Grid.Column="2" Margin="5,0,0,0" Width="230" HorizontalAlignment="Left" VerticalContentAlignment="Center" EditValue="{sye:SBinding Path=ReceiptSeries[12].Series, Mode=TwoWay}"/>
                         </Grid>
                     </ScrollViewer>
+                </live:LiveTabItem>
+                <live:LiveTabItem Header="{lange:TranslateExtension Satır Renklendirme}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+                        <Grid Margin="0,5,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Margin="0,0,0,4" TextWrapping="Wrap" Foreground="#1E293B"
+                                       Text="Zemin ve yazı #RRGGBB biçimindedir. Kodun yanındaki renge basınca palet açılır. Kaydet seçili şirketin satırını yazar."/>
+                            <Border Grid.Row="1" Margin="0,10,0,0" Padding="12,10,12,12" BorderBrush="#94A3B8" BorderThickness="1" CornerRadius="6" Background="#F8FAFC">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="300" />
+                                        <ColumnDefinition Width="160" />
+                                        <ColumnDefinition Width="160" />
+                                        <ColumnDefinition Width="180" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Row="0" Grid.ColumnSpan="4" Margin="0,0,0,8" FontSize="14" FontWeight="SemiBold" Foreground="#0F172A" Text="Rapor Renklendirme"/>
+                            <live:LiveLabel Grid.Row="1" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Bölüm}"/>
+                            <live:LiveLabel Grid.Row="1" Grid.Column="1" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Zemin}"/>
+                            <live:LiveLabel Grid.Row="1" Grid.Column="2" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Yazı}"/>
+                            <live:LiveLabel Grid.Row="1" Grid.Column="3" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Örnek}"/>
+                            <live:LiveLabel Grid.Row="2" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=SectionColors[0].Title}"/>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="2" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[0].Back, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[0].BackBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="0|B"/>
+                            </StackPanel>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="2" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[0].Fore, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[0].ForeBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="0|F"/>
+                            </StackPanel>
+                            <Border Grid.Row="2" Grid.Column="3" Margin="5,0,0,0" Padding="8,2" VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="120" Background="{sye:SBinding Path=SectionColors[0].BackBrush}">
+                                <TextBlock Text="Aa 1.234,00" FontWeight="{sye:SBinding Path=SectionColors[0].SampleWeight}" Foreground="{sye:SBinding Path=SectionColors[0].ForeBrush}"/>
+                            </Border>
+                            <live:LiveLabel Grid.Row="3" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=SectionColors[1].Title}"/>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="3" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[1].Back, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[1].BackBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="1|B"/>
+                            </StackPanel>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="3" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[1].Fore, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[1].ForeBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="1|F"/>
+                            </StackPanel>
+                            <Border Grid.Row="3" Grid.Column="3" Margin="5,0,0,0" Padding="8,2" VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="120" Background="{sye:SBinding Path=SectionColors[1].BackBrush}">
+                                <TextBlock Text="Aa 1.234,00" FontWeight="{sye:SBinding Path=SectionColors[1].SampleWeight}" Foreground="{sye:SBinding Path=SectionColors[1].ForeBrush}"/>
+                            </Border>
+                            <live:LiveLabel Grid.Row="4" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=SectionColors[2].Title}"/>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="4" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[2].Back, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[2].BackBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="2|B"/>
+                            </StackPanel>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="4" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[2].Fore, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[2].ForeBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="2|F"/>
+                            </StackPanel>
+                            <Border Grid.Row="4" Grid.Column="3" Margin="5,0,0,0" Padding="8,2" VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="120" Background="{sye:SBinding Path=SectionColors[2].BackBrush}">
+                                <TextBlock Text="Aa 1.234,00" FontWeight="{sye:SBinding Path=SectionColors[2].SampleWeight}" Foreground="{sye:SBinding Path=SectionColors[2].ForeBrush}"/>
+                            </Border>
+                            <live:LiveLabel Grid.Row="5" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=SectionColors[3].Title}"/>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="5" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[3].Back, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[3].BackBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="3|B"/>
+                            </StackPanel>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="5" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[3].Fore, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[3].ForeBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="3|F"/>
+                            </StackPanel>
+                            <Border Grid.Row="5" Grid.Column="3" Margin="5,0,0,0" Padding="8,2" VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="120" Background="{sye:SBinding Path=SectionColors[3].BackBrush}">
+                                <TextBlock Text="Aa 1.234,00" FontWeight="{sye:SBinding Path=SectionColors[3].SampleWeight}" Foreground="{sye:SBinding Path=SectionColors[3].ForeBrush}"/>
+                            </Border>
+                            <live:LiveLabel Grid.Row="6" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=SectionColors[4].Title}"/>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="6" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[4].Back, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[4].BackBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="4|B"/>
+                            </StackPanel>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="6" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[4].Fore, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[4].ForeBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="4|F"/>
+                            </StackPanel>
+                            <Border Grid.Row="6" Grid.Column="3" Margin="5,0,0,0" Padding="8,2" VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="120" Background="{sye:SBinding Path=SectionColors[4].BackBrush}">
+                                <TextBlock Text="Aa 1.234,00" FontWeight="{sye:SBinding Path=SectionColors[4].SampleWeight}" Foreground="{sye:SBinding Path=SectionColors[4].ForeBrush}"/>
+                            </Border>
+                            <live:LiveLabel Grid.Row="7" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=SectionColors[5].Title}"/>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="7" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[5].Back, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[5].BackBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="5|B"/>
+                            </StackPanel>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="7" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[5].Fore, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[5].ForeBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="5|F"/>
+                            </StackPanel>
+                            <Border Grid.Row="7" Grid.Column="3" Margin="5,0,0,0" Padding="8,2" VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="120" Background="{sye:SBinding Path=SectionColors[5].BackBrush}">
+                                <TextBlock Text="Aa 1.234,00" FontWeight="{sye:SBinding Path=SectionColors[5].SampleWeight}" Foreground="{sye:SBinding Path=SectionColors[5].ForeBrush}"/>
+                            </Border>
+                            <live:LiveLabel Grid.Row="8" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=SectionColors[6].Title}"/>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="8" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[6].Back, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[6].BackBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="6|B"/>
+                            </StackPanel>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="8" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[6].Fore, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[6].ForeBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="6|F"/>
+                            </StackPanel>
+                            <Border Grid.Row="8" Grid.Column="3" Margin="5,0,0,0" Padding="8,2" VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="120" Background="{sye:SBinding Path=SectionColors[6].BackBrush}">
+                                <TextBlock Text="Aa 1.234,00" FontWeight="{sye:SBinding Path=SectionColors[6].SampleWeight}" Foreground="{sye:SBinding Path=SectionColors[6].ForeBrush}"/>
+                            </Border>
+                            <live:LiveLabel Grid.Row="9" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=SectionColors[7].Title}"/>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="9" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[7].Back, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[7].BackBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="7|B"/>
+                            </StackPanel>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="9" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[7].Fore, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[7].ForeBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="7|F"/>
+                            </StackPanel>
+                            <Border Grid.Row="9" Grid.Column="3" Margin="5,0,0,0" Padding="8,2" VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="120" Background="{sye:SBinding Path=SectionColors[7].BackBrush}">
+                                <TextBlock Text="Aa 1.234,00" FontWeight="{sye:SBinding Path=SectionColors[7].SampleWeight}" Foreground="{sye:SBinding Path=SectionColors[7].ForeBrush}"/>
+                            </Border>
+                            <live:LiveLabel Grid.Row="10" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=SectionColors[8].Title}"/>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="10" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[8].Back, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[8].BackBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="8|B"/>
+                            </StackPanel>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="10" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[8].Fore, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[8].ForeBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="8|F"/>
+                            </StackPanel>
+                            <Border Grid.Row="10" Grid.Column="3" Margin="5,0,0,0" Padding="8,2" VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="120" Background="{sye:SBinding Path=SectionColors[8].BackBrush}">
+                                <TextBlock Text="Aa 1.234,00" FontWeight="{sye:SBinding Path=SectionColors[8].SampleWeight}" Foreground="{sye:SBinding Path=SectionColors[8].ForeBrush}"/>
+                            </Border>
+                            <live:LiveLabel Grid.Row="11" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=SectionColors[9].Title}"/>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="11" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[9].Back, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[9].BackBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="9|B"/>
+                            </StackPanel>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="11" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[9].Fore, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[9].ForeBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="9|F"/>
+                            </StackPanel>
+                            <Border Grid.Row="11" Grid.Column="3" Margin="5,0,0,0" Padding="8,2" VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="120" Background="{sye:SBinding Path=SectionColors[9].BackBrush}">
+                                <TextBlock Text="Aa 1.234,00" FontWeight="{sye:SBinding Path=SectionColors[9].SampleWeight}" Foreground="{sye:SBinding Path=SectionColors[9].ForeBrush}"/>
+                            </Border>
+                            <live:LiveLabel Grid.Row="12" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=SectionColors[10].Title}"/>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="12" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[10].Back, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[10].BackBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="10|B"/>
+                            </StackPanel>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="12" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[10].Fore, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[10].ForeBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="10|F"/>
+                            </StackPanel>
+                            <Border Grid.Row="12" Grid.Column="3" Margin="5,0,0,0" Padding="8,2" VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="120" Background="{sye:SBinding Path=SectionColors[10].BackBrush}">
+                                <TextBlock Text="Aa 1.234,00" FontWeight="{sye:SBinding Path=SectionColors[10].SampleWeight}" Foreground="{sye:SBinding Path=SectionColors[10].ForeBrush}"/>
+                            </Border>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="2" Margin="0,16,0,8" Padding="12,10,12,12" BorderBrush="#94A3B8" BorderThickness="1" CornerRadius="6" Background="#F8FAFC">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="300" />
+                                        <ColumnDefinition Width="160" />
+                                        <ColumnDefinition Width="160" />
+                                        <ColumnDefinition Width="180" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Row="0" Grid.ColumnSpan="4" Margin="0,0,0,8" FontSize="14" FontWeight="SemiBold" Foreground="#0F172A" Text="Grafik Renklendirme"/>
+                                    <live:LiveLabel Grid.Row="1" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Bölüm}"/>
+                                    <live:LiveLabel Grid.Row="1" Grid.Column="1" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Zemin}"/>
+                                    <live:LiveLabel Grid.Row="1" Grid.Column="2" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Yazı}"/>
+                                    <live:LiveLabel Grid.Row="1" Grid.Column="3" Margin="5,0,0,0" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Örnek}"/>
+                            <live:LiveLabel Grid.Row="2" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=SectionColors[11].Title}"/>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="2" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[11].Back, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[11].BackBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="11|B"/>
+                            </StackPanel>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="2" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[11].Fore, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[11].ForeBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="11|F"/>
+                            </StackPanel>
+                            <Border Grid.Row="2" Grid.Column="3" Margin="5,0,0,0" Padding="8,2" VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="120" Background="{sye:SBinding Path=SectionColors[11].BackBrush}">
+                                <TextBlock Text="Aa 1.234,00" FontWeight="{sye:SBinding Path=SectionColors[11].SampleWeight}" Foreground="{sye:SBinding Path=SectionColors[11].ForeBrush}"/>
+                            </Border>
+                            <live:LiveLabel Grid.Row="3" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=SectionColors[12].Title}"/>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="3" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[12].Back, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[12].BackBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="12|B"/>
+                            </StackPanel>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="3" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[12].Fore, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[12].ForeBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="12|F"/>
+                            </StackPanel>
+                            <Border Grid.Row="3" Grid.Column="3" Margin="5,0,0,0" Padding="8,2" VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="120" Background="{sye:SBinding Path=SectionColors[12].BackBrush}">
+                                <TextBlock Text="Aa 1.234,00" FontWeight="{sye:SBinding Path=SectionColors[12].SampleWeight}" Foreground="{sye:SBinding Path=SectionColors[12].ForeBrush}"/>
+                            </Border>
+                            <live:LiveLabel Grid.Row="4" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=SectionColors[13].Title}"/>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="4" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[13].Back, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[13].BackBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="13|B"/>
+                            </StackPanel>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="4" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[13].Fore, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[13].ForeBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="13|F"/>
+                            </StackPanel>
+                            <Border Grid.Row="4" Grid.Column="3" Margin="5,0,0,0" Padding="8,2" VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="120" Background="{sye:SBinding Path=SectionColors[13].BackBrush}">
+                                <TextBlock Text="Aa 1.234,00" FontWeight="{sye:SBinding Path=SectionColors[13].SampleWeight}" Foreground="{sye:SBinding Path=SectionColors[13].ForeBrush}"/>
+                            </Border>
+                            <live:LiveLabel Grid.Row="5" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=SectionColors[14].Title}"/>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="5" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[14].Back, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[14].BackBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="14|B"/>
+                            </StackPanel>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="5" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[14].Fore, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[14].ForeBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="14|F"/>
+                            </StackPanel>
+                            <Border Grid.Row="5" Grid.Column="3" Margin="5,0,0,0" Padding="8,2" VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="120" Background="{sye:SBinding Path=SectionColors[14].BackBrush}">
+                                <TextBlock Text="Aa 1.234,00" FontWeight="{sye:SBinding Path=SectionColors[14].SampleWeight}" Foreground="{sye:SBinding Path=SectionColors[14].ForeBrush}"/>
+                            </Border>
+                            <live:LiveLabel Grid.Row="6" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=SectionColors[15].Title}"/>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="6" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[15].Back, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[15].BackBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="15|B"/>
+                            </StackPanel>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="6" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[15].Fore, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[15].ForeBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="15|F"/>
+                            </StackPanel>
+                            <Border Grid.Row="6" Grid.Column="3" Margin="5,0,0,0" Padding="8,2" VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="120" Background="{sye:SBinding Path=SectionColors[15].BackBrush}">
+                                <TextBlock Text="Aa 1.234,00" FontWeight="{sye:SBinding Path=SectionColors[15].SampleWeight}" Foreground="{sye:SBinding Path=SectionColors[15].ForeBrush}"/>
+                            </Border>
+                            <live:LiveLabel Grid.Row="7" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{sye:SBinding Path=SectionColors[16].Title}"/>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="7" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[16].Back, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[16].BackBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="16|B"/>
+                            </StackPanel>
+                            <StackPanel Margin="5,0,0,0" Grid.Row="7" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <live:LiveTextEdit Width="96" EditValue="{sye:SBinding Path=SectionColors[16].Fore, Mode=TwoWay}"/>
+                                <Button Style="{StaticResource ColorButton}" Background="{sye:SBinding Path=SectionColors[16].ForeBrush}" Command="{Binding PickSectionColorCommand}" CommandParameter="16|F"/>
+                            </StackPanel>
+                            <Border Grid.Row="7" Grid.Column="3" Margin="5,0,0,0" Padding="8,2" VerticalAlignment="Center" HorizontalAlignment="Left" MinWidth="120" Background="{sye:SBinding Path=SectionColors[16].BackBrush}">
+                                <TextBlock Text="Aa 1.234,00" FontWeight="{sye:SBinding Path=SectionColors[16].SampleWeight}" Foreground="{sye:SBinding Path=SectionColors[16].ForeBrush}"/>
+                            </Border>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </ScrollViewer>
+                </live:LiveTabItem>
+                <live:LiveTabItem Header="{lange:TranslateExtension Toplam Formülü}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                    <Grid Margin="0,5,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Margin="0,0,0,6" TextWrapping="Wrap" Foreground="#1E293B"
+                                       Text="Hesap bu listededir. Bütçe Detayın bütçe grubu, masraf yeri ve muhasebe hesap şekli ile bütçe kapağı aynı formülü kullanır. Formül alanı kilitlidir. Satır seçilince formüldeki detaylar sağ listede renklenir. Alttaki alan, seçilen satır ve işlemlerle kurulur. Kilit işaretli satırın formülü değişmez. GGTOP, GDTOP ve GÇTOP silinmez."/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" HorizontalAlignment="Right">
+                                <live:LiveButton MinWidth="180" Height="26" Margin="5,0,0,6" Content="{lange:TranslateExtension Varsayılan formülleri Yükle}" Command="{Binding LoadDefaultFormulasCommand}"/>
+                                <live:LiveButton MinWidth="110" Height="26" Margin="5,0,0,6" Content="{lange:TranslateExtension Önizleme}" Command="{Binding PreviewFormulasCommand}"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid Grid.Row="1">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="300"/>
+                                </Grid.ColumnDefinitions>
+                                <live:LiveGridControl x:Name="FormulaGrid" Grid.Column="0" ShowBorder="False" SelectionMode="Row" AllowNewRow="True" AllowDeleteRow="True" EnableSaveLayout="False" TableName="BudgetReportFormulaBuild" ItemsSource="{sye:SBinding Path=FormulaView}" Lookups="{sye:SBinding Lists}">
+                                    <live:LiveGridControl.View>
+                                        <live:ReceiptView/>
+                                    </live:LiveGridControl.View>
+                                    <live:LiveGridControl.ColumnDefinitions>
+                                        <UtilCore:ReceiptColumn ColumnName="SortOrder" Caption="Sıra" Width="70" EditorType="TextEditor" UdtType="UdtInt32"/>
+                                        <UtilCore:ReceiptColumn ColumnName="Code" Caption="Kod" Width="110" EditorType="TextEditor"/>
+                                        <UtilCore:ReceiptColumn ColumnName="Name" Caption="Kalem" Width="180" EditorType="TextEditor"/>
+                                        <UtilCore:ReceiptColumn ColumnName="Description" Caption="Açıklama" Width="160" EditorType="TextEditor"/>
+                                        <UtilCore:ReceiptColumn ColumnName="Formula" Caption="Formül" Width="320" EditorType="ReadOnlyTextEditor"/>
+                                        <UtilCore:ReceiptColumn ColumnName="YearRule" Caption="Yıl" Width="170" EditorType="ComboBox" ComboLookup="BudgetYearRuleList" ComboDisplayMember="Display" ComboValueMember="Value"/>
+                                        <UtilCore:ReceiptColumn ColumnName="LineCode" Caption="Izgara" Width="200" EditorType="ComboBox" ComboLookup="BudgetRowRefList" ComboDisplayMember="Display" ComboValueMember="Value"/>
+                                        <UtilCore:ReceiptColumn ColumnName="Section" Caption="Bölüm" Width="100" EditorType="TextEditor"/>
+                                        <UtilCore:ReceiptColumn ColumnName="Locked" Caption="Kilit" Width="60" EditorType="CheckBox" DataType="{x:Type system:Boolean}" UdtType="UdtBool"/>
+                                        <UtilCore:ReceiptColumn ColumnName="InUse" Caption="Kullanımda" Width="90" EditorType="CheckBox" DataType="{x:Type system:Boolean}" UdtType="UdtBool"/>
+                                    </live:LiveGridControl.ColumnDefinitions>
+                                </live:LiveGridControl>
+                                <Border Grid.Column="1" Margin="5,0,0,0" Padding="8" BorderBrush="#CBD5E1" BorderThickness="1" Background="#F8FAFC">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,6" Text="Detay Satırlar" FontWeight="SemiBold" Foreground="#1E293B"/>
+                                        <ListBox x:Name="FormulaOperandList" ItemsSource="{sye:SBinding FormulaOperands}" SelectedItem="{sye:SBinding SelectedOperand, Mode=TwoWay}" DisplayMemberPath="Display">
+                                            <ListBox.ItemContainerStyle>
+                                                <Style TargetType="ListBoxItem">
+                                                    <Setter Property="Padding" Value="4,2"/>
+                                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Used}" Value="True">
+                                                            <Setter Property="Background" Value="#FDE68A"/>
+                                                            <Setter Property="FontWeight" Value="Bold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ListBox.ItemContainerStyle>
+                                        </ListBox>
+                                    </DockPanel>
+                                </Border>
+                            </Grid>
+                            <Border Grid.Row="1" Margin="0,6,0,0" Padding="8" BorderBrush="#CBD5E1" BorderThickness="1" Background="#FFFBEB">
+                                <DockPanel LastChildFill="True">
+                                    <CheckBox DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center" Content="Formül Kilitli" IsChecked="{sye:SBinding FormulaLocked, Mode=TwoWay}"/>
+                                    <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                                        <Button Content="Ekle" Width="58" Height="26" Margin="0,0,4,0" IsEnabled="{Binding FormulaOpen}" Command="{Binding AppendOperandCommand}"/>
+                                        <Button Content="(" Width="32" Height="26" Margin="0,0,4,0" IsEnabled="{Binding FormulaOpen}" Command="{Binding AppendOperatorCommand}" CommandParameter="("/>
+                                        <Button Content=")" Width="32" Height="26" Margin="0,0,4,0" IsEnabled="{Binding FormulaOpen}" Command="{Binding AppendOperatorCommand}" CommandParameter=")"/>
+                                        <Button Content="+" Width="32" Height="26" Margin="0,0,4,0" IsEnabled="{Binding FormulaOpen}" Command="{Binding AppendOperatorCommand}" CommandParameter="+"/>
+                                        <Button Content="−" Width="32" Height="26" Margin="0,0,4,0" IsEnabled="{Binding FormulaOpen}" Command="{Binding AppendOperatorCommand}" CommandParameter="-"/>
+                                        <Button Content="×" Width="32" Height="26" Margin="0,0,4,0" IsEnabled="{Binding FormulaOpen}" Command="{Binding AppendOperatorCommand}" CommandParameter="*"/>
+                                        <Button Content="÷" Width="32" Height="26" Margin="0,0,4,0" IsEnabled="{Binding FormulaOpen}" Command="{Binding AppendOperatorCommand}" CommandParameter="/"/>
+                                        <Button Content="Geri" Width="64" Height="26" Margin="8,0,4,0" IsEnabled="{Binding FormulaOpen}" Command="{Binding UndoFormulaCommand}"/>
+                                        <Button Content="Temizle" Width="70" Height="26" IsEnabled="{Binding FormulaOpen}" Command="{Binding ClearFormulaCommand}"/>
+                                    </WrapPanel>
+                                    <TextBlock Margin="0,4,12,0" VerticalAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="#0F172A" Text="{sye:SBinding FormulaDraft}"/>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
                 </live:LiveTabItem>
             </live:LiveTabControl>
         </live:LiveDockPanel>

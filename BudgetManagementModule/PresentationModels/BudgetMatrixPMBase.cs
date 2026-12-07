@@ -3,12 +3,17 @@ using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 using System.Windows;
+using System.Windows.Input;
+using System.Windows.Threading;
+using DevExpress.Xpf.Grid;
 using BudgetManagementModule.Common;
 using BudgetManagementModule.Services;
 using LiveCore.Desktop.UI.Controls;
 using Prism.Ioc;
 using Sentez.Common.Commands;
+using Sentez.Common.ModuleBase;
 using Sentez.Common.PresentationModels;
+using Sentez.Data.BusinessObjects;
 
 namespace BudgetManagementModule.PresentationModels
 {
@@ -20,6 +25,7 @@ namespace BudgetManagementModule.PresentationModels
     public abstract class BudgetMatrixPMBase : BudgetPMBase
     {
         public const string GridName = "gridBudgetMatrix";
+        public const string HeaderGridName = "gridBudgetHeaders";
 
         DataTable _matrix;
         bool _internalChange;
@@ -96,9 +102,17 @@ namespace BudgetManagementModule.PresentationModels
 
         protected virtual bool AddUnbudgetedActualRows => true;
 
+        /// <summary>Doğruysa ekran kalem matrisi değildir. Erp_Budget fişleri listelenir, çift tıklama satır kartını açar.</summary>
+        protected virtual bool ShowBudgetHeaders => false;
+
+        DataTable _headers;
+        public DataView HeaderView => _headers?.DefaultView;
+
         public override void Init()
         {
             base.Init();
+            if (ShowBudgetHeaders)
+                return;
             LoadDimensionLists();
             Matrix = CreateMatrix();
         }
@@ -106,6 +120,11 @@ namespace BudgetManagementModule.PresentationModels
         public override void LoadCommands()
         {
             base.LoadCommands();
+            if (ShowBudgetHeaders)
+            {
+                CmdList.AddCmd(3701, "BudgetRefreshCommand", Text("Yenile"), p => LoadBudgetHeaders(), null);
+                return;
+            }
             CmdList.AddCmd(3701, "BudgetRefreshCommand", Text("Yenile"), p => LoadMatrix(), null);
             CmdList.AddCmd(3702, "BudgetSaveCommand", Text("Kaydet"), p => SaveMatrix(), null);
             CmdList.AddCmd(3703, "BudgetActualCommand", Text("Veri alma (Fiili)"), p => LoadActual(), null);
@@ -128,14 +147,166 @@ namespace BudgetManagementModule.PresentationModels
         {
             base._view_Loaded(sender, e);
             PmTitle = ScreenTitle;
+            if (ShowBudgetHeaders)
+            {
+                LiveGridControl headers = FCtrl<LiveGridControl>(HeaderGridName);
+                if (headers != null)
+                {
+                    headers.MouseDoubleClick -= OnHeaderDoubleClick;
+                    headers.MouseDoubleClick += OnHeaderDoubleClick;
+                    headers.Restore_Layout();
+                    ShowHeaderSideColumn();
+                    headers.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(ShowHeaderSideColumn));
+                }
+                LoadBudgetHeaders();
+                return;
+            }
             FCtrl<LiveGridControl>(GridName)?.Restore_Layout();
             LoadMatrix();
+            if (string.IsNullOrEmpty(StatusText))
+            {
+                StatusText = ExpenseSide
+                    ? Text("Gider listesi: gider tarafı veya seçilmemiş 00000001. Taraf fiş kartındaki Gelir / Gider kutusundan seçilir.")
+                    : Text("Gelir listesi: gelir tarafı veya seçilmemiş 00000001. Taraf fiş kartındaki Gelir / Gider kutusundan seçilir.");
+            }
         }
 
         protected override void OnYearChanged()
         {
+            if (ShowBudgetHeaders)
+            {
+                LoadBudgetHeaders();
+                return;
+            }
             if (Matrix != null)
                 LoadMatrix();
+        }
+
+        protected virtual void AfterHeaderLoad()
+        {
+        }
+
+        void LoadBudgetHeaders()
+        {
+            string side = ExpenseSide ? LedgerBudgetSide.ListExpenseSql("b") : LedgerBudgetSide.ListIncomeSql("b");
+            DataTable source = BudgetDb.QueryLive("LedgerBudgetHeaders", @"
+SELECT b.RecId, b.BudgetNo,
+       CONVERT(varchar(10), b.StartDate, 104) AS StartDate,
+       CONVERT(varchar(10), b.EndDate, 104) AS EndDate,
+       b.CDType,
+       ISNULL(b.Explanation, N'') AS Explanation,
+       (SELECT COUNT(1) FROM Erp_BudgetItem i WITH (NOLOCK) WHERE i.BudgetId = b.RecId AND ISNULL(i.IsDeleted, 0) = 0) AS ItemCount,
+       (SELECT ISNULL(SUM(ISNULL(i.Amount, 0)), 0) FROM Erp_BudgetItem i WITH (NOLOCK) WHERE i.BudgetId = b.RecId AND ISNULL(i.IsDeleted, 0) = 0) AS Amount
+FROM Erp_Budget b WITH (NOLOCK)
+WHERE b.CompanyId = @CompanyId AND b.BudgetType = @BudgetType
+  AND b.StartDate >= DATEFROMPARTS(@Year, 1, 1) AND b.StartDate < DATEFROMPARTS(@Year + 1, 1, 1)
+  AND ISNULL(b.IsDeleted, 0) = 0
+  AND " + side + @"
+ORDER BY b.BudgetNo", BudgetDb.Args("CompanyId", BudgetDb.CompanyId, "BudgetType", BudgetManagementConsts.GLAccountBudgetType, "Year", Year));
+
+            DataTable table = new DataTable("LedgerBudgetHeaders");
+            table.Columns.Add("RecId", typeof(int));
+            table.Columns.Add("BudgetNo", typeof(string));
+            table.Columns.Add("StartDate", typeof(string));
+            table.Columns.Add("EndDate", typeof(string));
+            table.Columns.Add("CDTypeName", typeof(string));
+            table.Columns.Add("Explanation", typeof(string));
+            table.Columns.Add("ItemCount", typeof(int));
+            table.Columns.Add("Amount", typeof(decimal));
+            foreach (DataRow row in source.Rows)
+            {
+                table.Rows.Add(ToInt(row["RecId"]), BudgetDb.Str(row["BudgetNo"]), BudgetDb.Str(row["StartDate"]), BudgetDb.Str(row["EndDate"]),
+                    SideName(row["CDType"]), BudgetDb.Str(row["Explanation"]), ToInt(row["ItemCount"]), ToDec(row["Amount"]));
+            }
+            table.AcceptChanges();
+            _headers = table;
+            OnPropertyChanged(nameof(HeaderView));
+            LiveGridControl grid = FCtrl<LiveGridControl>(HeaderGridName);
+            if (grid != null)
+                grid.ItemsSource = HeaderView;
+            StatusText = string.Format(Text("{0} fiş. Çift tıklama satır ekranını açar."), table.Rows.Count);
+            ShowHeaderSideColumn();
+            AfterHeaderLoad();
+        }
+
+        string SideName(object value)
+        {
+            if (value == null || value == DBNull.Value)
+                return "";
+            return Convert.ToInt32(value) == BudgetManagementConsts.CDTypeIncome ? Text("Gelir") : Text("Gider");
+        }
+
+        void ShowHeaderSideColumn()
+        {
+            LiveGridControl grid = FCtrl<LiveGridControl>(HeaderGridName);
+            if (grid?.Columns == null)
+                return;
+            GridColumn side = null;
+            GridColumn explanation = null;
+            foreach (GridColumn column in grid.Columns)
+            {
+                if (column == null)
+                    continue;
+                if (string.Equals(column.FieldName, "CDTypeName", StringComparison.OrdinalIgnoreCase))
+                    side = column;
+                else if (explanation == null && string.Equals(column.FieldName, "Explanation", StringComparison.OrdinalIgnoreCase))
+                    explanation = column;
+            }
+            if (side == null)
+            {
+                side = new GridColumn
+                {
+                    FieldName = "CDTypeName",
+                    Header = Text("Gelir / Gider"),
+                    Visible = true,
+                    Width = 120
+                };
+                int at = explanation == null ? grid.Columns.Count : grid.Columns.IndexOf(explanation);
+                if (at < 0)
+                    at = grid.Columns.Count;
+                grid.Columns.Insert(at, side);
+            }
+            side.Visible = true;
+            side.Header = Text("Gelir / Gider");
+            side.Width = 120;
+            if (explanation != null && explanation.VisibleIndex >= 0)
+                side.VisibleIndex = explanation.VisibleIndex;
+        }
+
+        void OnHeaderDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            DataRow row = CurrentGridRow(HeaderGridName);
+            if (row == null)
+                return;
+            int id = ToInt(row["RecId"]);
+            if (id <= 0)
+                return;
+            try
+            {
+                short module = (short)Modules.GLModule;
+                string title = BudgetDb.Str(row["BudgetNo"]);
+                PmParam pmParam = new PmParam("BudgetPM", "BOCardContext")
+                {
+                    Name = "BudgetPM",
+                    Tag = id,
+                    Tag2 = id,
+                    itemID = id
+                };
+                BoParam boParam = new BoParam { ActiveRecordId = id, LogicalModuleId = module };
+                SysCommandParam param = new SysCommandParam("Budget", "BudgetPM", pmParam, "BudgetBO", boParam, title, "RecId")
+                {
+                    logicalModuleID = module,
+                    moduleID = module,
+                    secID = 0,
+                    subsecID = 0,
+                    itemID = id
+                };
+                SysMng.Instance.GetCmd("CmdGeneralOpen").Execute(param);
+            }
+            catch (Exception ex)
+            {
+                Warn(ex.Message);
+            }
         }
 
         protected virtual void LoadDimensionLists()
@@ -223,6 +394,9 @@ namespace BudgetManagementModule.PresentationModels
         /// <summary>Kayıtlı bütçe satırları (tip 2). Kolonlar: AccountId, CostCenterId, ProjectId, DepartmentId, Kind, Mon, Amount, Pax, ActualPax.</summary>
         protected virtual DataTable ReadBudget()
         {
+            string sideFilter = ExpenseSide
+                ? " AND " + LedgerBudgetSide.ListExpenseSql("b")
+                : " AND " + LedgerBudgetSide.ListIncomeSql("b");
             string sql = @"
 SELECT ISNULL(i.AccountId, 0) AS AccountId, ISNULL(i.CostCenterId, 0) AS CostCenterId, ISNULL(i.ProjectId, 0) AS ProjectId,
        ISNULL(i.DepartmentId, 0) AS DepartmentId, CASE WHEN i.Pax IS NULL THEN 0 ELSE 1 END AS Kind,
@@ -231,7 +405,7 @@ FROM Erp_BudgetItem i WITH (NOLOCK)
 INNER JOIN Erp_Budget b WITH (NOLOCK) ON b.RecId = i.BudgetId
 INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = i.AccountId
 WHERE b.CompanyId = @CompanyId AND b.BudgetType = @BudgetType
-  AND b.StartDate >= DATEFROMPARTS(@Year, 1, 1) AND b.StartDate < DATEFROMPARTS(@Year + 1, 1, 1)" + BudgetWriter.ActiveBudgetFilter + AccountFilter + ExtraBudgetFilter() + @"
+  AND b.StartDate >= DATEFROMPARTS(@Year, 1, 1) AND b.StartDate < DATEFROMPARTS(@Year + 1, 1, 1)" + BudgetWriter.ActiveBudgetFilter + sideFilter + AccountFilter + ExtraBudgetFilter() + @"
 GROUP BY ISNULL(i.AccountId, 0), ISNULL(i.CostCenterId, 0), ISNULL(i.ProjectId, 0), ISNULL(i.DepartmentId, 0),
          CASE WHEN i.Pax IS NULL THEN 0 ELSE 1 END, MONTH(b.StartDate)";
             return BudgetDb.Query("Budget", sql, BudgetDb.Args("CompanyId", BudgetDb.CompanyId, "BudgetType", BudgetManagementConsts.GLAccountBudgetType, "Year", Year));
@@ -276,7 +450,10 @@ GROUP BY ISNULL(i.AccountId, 0), ISNULL(i.CostCenterId, 0), ISNULL(i.ProjectId, 
             Rebuild(table);
             table.AcceptChanges();
             Matrix = table;
-            StatusText = string.Format(Text("{0} satır"), LiveRows(table).Count(r => !(bool)r["IsGroup"]));
+            string help = ExpenseSide
+                ? Text("Gider listesi: gider tarafı veya seçilmemiş 00000001. Taraf fiş kartındaki Gelir / Gider kutusundan seçilir.")
+                : Text("Gelir listesi: gelir tarafı veya seçilmemiş 00000001. Taraf fiş kartındaki Gelir / Gider kutusundan seçilir.");
+            StatusText = string.Format(Text("{0} satır"), LiveRows(table).Count(r => !(bool)r["IsGroup"])) + " — " + help;
             RefreshGrid(GridName);
         }
 
@@ -562,6 +739,11 @@ GROUP BY ISNULL(i.AccountId, 0), ISNULL(i.CostCenterId, 0), ISNULL(i.ProjectId, 
 
         public virtual void LoadActual()
         {
+            if (!CanUpdateActual)
+            {
+                Warn(Text("Fiili veri güncelleme yetkisi yok."));
+                return;
+            }
             if (Matrix == null)
                 return;
 
@@ -611,12 +793,16 @@ GROUP BY ISNULL(i.AccountId, 0), ISNULL(i.CostCenterId, 0), ISNULL(i.ProjectId, 
             Rebuild(Matrix);
             OnPropertyChanged(nameof(MatrixView));
             RefreshGrid(GridName);
-            StatusText = Text("Fiili, onaylı muhasebe fişlerinden alındı.");
+            StatusText = ActualSnapshot.HasData(BudgetDb.CompanyId, Year)
+                ? Text("Fiili kümeden alındı.")
+                : Text(ActualSnapshot.EmptyText);
         }
 
         /// <summary>Anahtar: AccountId|CostCenterId|ProjectId; değer 13 elemanlı aylık fiili.</summary>
         protected virtual Dictionary<string, decimal[]> ReadActualMap()
         {
+            if (!ActualSnapshot.Ensure(BudgetDb.CompanyId, Year))
+                return new Dictionary<string, decimal[]>();
             return BudgetActualService.ByDimension(Year, AccountFilter, ExpenseSide, ActualIgnoresDimensions);
         }
 

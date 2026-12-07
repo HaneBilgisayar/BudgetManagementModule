@@ -8,7 +8,7 @@ using BudgetManagementModule.Common;
 namespace BudgetManagementModule.Services.Workbook
 {
     /// <summary>Cari hesap, hizmet kartı ve ay bazında satış bütçesi (tip 1) ile fatura fiilisi.</summary>
-    public sealed class TonajAccount
+    public sealed class TonnageAccount
     {
         public int Id;
         public string Code = string.Empty;
@@ -48,16 +48,15 @@ namespace BudgetManagementModule.Services.Workbook
     /// Bütçe: tip 1, cari dolu, onaylı satır; miktar = kg. Hizmet kartının özel kodu parametredeki değerdir (varsayılan "Bütçe").
     /// Fiili: fatura satırı kg kolonu (varsayılan UD_KG), tutar satır tutarı. Fatura fiş tipi ve cari ticari grup parametreden gelir. 31 Aralık dahildir.
     /// </summary>
-    public static class TonajSource
+    public static class TonnageSource
     {
-        public static List<TonajAccount> Read(WorkbookContext context)
+        public static List<TonnageAccount> Read(WorkbookContext context)
         {
             return context.Cached("tonaj.accounts", () => Load(context.CompanyId, context.Year));
         }
 
-        static List<TonajAccount> Load(int companyId, int year)
+        static List<TonnageAccount> Load(int companyId, int year)
         {
-            string kg = BudgetSettings.InvoiceLineKgColumn;
             string sql = @"
 DECLARE @Fact TABLE (CurrentAccountId INT, ServiceCardId INT, Mon INT, BudKg DECIMAL(28,3), BudAmt DECIMAL(28,2), ActKg DECIMAL(28,3), ActAmt DECIMAL(28,2));
 INSERT INTO @Fact (CurrentAccountId, ServiceCardId, Mon, BudKg, BudAmt, ActKg, ActAmt)
@@ -70,18 +69,15 @@ WHERE b.CompanyId = @CompanyId AND b.BudgetType = @BudgetType" + BudgetWriter.Ac
   AND i.StartDate >= DATEFROMPARTS(@Year, 1, 1) AND i.StartDate < DATEFROMPARTS(@Year + 1, 1, 1)
 GROUP BY i.CurrentAccountId, s.RecId, MONTH(i.StartDate);
 
-DECLARE @Sql NVARCHAR(MAX) = N'SELECT inv.CurrentAccountId, s.RecId, MONTH(inv.ReceiptDate), 0, 0, SUM(' + CASE WHEN COL_LENGTH(N'Erp_InventoryReceiptItem', N'" + kg + @"') IS NULL THEN N'0' ELSE N'ISNULL(ri." + kg + @", 0)' END + N'), SUM(ISNULL(ri.ItemTotal, 0))
-FROM Erp_Invoice inv WITH (NOLOCK)
-INNER JOIN Erp_CurrentAccount c WITH (NOLOCK) ON c.RecId = inv.CurrentAccountId
-INNER JOIN Erp_InventoryReceipt r WITH (NOLOCK) ON r.InvoiceId = inv.RecId AND ISNULL(r.IsDeleted, 0) = 0
-INNER JOIN Erp_InventoryReceiptItem ri WITH (NOLOCK) ON ri.InventoryReceiptId = r.RecId AND ISNULL(ri.IsDeleted, 0) = 0
-INNER JOIN Erp_Service s WITH (NOLOCK) ON s.RecId = ri.ServiceCardId AND ISNULL(s.IsDeleted, 0) = 0 AND s.SpecialCode = @SpecialCode
-WHERE inv.CompanyId = @CompanyId AND inv.ReceiptType = @ReceiptType AND c.TradingGroupId = @TradingGroup
-  AND ISNULL(inv.IsDeleted, 0) = 0 AND ISNULL(inv.IsCancelled, 0) = 0
-  AND inv.ReceiptDate >= DATEFROMPARTS(@Year, 1, 1) AND inv.ReceiptDate < DATEFROMPARTS(@Year + 1, 1, 1)
-GROUP BY inv.CurrentAccountId, s.RecId, MONTH(inv.ReceiptDate)';
 INSERT INTO @Fact (CurrentAccountId, ServiceCardId, Mon, BudKg, BudAmt, ActKg, ActAmt)
-EXEC sp_executesql @Sql, N'@CompanyId INT, @Year INT, @ReceiptType INT, @TradingGroup INT, @SpecialCode NVARCHAR(50)', @CompanyId, @Year, @ReceiptType, @TradingGroup, @SpecialCode;
+SELECT i.CurrentAccountId, i.ServiceCardId, i.FiscalMonth, 0, 0, SUM(ISNULL(i.Quantity, 0)), SUM(ISNULL(i.Amount, 0))
+FROM Erp_BudgetActualItem i WITH (NOLOCK)
+INNER JOIN Erp_BudgetActual a WITH (NOLOCK) ON a.RecId = i.BudgetActualId
+INNER JOIN Erp_CurrentAccount c WITH (NOLOCK) ON c.RecId = i.CurrentAccountId
+WHERE a.CompanyId = @CompanyId AND a.FiscalYear = @Year AND i.ItemType = " + BudgetManagementConsts.ActualItemTonnage + @"
+  AND ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0
+  AND c.TradingGroupId = @TradingGroup
+GROUP BY i.CurrentAccountId, i.ServiceCardId, i.FiscalMonth;
 
 SELECT f.CurrentAccountId, f.ServiceCardId, f.Mon, SUM(f.BudKg) AS BudKg, SUM(f.BudAmt) AS BudAmt, SUM(f.ActKg) AS ActKg, SUM(f.ActAmt) AS ActAmt,
        ISNULL(c.CurrentAccountCode, N'') AS Code, ISNULL(c.CurrentAccountName, N'') AS Name,
@@ -96,19 +92,19 @@ GROUP BY f.CurrentAccountId, f.ServiceCardId, f.Mon, c.CurrentAccountCode, c.Cur
                 "CompanyId", companyId,
                 "Year", year,
                 "BudgetType", BudgetManagementConsts.SalesBudgetType,
-                "ReceiptType", (int)BudgetSettings.InvoiceTonajReceiptType,
-                "TradingGroup", BudgetSettings.InvoiceTonajTradingGroupId,
+                "ReceiptType", (int)BudgetSettings.InvoiceTonnageReceiptType,
+                "TradingGroup", BudgetSettings.InvoiceTonnageTradingGroupId,
                 "SpecialCode", BudgetSettings.SalesServiceSpecialCode));
-            Dictionary<string, TonajAccount> map = new Dictionary<string, TonajAccount>(StringComparer.Ordinal);
+            Dictionary<string, TonnageAccount> map = new Dictionary<string, TonnageAccount>(StringComparer.Ordinal);
             foreach (DataRow row in table.Rows)
             {
                 int id = BudgetDb.Int(row["CurrentAccountId"]);
                 int serviceId = BudgetDb.Int(row["ServiceCardId"]);
                 int month = BudgetDb.Int(row["Mon"]);
                 string key = id.ToString(CultureInfo.InvariantCulture) + "|" + serviceId.ToString(CultureInfo.InvariantCulture);
-                if (!map.TryGetValue(key, out TonajAccount account))
+                if (!map.TryGetValue(key, out TonnageAccount account))
                 {
-                    account = new TonajAccount
+                    account = new TonnageAccount
                     {
                         Id = id,
                         Code = BudgetDb.Str(row["Code"]).Trim(),
@@ -134,7 +130,7 @@ GROUP BY f.CurrentAccountId, f.ServiceCardId, f.Mon, c.CurrentAccountCode, c.Cur
     /// Cari sekmesi: karşılaştırmalı cariler, "Bütçesi olup fiili olmayan cariler", "Bütçe girilmeyen, fiili olan cariler", "Genel Toplam".
     /// Satış sekmesi cari açmaz; üç kümüle grup ve genel toplam yazılır. Kova tam yıla, süzgeç seçili aylara bakar.
     /// </summary>
-    public sealed class TonajPage : IWorkbookPage
+    public sealed class TonnagePage : IWorkbookPage
     {
         const string CodeField = "AccountCode";
         const string NameField = "AccountName";
@@ -152,7 +148,7 @@ GROUP BY f.CurrentAccountId, f.ServiceCardId, f.Mon, c.CurrentAccountCode, c.Cur
 
         readonly bool _cumulative;
 
-        public TonajPage(bool cumulative)
+        public TonnagePage(bool cumulative)
         {
             _cumulative = cumulative;
         }
@@ -181,7 +177,7 @@ GROUP BY f.CurrentAccountId, f.ServiceCardId, f.Mon, c.CurrentAccountCode, c.Cur
             public readonly decimal[] ActualKg = new decimal[13];
             public readonly decimal[] ActualAmount = new decimal[13];
 
-            public void Add(TonajAccount account)
+            public void Add(TonnageAccount account)
             {
                 WorkbookMath.Add(BudgetKg, account.BudgetKg);
                 WorkbookMath.Add(BudgetAmount, account.BudgetAmount);
@@ -190,10 +186,10 @@ GROUP BY f.CurrentAccountId, f.ServiceCardId, f.Mon, c.CurrentAccountCode, c.Cur
             }
         }
 
-        static Figures Of(IEnumerable<TonajAccount> accounts)
+        static Figures Of(IEnumerable<TonnageAccount> accounts)
         {
             Figures figures = new Figures();
-            foreach (TonajAccount account in accounts)
+            foreach (TonnageAccount account in accounts)
                 figures.Add(account);
             return figures;
         }
@@ -218,7 +214,7 @@ GROUP BY f.CurrentAccountId, f.ServiceCardId, f.Mon, c.CurrentAccountCode, c.Cur
 
         static string Caption(Measure measure)
         {
-            return WorkbookMath.T(measure == Measure.Amount ? "Tutar" : measure == Measure.Ton ? "Tonaj" : "Fiyat");
+            return WorkbookMath.T(measure == Measure.Amount ? "Tutar" : measure == Measure.Ton ? "Yıkama KG" : "Fiyat");
         }
 
         static void Colors(WorkbookColumn column, string header, string cell)
@@ -275,7 +271,7 @@ GROUP BY f.CurrentAccountId, f.ServiceCardId, f.Mon, c.CurrentAccountCode, c.Cur
             if (measures.Count == 0)
                 return t.Result;
 
-            List<TonajAccount> accounts = TonajSource.Read(context);
+            List<TonnageAccount> accounts = TonnageSource.Read(context);
             var services = accounts.GroupBy(a => a.ServiceId)
                 .Select(g => new { Id = g.Key, Code = g.First().ServiceCode, Title = WorkbookMath.Display(g.First().ServiceCode, g.First().ServiceName) })
                 .OrderBy(s => s.Code, StringComparer.OrdinalIgnoreCase).ThenBy(s => s.Title, StringComparer.OrdinalIgnoreCase)
@@ -357,7 +353,7 @@ GROUP BY f.CurrentAccountId, f.ServiceCardId, f.Mon, c.CurrentAccountCode, c.Cur
 
             for (int bucket = 1; bucket <= 3; bucket++)
             {
-                List<TonajAccount> members = accounts.Where(a => a.Bucket == bucket).ToList();
+                List<TonnageAccount> members = accounts.Where(a => a.Bucket == bucket).ToList();
                 if (members.Count == 0)
                     continue;
                 if (_cumulative)
@@ -370,7 +366,7 @@ GROUP BY f.CurrentAccountId, f.ServiceCardId, f.Mon, c.CurrentAccountCode, c.Cur
                     DataRow section = t.Add(WorkbookKinds.Section, null, null, "section" + bucket);
                     section[CodeField] = bucketTitles[bucket];
                 }
-                foreach (TonajAccount account in members)
+                foreach (TonnageAccount account in members)
                 {
                     Figures figures = new Figures();
                     figures.Add(account);

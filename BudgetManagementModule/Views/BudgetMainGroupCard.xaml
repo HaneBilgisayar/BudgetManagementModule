@@ -1,0 +1,85 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
+    xmlns:sye="clr-namespace:Sentez.Common.Extension;assembly=LiveCore.Desktop"
+    xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    xmlns:UtilCore="clr-namespace:Sentez.Common.Utilities;assembly=LiveCore"
+    x:Name="BudgetMainGroupCard"
+    Tag="{lange:TranslateExtension Bütçe Ana Grup}">
+    <Grid Margin="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Grid Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="140"/>
+                <ColumnDefinition Width="160"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <live:LiveLabel Grid.Row="0" Grid.Column="0" HorizontalAlignment="Right" HorizontalContentAlignment="Right" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Kodu}"/>
+            <live:LiveKeyFieldEdit Grid.Row="0" Grid.Column="1" Margin="2,1,0,0" HorizontalAlignment="Left" Width="140" VerticalContentAlignment="Center" Text="{sye:SBinding KeyField}"/>
+            <live:LiveCheckEdit Grid.Row="0" Grid.Column="2" Margin="12,1,0,0" HorizontalAlignment="Left" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Kullanımda}" IsChecked="{sye:SBinding Field=Erp_BudgetMainGroup.InUse}"/>
+            <live:LiveLabel Grid.Row="1" Grid.Column="0" HorizontalAlignment="Right" HorizontalContentAlignment="Right" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Adı}"/>
+            <live:LiveTextEdit Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="2,1,8,0" HorizontalAlignment="Left" Width="420" VerticalContentAlignment="Center" Text="{sye:SBinding Field=Erp_BudgetMainGroup.BudgetGroupName}"/>
+        </Grid>
+
+        <live:LiveTabControl Name="GenelTab" Grid.Row="1">
+            <live:LiveTabItem Header="{lange:TranslateExtension Genel}">
+                <Grid Margin="6,8,6,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="140"/>
+                        <ColumnDefinition Width="280"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <live:LiveLabel Grid.Row="0" Grid.Column="0" HorizontalAlignment="Right" HorizontalContentAlignment="Right" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Bütçe tipi}"/>
+                    <live:LiveComboBoxEdit Grid.Row="0" Grid.Column="1" Margin="2,1,0,0" HorizontalAlignment="Left" Width="260" ItemsSource="{sye:SBinding Path=Lists[BudgetModuleTypeList]}" DisplayMember="Display" ValueMember="Value" EditValue="{sye:SBinding Field=Erp_BudgetMainGroup.BudgetType}"/>
+                    <live:LiveLabel Grid.Row="1" Grid.Column="0" HorizontalAlignment="Right" HorizontalContentAlignment="Right" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Gelir / Gider}"/>
+                    <live:LiveComboBoxEdit Grid.Row="1" Grid.Column="1" Margin="2,1,0,0" HorizontalAlignment="Left" Width="260" ItemsSource="{sye:SBinding Path=Lists[BudgetCDTypeList]}" DisplayMember="Display" ValueMember="Value" EditValue="{sye:SBinding Field=Erp_BudgetMainGroup.CDType}"/>
+                    <live:LiveLabel Grid.Row="2" Grid.Column="0" HorizontalAlignment="Right" HorizontalContentAlignment="Right" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Gelir sıra no}"/>
+                    <live:LiveTextEdit x:Name="IncomeOrderEdit" Grid.Row="2" Grid.Column="1" Margin="2,1,0,0" HorizontalAlignment="Left" Width="120" VerticalContentAlignment="Center" IsEnabled="{sye:SBinding Path=IncomeOrderEnabled}" Text="{sye:SBinding Field=Erp_BudgetMainGroup.IncomeOrderNo}"/>
+                    <live:LiveLabel Grid.Row="3" Grid.Column="0" HorizontalAlignment="Right" HorizontalContentAlignment="Right" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Gider sıra no}"/>
+                    <live:LiveTextEdit x:Name="ExpenseOrderEdit" Grid.Row="3" Grid.Column="1" Margin="2,1,0,0" HorizontalAlignment="Left" Width="120" VerticalContentAlignment="Center" IsEnabled="{sye:SBinding Path=ExpenseOrderEnabled}" Text="{sye:SBinding Field=Erp_BudgetMainGroup.ExpenseOrderNo}"/>
+                    <live:LiveLabel Grid.Row="4" Grid.Column="0" HorizontalAlignment="Right" HorizontalContentAlignment="Right" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Açıklama}"/>
+                    <live:LiveTextEdit Grid.Row="4" Grid.Column="1" Margin="2,1,0,0" HorizontalAlignment="Left" Width="420" VerticalContentAlignment="Center" Text="{sye:SBinding Field=Erp_BudgetMainGroup.Explanation}"/>
+                    <live:LiveLabel Grid.Row="5" Grid.Column="0" HorizontalAlignment="Right" HorizontalContentAlignment="Right" Padding="2" VerticalContentAlignment="Center" Content="{lange:TranslateExtension İşyeri}"/>
+                    <live:LiveComboBoxEdit Grid.Row="5" Grid.Column="1" Margin="2,1,0,0" HorizontalAlignment="Left" Width="260" ItemsSource="{sye:SBinding Path=Lists[BudgetWorkplaceList]}" DisplayMember="WorkplaceName" ValueMember="RecId" EditValue="{sye:SBinding Field=Erp_BudgetMainGroup.WorkplaceId}"/>
+                </Grid>
+            </live:LiveTabItem>
+            <live:LiveTabItem Header="{lange:TranslateExtension Muhasebe Hesapları}">
+                <Grid Margin="6,8,6,6">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Margin="2,0,0,4" Text="{sye:SBinding Path=AccountStatus}"/>
+                    <live:LiveGridControl x:Name="AccountGrid" Grid.Row="1" ShowBorder="False" SelectionMode="Row" AllowNewRow="False" AllowDeleteRow="False" EnableSaveLayout="True" TableName="BudgetMainGroupAccountList" ItemsSource="{sye:SBinding Path=AccountView}">
+                        <live:LiveGridControl.View>
+                            <live:ReceiptView/>
+                        </live:LiveGridControl.View>
+                        <live:LiveGridControl.ColumnDefinitions>
+                            <UtilCore:ReceiptColumn ColumnName="AccountCode" Caption="Hesap Kodu" Width="160" EditorType="ReadOnlyTextEditor"/>
+                            <UtilCore:ReceiptColumn ColumnName="AccountName" Caption="Hesap Adı" Width="360" EditorType="ReadOnlyTextEditor"/>
+                            <UtilCore:ReceiptColumn ColumnName="SpecialCode" Caption="Özel Kod" Width="120" EditorType="ReadOnlyTextEditor"/>
+                            <UtilCore:ReceiptColumn ColumnName="InUseText" Caption="Kullanımda" Width="90" EditorType="ReadOnlyTextEditor"/>
+                        </live:LiveGridControl.ColumnDefinitions>
+                    </live:LiveGridControl>
+                </Grid>
+            </live:LiveTabItem>
+        </live:LiveTabControl>
+    </Grid>
+</UserControl>

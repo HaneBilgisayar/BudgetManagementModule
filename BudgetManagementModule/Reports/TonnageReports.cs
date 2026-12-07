@@ -17,11 +17,11 @@ namespace BudgetManagementModule.Reports
     /// Fiili kg fatura satırındaki kg kolonudur (varsayılan UD_KG); tutar satır tutarıdır. Kolon yoksa fiili kg 0 gelir.
     /// Hizmet kartı, parametredeki özel koda göre süzülür (varsayılan "Bütçe"). Fatura fiş tipi ve cari ticari grup parametreden gelir.
     /// </summary>
-    public abstract class TonajReportBase : BudgetReportBase
+    public abstract class TonnageReportBase : BudgetReportBase
     {
         protected const string FactTable = "#BudgetTonajFact";
 
-        protected TonajReportBase(IContainerExtension container, string name, string title)
+        protected TonnageReportBase(IContainerExtension container, string name, string title)
             : base(container, name, title)
         {
         }
@@ -43,12 +43,12 @@ namespace BudgetManagementModule.Reports
             AppendWorkbookSubInformation(IncludeWorkbookLayout);
         }
 
+        protected override bool UsesActual => true;
+
         protected string FactSql(int lastMonth = 12)
         {
-            string receiptType = BudgetSettings.InvoiceTonajReceiptType.ToString(CultureInfo.InvariantCulture);
-            string tradingGroup = BudgetSettings.InvoiceTonajTradingGroupId.ToString(CultureInfo.InvariantCulture);
+            string tradingGroup = BudgetSettings.InvoiceTonnageTradingGroupId.ToString(CultureInfo.InvariantCulture);
             string special = BudgetSettings.SalesServiceSpecialCode.Replace("'", "''");
-            string kg = BudgetSettings.InvoiceLineKgColumn;
             string end = lastMonth >= 12 ? YearEnd : "DATEFROMPARTS(" + Year.ToString(CultureInfo.InvariantCulture) + ", " + (lastMonth + 1) + ", 1)";
 
             StringBuilder sb = new StringBuilder();
@@ -68,28 +68,26 @@ namespace BudgetManagementModule.Reports
                 sb.AppendLine("  AND i.StartDate >= " + YearStart + " AND i.StartDate < " + end);
                 sb.AppendLine("GROUP BY i.CurrentAccountId, s.RecId, MONTH(i.StartDate);");
             }
-            sb.AppendLine("DECLARE @TonajSql NVARCHAR(MAX) = N'INSERT INTO " + FactTable + " (CurrentAccountId, ServiceCardId, Mon, BudKg, BudAmt, ActKg, ActAmt)");
-            sb.AppendLine("SELECT inv.CurrentAccountId, s.RecId, MONTH(inv.ReceiptDate), 0, 0, SUM(' + CASE WHEN COL_LENGTH(N'Erp_InventoryReceiptItem', N'" + kg + "') IS NULL THEN N'0' ELSE N'ISNULL(ri." + kg + ", 0)' END + N'), SUM(ISNULL(ri.ItemTotal, 0))");
-            sb.AppendLine("FROM Erp_Invoice inv WITH (NOLOCK)");
-            sb.AppendLine("INNER JOIN Erp_CurrentAccount c WITH (NOLOCK) ON c.RecId = inv.CurrentAccountId");
-            sb.AppendLine("INNER JOIN Erp_InventoryReceipt r WITH (NOLOCK) ON r.InvoiceId = inv.RecId AND ISNULL(r.IsDeleted, 0) = 0");
-            sb.AppendLine("INNER JOIN Erp_InventoryReceiptItem ri WITH (NOLOCK) ON ri.InventoryReceiptId = r.RecId AND ISNULL(ri.IsDeleted, 0) = 0");
-            sb.AppendLine("INNER JOIN Erp_Service s WITH (NOLOCK) ON s.RecId = ri.ServiceCardId AND ISNULL(s.IsDeleted, 0) = 0 AND s.SpecialCode = N''" + special + "''");
-            sb.AppendLine("WHERE inv.CompanyId = " + CompanySql + " AND inv.ReceiptType = " + receiptType + " AND c.TradingGroupId = " + tradingGroup);
-            sb.AppendLine("  AND ISNULL(inv.IsDeleted, 0) = 0 AND ISNULL(inv.IsCancelled, 0) = 0");
-            sb.AppendLine("  AND inv.ReceiptDate >= " + YearStart + " AND inv.ReceiptDate < " + end);
-            sb.AppendLine("GROUP BY inv.CurrentAccountId, s.RecId, MONTH(inv.ReceiptDate)';");
-            sb.AppendLine("EXEC sp_executesql @TonajSql;");
+            sb.AppendLine("INSERT INTO " + FactTable + " (CurrentAccountId, ServiceCardId, Mon, BudKg, BudAmt, ActKg, ActAmt)");
+            sb.AppendLine("SELECT i.CurrentAccountId, i.ServiceCardId, i.FiscalMonth, 0, 0, SUM(ISNULL(i.Quantity, 0)), SUM(ISNULL(i.Amount, 0))");
+            sb.AppendLine("FROM Erp_BudgetActualItem i WITH (NOLOCK)");
+            sb.AppendLine("INNER JOIN Erp_BudgetActual a WITH (NOLOCK) ON a.RecId = i.BudgetActualId");
+            sb.AppendLine("INNER JOIN Erp_CurrentAccount c WITH (NOLOCK) ON c.RecId = i.CurrentAccountId");
+            sb.AppendLine("WHERE a.CompanyId = " + CompanySql + " AND a.FiscalYear = " + Year.ToString(CultureInfo.InvariantCulture) + " AND i.ItemType = " + BudgetManagementConsts.ActualItemTonnage);
+            sb.AppendLine("  AND ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0");
+            sb.AppendLine("  AND c.TradingGroupId = " + tradingGroup);
+            sb.AppendLine("  AND i.FiscalMonth >= 1 AND i.FiscalMonth <= " + (lastMonth >= 12 ? "12" : lastMonth.ToString(CultureInfo.InvariantCulture)));
+            sb.AppendLine("GROUP BY i.CurrentAccountId, i.ServiceCardId, i.FiscalMonth;");
             return sb.ToString();
         }
     }
 
     /// <summary>Cari hesap tonaj: cari × ay bütçe / fiili tutar, kg ve kg fiyatı.</summary>
-    public class CustomerTonajRpr : TonajReportBase
+    public class CustomerTonnageRpr : TonnageReportBase
     {
-        public const string ReportName = "CustomerTonajRpr";
+        public const string ReportName = "CustomerTonnageRpr";
 
-        public CustomerTonajRpr(IContainerExtension container) : base(container, ReportName, "Cari Hesap Tonaj Raporu")
+        public CustomerTonnageRpr(IContainerExtension container) : base(container, ReportName, "Cari Hesap Tonaj Raporu")
         {
         }
 
@@ -99,7 +97,7 @@ namespace BudgetManagementModule.Reports
                 "CREATE TABLE " + ResultTable + " (SortKey NVARCHAR(150), CurrentAccountCode NVARCHAR(50), CurrentAccountName NVARCHAR(200), ServiceCode NVARCHAR(50), ServiceName NVARCHAR(200), Mon INT, MonthName NVARCHAR(20)," +
                 "  BudgetAmount DECIMAL(28,2), ActualAmount DECIMAL(28,2), AmountDiff DECIMAL(28,2), BudgetKg DECIMAL(28,3), ActualKg DECIMAL(28,3), KgDiff DECIMAL(28,3)," +
                 "  BudgetPrice DECIMAL(28,4), ActualPrice DECIMAL(28,4));";
-            if (ReportNoMonthSelected)
+            if (ReportNoMonthSelected || ActualBlocked)
                 return EmptyResultSql(create);
 
             StringBuilder sb = new StringBuilder();
@@ -163,12 +161,12 @@ namespace BudgetManagementModule.Reports
     }
 
     /// <summary>Satış (tonaj): ocaktan seçilen aya kadar cari bazında kümülatif bütçe / fiili karşılaştırması.</summary>
-    public class SalesTonajRpr : TonajReportBase
+    public class SalesTonnageRpr : TonnageReportBase
     {
-        public const string ReportName = "SalesTonajRpr";
+        public const string ReportName = "SalesTonnageRpr";
         const string MonthOption = "OptionsGroup2";
 
-        public SalesTonajRpr(IContainerExtension container) : base(container, ReportName, "Satış (Tonaj) Raporu")
+        public SalesTonnageRpr(IContainerExtension container) : base(container, ReportName, "Satış (Tonaj) Raporu")
         {
         }
 
@@ -211,7 +209,7 @@ namespace BudgetManagementModule.Reports
                 "CREATE TABLE " + ResultTable + " (SortKey NVARCHAR(150), StatusOrder INT, Status NVARCHAR(100), CurrentAccountCode NVARCHAR(50), CurrentAccountName NVARCHAR(200), ServiceCode NVARCHAR(50), ServiceName NVARCHAR(200)," +
                 "  BudgetAmount DECIMAL(28,2), ActualAmount DECIMAL(28,2), AmountDiff DECIMAL(28,2), BudgetKg DECIMAL(28,3), ActualKg DECIMAL(28,3), KgDiff DECIMAL(28,3)," +
                 "  BudgetPrice DECIMAL(28,4), ActualPrice DECIMAL(28,4));";
-            if (ReportNoMonthSelected || LastMonth <= 0)
+            if (ReportNoMonthSelected || LastMonth <= 0 || ActualBlocked)
                 return EmptyResultSql(create);
 
             StringBuilder sb = new StringBuilder();
@@ -227,7 +225,7 @@ namespace BudgetManagementModule.Reports
             sb.AppendLine("  StatusOrder = CASE WHEN (BudgetAmount <> 0 OR BudgetKg <> 0) AND (ActualAmount <> 0 OR ActualKg <> 0) THEN 1 WHEN (BudgetAmount <> 0 OR BudgetKg <> 0) THEN 2 ELSE 3 END;");
             sb.AppendLine("UPDATE " + ResultTable + " SET Status = CASE StatusOrder WHEN 1 THEN " + Text(Caption("Karşılaştırmalı")) +
                           " WHEN 2 THEN " + Text(Caption("Bütçesi olup fiili olmayan")) + " ELSE " + Text(Caption("Bütçe girilmeyen, fiili olan")) + " END;");
-            sb.AppendLine(CustomerTonajRpr.PriceUpdate());
+            sb.AppendLine(CustomerTonnageRpr.PriceUpdate());
             sb.Append(ReportKeepDeleteSql("BudgetAmount", "ActualAmount"));
             return sb.ToString();
         }
@@ -254,11 +252,11 @@ namespace BudgetManagementModule.Reports
     }
 
     /// <summary>Fatura tonajı: fiili satış kilosu, cari × ay. Bütçe kolonu yoktur.</summary>
-    public class InvoiceTonajRpr : TonajReportBase
+    public class InvoiceTonnageRpr : TonnageReportBase
     {
-        public const string ReportName = "InvoiceTonajRpr";
+        public const string ReportName = "InvoiceTonnageRpr";
 
-        public InvoiceTonajRpr(IContainerExtension container) : base(container, ReportName, "Fatura Tonaj Raporu")
+        public InvoiceTonnageRpr(IContainerExtension container) : base(container, ReportName, "Fatura Tonaj")
         {
         }
 
@@ -271,7 +269,7 @@ namespace BudgetManagementModule.Reports
             string create =
                 "CREATE TABLE " + ResultTable + " (SortKey NVARCHAR(150), CurrentAccountCode NVARCHAR(50), CurrentAccountName NVARCHAR(200), ServiceCode NVARCHAR(50), ServiceName NVARCHAR(200), " +
                 MonthDdl("M", "DECIMAL(28,3)") + ", Total DECIMAL(28,3), Amount DECIMAL(28,2));";
-            if (ReportNoMonthSelected)
+            if (ReportNoMonthSelected || ActualBlocked)
                 return EmptyResultSql(create);
 
             var columns = ReportColumnMonths.ToList();

@@ -88,6 +88,30 @@ namespace BudgetManagementModule.Services
             return BudgetActualService.Sum(months[line.Code]);
         }
 
+        public static decimal TotalOf(IncomeBudgetLine line, IReadOnlyDictionary<string, decimal[]> months, IReadOnlyList<int> window)
+        {
+            if (line.Expr.Contains("/"))
+            {
+                string[] parts = line.Expr.Split('/');
+                decimal den = SumWindow(months[parts[1]], window);
+                return den == 0 ? 0 : SumWindow(months[parts[0]], window) / den;
+            }
+            return SumWindow(months[line.Code], window);
+        }
+
+        static decimal SumWindow(decimal[] values, IReadOnlyList<int> window)
+        {
+            if (window == null)
+                return BudgetActualService.Sum(values);
+            decimal total = 0m;
+            foreach (int month in window)
+            {
+                if (month >= 1 && month <= 12)
+                    total += values[month];
+            }
+            return total;
+        }
+
         static void Add(decimal[] target, decimal[] source)
         {
             for (int m = 1; m <= 12; m++)

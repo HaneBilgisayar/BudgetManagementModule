@@ -13,10 +13,14 @@
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
         <live:LiveLabel Grid.Row="0" Grid.Column="0" HorizontalAlignment="Right" HorizontalContentAlignment="Right" Padding="2" VerticalContentAlignment="Center" Width="140" Content="{lange:TranslateExtension Bütçe Grubu}"/>
         <live:LiveComboBoxEdit Grid.Row="0" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="280" ItemsSource="{sye:SBinding Path=Lists[BudgetMainGroupList]}" DisplayMember="BudgetGroupName" ValueMember="RecId" EditValue="{sye:SBinding Field=Erp_CostCenter.BudgetGroupId}"/>
+
+        <live:LiveLabel Grid.Row="1" Grid.Column="0" HorizontalAlignment="Right" HorizontalContentAlignment="Right" Padding="2" VerticalContentAlignment="Center" Width="140" Content="{lange:TranslateExtension &quot;Bütçe Rapor Kartı&quot;}"/>
+        <live:LiveComboBoxEdit Grid.Row="1" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="280" ItemsSource="{sye:SBinding Path=Lists[BudgetMainGroupList]}" DisplayMember="BudgetGroupName" ValueMember="RecId" EditValue="{sye:SBinding Field=Erp_CostCenter.BudgetReportId}"/>
     </Grid>
 </UserControl>

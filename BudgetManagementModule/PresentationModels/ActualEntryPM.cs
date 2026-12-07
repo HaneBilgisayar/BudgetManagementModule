@@ -103,6 +103,8 @@ namespace BudgetManagementModule.PresentationModels
 
         void FillFromReceipts()
         {
+            if (!PrepareActuals())
+                return;
             if (!Confirm(Text("Seçilen yıl ve taraf için onaylı fiş toplamları fiili satırlarına yazılacak. Aynı satırdaki tutar güncellenir. Devam edilsin mi?")))
                 return;
             string error = ActualEntryService.FillFromReceipts(Year, IncomeSide);

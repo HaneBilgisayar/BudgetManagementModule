@@ -427,6 +427,7 @@ namespace BudgetManagementModule.PresentationModels
             WorkbookState state = State;
             if (state == null)
                 return;
+            ActualSnapshot.ResetAsk();
             _cache.Clear();
             state.ActualLoaded = false;
             Show();
@@ -434,6 +435,11 @@ namespace BudgetManagementModule.PresentationModels
 
         void LoadActual()
         {
+            if (!CanUpdateActual)
+            {
+                Warn(Text("Fiili veri güncelleme yetkisi yok."));
+                return;
+            }
             WorkbookState state = State;
             if (state == null)
                 return;
@@ -450,6 +456,15 @@ namespace BudgetManagementModule.PresentationModels
         {
             if (_selectedPage == null || ActiveViewControl == null)
                 return;
+            if (!ActualSnapshot.Ensure(BudgetDb.CompanyId, Year))
+            {
+                _current = null;
+                BindGrid(null);
+                SyncSubTabs(null);
+                SyncFooter(null);
+                StatusText = Text(ActualSnapshot.EmptyText);
+                return;
+            }
             WorkbookState state = State;
             if (state.NoMonthSelected)
             {
@@ -706,7 +721,7 @@ namespace BudgetManagementModule.PresentationModels
                     }
                     grid.Columns.Add(gridColumn);
                 }
-                grid.ItemsSource = result.Table.DefaultView;
+                BudgetGridMenu.Bind(grid, result.Table.DefaultView);
             }
             finally
             {
@@ -1004,10 +1019,6 @@ namespace BudgetManagementModule.PresentationModels
             string fileName = all || _current == null
                 ? Text("Bütçe Rapor Kitabı") + " " + Year.ToString(CultureInfo.InvariantCulture) + ".xlsx"
                 : _current.ExcelName ?? _current.Title + " " + Year.ToString(CultureInfo.InvariantCulture) + ".xlsx";
-            SaveFileDialog dialog = new SaveFileDialog { Filter = "Excel (*.xlsx)|*.xlsx", FileName = fileName };
-            if (dialog.ShowDialog() != true)
-                return;
-
             List<WorkbookResult> results = new List<WorkbookResult>();
             try
             {
@@ -1029,14 +1040,14 @@ namespace BudgetManagementModule.PresentationModels
                 return;
             }
 
-            string error = BudgetWorkbookExcel.Save(dialog.FileName, results, r => Subtitle(StateOf(r.Page)));
+            string path = ExcelWrite.Prepare(fileName);
+            string error = BudgetWorkbookExcel.Save(path, results, r => Subtitle(StateOf(r.Page)));
             if (error != null)
             {
                 Warn(error);
                 return;
             }
-            if (Confirm(Text("Excel dosyası oluşturuldu. Açılsın mı?")) && File.Exists(dialog.FileName))
-                Process.Start(new ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
+            ExcelWrite.Show(path);
         }
 
         #endregion

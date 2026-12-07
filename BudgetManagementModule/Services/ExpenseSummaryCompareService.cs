@@ -10,9 +10,9 @@ namespace BudgetManagementModule.Services
     public enum ExpenseSummaryTabKind
     {
         Total,
-        AntYonetim,
-        AntHizmet740,
-        AntSatis,
+        AntManagement,
+        AntService740,
+        AntSales,
         Project,
         NoProject
     }
@@ -69,7 +69,7 @@ namespace BudgetManagementModule.Services
     /// </summary>
     public static class ExpenseSummaryCompareService
     {
-        public const string ReportTitle = "Genel Giderler İcmali Bütçe/Fiili Karşılaştırma Tabloları (TL)";
+        public const string ReportTitle = "Genel Gider İcmali";
         public const string ToneNone = "";
         public const string ToneYellow = "Yellow";
         public const string ToneGreen = "Green";
@@ -80,9 +80,9 @@ namespace BudgetManagementModule.Services
         public const string ColorRed = "#FEE2E2";
         public const string ColorBlue = "#DBEAFE";
 
-        static readonly string[] AntYonetimCodes = { "6100", "6900" };
-        static readonly string[] AntHizmetCodes = { "6200", "6300", "6400", "6500", "6600" };
-        static readonly string[] AntSatisCodes = { "6700" };
+        static readonly string[] AntManagementCodes = { "6100", "6900" };
+        static readonly string[] AntServiceCodes = { "6200", "6300", "6400", "6500", "6600" };
+        static readonly string[] AntSalesCodes = { "6700" };
 
         public static List<ExpenseSummaryRow> LoadSkeleton(int companyId)
         {
@@ -431,9 +431,9 @@ WHERE c.CompanyId = @CompanyId
             List<ExpenseSummaryTab> tabs = new List<ExpenseSummaryTab>
             {
                 new ExpenseSummaryTab { Key = "total", Title = "Toplam", Kind = ExpenseSummaryTabKind.Total },
-                AntTab("ant-yonetim", "ANT-YÖNETİM", ExpenseSummaryTabKind.AntYonetim, AntYonetimCodes, projects),
-                AntTab("ant-hizmet-740", "ANT-HİZMET 740", ExpenseSummaryTabKind.AntHizmet740, AntHizmetCodes, projects),
-                AntTab("ant-satis", "ANT-SATIŞ", ExpenseSummaryTabKind.AntSatis, AntSatisCodes, projects)
+                AntTab("ant-yonetim", "ANT-YÖNETİM", ExpenseSummaryTabKind.AntManagement, AntManagementCodes, projects),
+                AntTab("ant-hizmet-740", "ANT-HİZMET 740", ExpenseSummaryTabKind.AntService740, AntServiceCodes, projects),
+                AntTab("ant-satis", "ANT-SATIŞ", ExpenseSummaryTabKind.AntSales, AntSalesCodes, projects)
             };
 
             HashSet<int> withBalance = new HashSet<int>();
@@ -507,7 +507,7 @@ WHERE c.CompanyId = @CompanyId
 
         static List<AmountKey> ReadBudget(int companyId, DateTime start, DateTime end)
         {
-            const string sql = @"
+            string sql = @"
 SELECT MONTH(i.StartDate) AS Mon,
        ISNULL(i.CostCenterId, 0) AS CostCenterId,
        ISNULL(i.ProjectId, 0) AS ProjectId,
@@ -518,7 +518,7 @@ LEFT JOIN dbo.Erp_GLAccount AS a WITH (NOLOCK)
     ON a.RecId = COALESCE(i.ItemId, i.AccountId)
 WHERE b.CompanyId = @CompanyId
   AND b.BudgetType = @BudgetType
-  AND b.BudgetNo LIKE N'GD01%'
+  AND " + LedgerBudgetSide.ExpenseSql("b") + @"
   AND i.StartDate >= @Start AND i.StartDate < @End
   AND ISNULL(b.IsDeleted, 0) = 0
   AND ISNULL(i.IsDeleted, 0) = 0
@@ -526,7 +526,7 @@ WHERE b.CompanyId = @CompanyId
   AND ISNULL(b.IsCancelled, 0) = 0
   AND ISNULL(i.IsApproved, 0) = 1
   AND ISNULL(i.IsCancelled, 0) = 0
-  AND (a.AccountCode < N'6' OR a.AccountCode >= N'7')
+  AND " + BudgetSql.ExpenseAccountBand + @"
 GROUP BY MONTH(i.StartDate), ISNULL(i.CostCenterId, 0), ISNULL(i.ProjectId, 0)";
 
             return BudgetDb.Query("ExpenseSummaryBudget", sql, BudgetDb.Args(
@@ -553,8 +553,8 @@ SELECT MONTH(gli.ReceiptDate) AS Mon,
        ISNULL(gli.CostCenterId, 0) AS CostCenterId,
        ISNULL(gli.ProjectId, 0) AS ProjectId,
        SUM(ISNULL(gli.Debit, 0) - ISNULL(gli.Credit, 0)) AS Amount
-FROM dbo.Erp_GLReceiptItem AS gli WITH (NOLOCK)
-INNER JOIN dbo.Erp_GLReceipt AS gl WITH (NOLOCK) ON gl.RecId = gli.GLReceiptId
+FROM " + BudgetSql.ApprovedActual + @" gli
+INNER JOIN " + BudgetSql.ActualHeader + @" gl ON gl.RecId = gli.GLReceiptId
 INNER JOIN dbo.Erp_GLAccount AS a WITH (NOLOCK) ON a.RecId = gli.AccountId
 WHERE gl.CompanyId = @CompanyId
   AND gli.ReceiptDate >= @Start AND gli.ReceiptDate < @End
@@ -563,7 +563,7 @@ WHERE gl.CompanyId = @CompanyId
   AND ISNULL(gl.IsApproved, 0) = 1
   AND ISNULL(gl.IsCancelled, 0) = 0
   AND ISNULL(gli.IsApproved, 0) = 1
-  AND (a.AccountCode < N'6' OR a.AccountCode >= N'7')
+  AND " + BudgetSql.ExpenseAccountBand + @"
 GROUP BY MONTH(gli.ReceiptDate), ISNULL(gli.CostCenterId, 0), ISNULL(gli.ProjectId, 0)";
 
             return BudgetDb.Query("ExpenseSummaryActual", sql, BudgetDb.Args(

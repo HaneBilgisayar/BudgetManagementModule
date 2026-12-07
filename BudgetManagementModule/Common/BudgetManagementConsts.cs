@@ -20,6 +20,9 @@ namespace BudgetManagementModule.Common
         public const short FixedAssetBudgetType = 33;
         public const short OtherBudgetType = 99;
 
+        /// <summary>Bütçe departman kartı. Erp_Department.DepartmentType değeri.</summary>
+        public const int BudgetDepartmentType = 100;
+
         public const byte CDTypeIncome = 0;
         public const byte CDTypeExpense = 1;
 

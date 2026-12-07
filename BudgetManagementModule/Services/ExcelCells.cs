@@ -112,5 +112,63 @@ namespace BudgetManagementModule.Services
         {
             return "N'" + (value ?? string.Empty).Replace("'", "''") + "'";
         }
+
+        public static bool DiffField(string field)
+        {
+            return field == "TD" || DigitField(field, 'D');
+        }
+
+        public static bool RateField(string field)
+        {
+            return field == "TO" || DigitField(field, 'P');
+        }
+
+        static bool DigitField(string field, char prefix)
+        {
+            if (string.IsNullOrEmpty(field) || field[0] != prefix || field.Length < 2)
+                return false;
+            for (int i = 1; i < field.Length; i++)
+            {
+                if (!char.IsDigit(field[i]))
+                    return false;
+            }
+            return true;
+        }
+
+        public static void WriteMoney(IXLCell cell, object value)
+        {
+            string text = value == null || value == DBNull.Value ? string.Empty : Convert.ToString(value) ?? string.Empty;
+            decimal number;
+            if (decimal.TryParse(text, NumberStyles.Number, BudgetManagementConsts.Turkish, out number))
+            {
+                cell.Style.NumberFormat.Format = "#,##0.00";
+                cell.Value = number;
+                return;
+            }
+            if (text.Length > 0)
+                cell.Value = text;
+        }
+
+        public static void WritePercent(IXLCell cell, object value)
+        {
+            string text = value == null || value == DBNull.Value ? string.Empty : (Convert.ToString(value) ?? string.Empty).Trim();
+            if (text.Length == 0)
+                return;
+            if (text == "—")
+            {
+                cell.Style.NumberFormat.Format = "0.0%";
+                cell.Value = 0m;
+                return;
+            }
+            string clean = text.Replace("%", string.Empty).Replace("\u00A0", string.Empty).Trim();
+            decimal points;
+            if (!decimal.TryParse(clean, NumberStyles.Number, BudgetManagementConsts.Turkish, out points))
+            {
+                cell.Value = text;
+                return;
+            }
+            cell.Style.NumberFormat.Format = "0.0%";
+            cell.Value = points / 100m;
+        }
     }
 }

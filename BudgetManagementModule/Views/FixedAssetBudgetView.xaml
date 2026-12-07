@@ -1,0 +1,44 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
+    xmlns:UtilCore="clr-namespace:Sentez.Common.Utilities;assembly=LiveCore"
+    xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    x:Name="FixedAssetBudgetView"
+    Tag="FixedAssetBudgetViewW">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <WrapPanel Grid.Row="0" Margin="5">
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Yıl}"/>
+            <live:LiveComboBoxEdit Width="80" Margin="0,0,8,0" ItemsSource="{Binding YearList}" EditValue="{Binding Year, Mode=TwoWay}"/>
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Hesap}"/>
+            <live:LiveComboBoxEdit Width="220" Margin="0,0,8,0" ItemsSource="{Binding AccountList}" DisplayMember="Value" ValueMember="Key" EditValue="{Binding AccountId, Mode=TwoWay}"/>
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Masraf}"/>
+            <live:LiveComboBoxEdit Width="180" Margin="0,0,8,0" ItemsSource="{Binding CostCenterList}" DisplayMember="Value" ValueMember="Key" EditValue="{Binding CostCenterId, Mode=TwoWay}"/>
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Proje}"/>
+            <live:LiveComboBoxEdit Width="160" Margin="0,0,8,0" ItemsSource="{Binding ProjectList}" DisplayMember="Value" ValueMember="Key" EditValue="{Binding ProjectId, Mode=TwoWay}"/>
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Yıllık}"/>
+            <live:LiveTextEdit Width="90" Margin="0,0,8,0" EditValue="{Binding Annual, Mode=TwoWay}"/>
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Başlangıç}"/>
+            <DatePicker Width="120" Margin="0,0,8,0" SelectedDate="{Binding StartDate, Mode=TwoWay}"/>
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Bitiş}"/>
+            <DatePicker Width="120" Margin="0,0,8,0" SelectedDate="{Binding EndDate, Mode=TwoWay}"/>
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Satış}"/>
+            <DatePicker Width="120" Margin="0,0,8,0" SelectedDate="{Binding SoldDate, Mode=TwoWay}"/>
+            <live:LiveButton MinWidth="70" Margin="0,0,6,0" Content="{lange:TranslateExtension Dağıt}" Command="{Binding CmdList[FixedAssetPreviewCommand]}"/>
+            <live:LiveButton MinWidth="70" Content="{lange:TranslateExtension Kaydet}" Command="{Binding CmdList[FixedAssetSaveCommand]}"/>
+        </WrapPanel>
+        <live:LiveGridControl x:Name="gridFixedAssetBudget" Grid.Row="1" Margin="5,0,5,0" ShowBorder="False" SelectionMode="Row" AllowNewRow="False" AllowDeleteRow="False" EnableSaveLayout="True" TableName="FixedAssetPreview" ItemsSource="{Binding PreviewView}">
+            <live:LiveGridControl.View><live:ReceiptView/></live:LiveGridControl.View>
+            <live:LiveGridControl.ColumnDefinitions>
+                <UtilCore:ReceiptColumn ColumnName="MonthName" Caption="Ay" Width="100" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Amount" Caption="Tutar" Width="110" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+            </live:LiveGridControl.ColumnDefinitions>
+        </live:LiveGridControl>
+        <TextBlock Grid.Row="2" Margin="6,4,6,6" TextWrapping="Wrap" Text="{Binding StatusText}"/>
+    </Grid>
+</UserControl>

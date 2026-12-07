@@ -70,15 +70,15 @@ namespace BudgetManagementModule.PresentationModels
         public override void LoadCommands()
         {
             base.LoadCommands();
-            CmdList.AddCmd(3791, "CoverTplRefreshCommand", Text("Yenile"), p => LoadLines(), null);
-            CmdList.AddCmd(3792, "CoverTplNewCommand", Text("Yeni satır"), p => NewRow(), null);
-            CmdList.AddCmd(3793, "CoverTplUpCommand", Text("Yukarı"), p => Move(-1), null);
-            CmdList.AddCmd(3794, "CoverTplDownCommand", Text("Aşağı"), p => Move(1), null);
-            CmdList.AddCmd(3795, "CoverTplDisableCommand", Text("Kullanım dışı"), p => ToggleInUse(false), null);
-            CmdList.AddCmd(3796, "CoverTplEnableCommand", Text("Kullanıma al"), p => ToggleInUse(true), null);
-            CmdList.AddCmd(3797, "CoverTplDeleteCommand", Text("Sil"), p => DeleteRow(), null);
-            CmdList.AddCmd(3798, "CoverTplSaveCommand", Text("Kaydet"), p => Save(), null);
-            CmdList.AddCmd(3799, "CoverTplResetCommand", Text("Varsayılana dön"), p => ResetDefault(), null);
+            CmdList.AddCmd(3801, "CoverTplRefreshCommand", Text("Yenile"), p => LoadLines(), null);
+            CmdList.AddCmd(3802, "CoverTplNewCommand", Text("Yeni satır"), p => NewRow(), null);
+            CmdList.AddCmd(3803, "CoverTplUpCommand", Text("Yukarı"), p => Move(-1), null);
+            CmdList.AddCmd(3804, "CoverTplDownCommand", Text("Aşağı"), p => Move(1), null);
+            CmdList.AddCmd(3805, "CoverTplDisableCommand", Text("Kullanım dışı"), p => ToggleInUse(false), null);
+            CmdList.AddCmd(3806, "CoverTplEnableCommand", Text("Kullanıma al"), p => ToggleInUse(true), null);
+            CmdList.AddCmd(3807, "CoverTplDeleteCommand", Text("Sil"), p => DeleteRow(), null);
+            CmdList.AddCmd(3808, "CoverTplSaveCommand", Text("Kaydet"), p => Save(), null);
+            CmdList.AddCmd(3809, "CoverTplResetCommand", Text("Varsayılana dön"), p => ResetDefault(), null);
         }
 
         public override void _view_Loaded(object sender, RoutedEventArgs e)
@@ -209,7 +209,7 @@ namespace BudgetManagementModule.PresentationModels
             row["Format"] = CoverFormats.Money;
             row["SourceKind"] = CoverSourceKinds.GroupList;
             row["GroupCodes"] = string.Empty;
-            row["BudgetSide"] = ReportCode == CoverReportCodes.Kapak ? CoverBudgetSides.HerIkisi : CoverBudgetSides.GelirButcesi;
+            row["BudgetSide"] = ReportCode == CoverReportCodes.Kapak ? CoverBudgetSides.HerIkisi : CoverBudgetSides.RevenueBudgetComparesi;
             row["Role"] = CoverRoles.Yok;
             row["Formula"] = string.Empty;
             row["YearFormula"] = string.Empty;

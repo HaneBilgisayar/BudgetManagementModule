@@ -1,0 +1,362 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
+    xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    xmlns:conv="clr-namespace:Sentez.Common.Converters;assembly=LiveCore"
+    x:Name="ProfitChartView"
+    Tag="ProfitChartViewW">
+    <UserControl.Resources>
+        <conv:BoolToExpandStateConverter x:Key="boolToExpandStateConverter"/>
+        <Style x:Key="WashPageTab" TargetType="RadioButton">
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Box" Background="#F1F5F9" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="#1D4ED8"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <live:LiveDockLayoutManager x:Name="WashKgDockLayoutManager" EnableSaveLayout="True" Grid.Row="0">
+            <live:LiveDockLayoutManager.AutoHideGroups>
+                <live:LiveAutoHideGroup x:Name="OptionsGroup" DockType="Left" AllowSplitters="True" Orientation="Vertical" AllowHide="True">
+                    <live:LiveLayoutPanel Caption="{lange:Translate Liste Seçenekleri}" ItemWidth="240" AllowDock="True" AllowFloat="False" AllowClose="False"
+                                          VerticalContentAlignment="Center"
+                                          AutoHideExpandState="{Binding ActivePolicy.OptionsPanelExpanded, Converter={StaticResource boolToExpandStateConverter}}"
+                                          Visibility="Collapsed" x:Name="WorkListOptionsPanel">
+                        <live:LiveLayoutPanel.CaptionTemplate>
+                            <DataTemplate>
+                                <TextBlock FontSize="14" Text="{lange:Translate Liste Seçenekleri}" Margin="0,2,0,2"/>
+                            </DataTemplate>
+                        </live:LiveLayoutPanel.CaptionTemplate>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel>
+                                <TreeView x:Name="ReportOptionsTree" ItemTemplateSelector="{StaticResource OptionsTemplateSelector}"
+                                          ItemsSource="{Binding ActivePolicy.OptionsList}" Background="Transparent" BorderThickness="0" Height="Auto"/>
+                                <live:LiveButton Margin="8,10,8,8" MinHeight="26" HorizontalAlignment="Stretch"
+                                                 Content="{lange:TranslateExtension Yenile}" Command="{Binding CmdList[WashKgRefreshCommand]}"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </live:LiveLayoutPanel>
+                </live:LiveAutoHideGroup>
+            </live:LiveDockLayoutManager.AutoHideGroups>
+            <live:LiveLayoutGroup Orientation="Vertical">
+                <live:LiveLayoutPanel Caption="{lange:Translate Yıkama Kg}" ShowCaption="False">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <Grid x:Name="ChartSurface" Margin="16,14,16,16">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel x:Name="ChartHeader">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10" Visibility="{Binding ProfitTabsVisibility}">
+                                <RadioButton Style="{StaticResource WashPageTab}" GroupName="ProfitChartPage" Content="Kar / Zarar" IsChecked="{Binding IsKarPage, Mode=TwoWay}"/>
+                                <RadioButton Style="{StaticResource WashPageTab}" GroupName="ProfitChartPage" Content="Amortisman Hariç Kar / Zarar" IsChecked="{Binding IsAmortPage, Mode=TwoWay}"/>
+                                <RadioButton Style="{StaticResource WashPageTab}" GroupName="ProfitChartPage" Content="E Bitda Kar / Zarar" IsChecked="{Binding IsEbitdaPage, Mode=TwoWay}"/>
+                            </StackPanel>
+                            <DockPanel LastChildFill="False">
+                                <StackPanel x:Name="ChartActions" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                    <live:LiveButton MinHeight="28" MinWidth="108" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                     Content="{lange:TranslateExtension Excel Aktar}"
+                                                     Command="{Binding CmdList[WashKgExcelCommand]}"/>
+                                    <live:LiveButton x:Name="ChartPrintButton" MinHeight="28" MinWidth="88" VerticalAlignment="Center"
+                                                     Content="{lange:TranslateExtension Yazdır}"
+                                                     Command="{Binding CmdList[WashKgPrintCommand]}"/>
+                                </StackPanel>
+                                <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Legend}" VerticalAlignment="Center" Margin="24,0,0,0">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,16,0" VerticalAlignment="Center">
+                                                <Border Width="10" Height="10" CornerRadius="5" Background="{Binding Brush}" VerticalAlignment="Center"/>
+                                                <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" Foreground="#334155" Text="{Binding Caption}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Visibility="{Binding GroupPickVisibility}" Margin="0,0,12,0" Padding="10,4" VerticalAlignment="Center" Background="#F1F5F9" CornerRadius="8">
+                                        <StackPanel>
+                                            <TextBlock FontSize="10" Foreground="#64748B" Text="Bütçe Grup"/>
+                                            <ComboBox Width="220" ItemsSource="{Binding GroupChoices}" SelectedItem="{Binding SelectedGroup, Mode=TwoWay}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="#0F172A" Text="{Binding ChartTitle}"/>
+                                        <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="#64748B" Text="{Binding ChartSubtitle}"/>
+                                    </StackPanel>
+                                    <Border Margin="16,0,0,0" Padding="10,4" VerticalAlignment="Center" Background="#F1F5F9" CornerRadius="8">
+                                        <StackPanel>
+                                            <TextBlock FontSize="10" Foreground="#64748B" Text="{lange:Translate Dönem}"/>
+                                            <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="#0F172A" Text="{Binding PeriodLabel}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Margin="8,0,0,0" Padding="10,4" VerticalAlignment="Center" Background="#F1F5F9" CornerRadius="8">
+                                        <StackPanel MaxWidth="420">
+                                            <TextBlock FontSize="10" Foreground="#64748B" Text="{lange:Translate Yıl Veri Değerleri}"/>
+                                            <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="#0F172A" TextWrapping="Wrap" Text="{Binding ValueLabel}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </DockPanel>
+                            </StackPanel>
+                            <ItemsControl x:Name="ChartCards" Grid.Row="1" Margin="0,14,0,0" ItemsSource="{Binding Totals}"
+                                          Visibility="{Binding TotalVisibility}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Rows="1"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Margin="0,0,10,0" Padding="14,12" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="12">
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Border Width="8" Height="8" CornerRadius="4" Background="{Binding Brush}" VerticalAlignment="Center"/>
+                                                    <TextBlock Margin="8,0,0,0" Foreground="#475569" Text="{Binding Caption}"/>
+                                                </StackPanel>
+                                                <TextBlock Margin="0,8,0,0" FontSize="22" FontWeight="SemiBold" Foreground="#0F172A" Text="{Binding ValueText}"/>
+                                                <Grid Height="8" Margin="0,12,0,0">
+                                                    <Border Background="#E8EEF5" CornerRadius="4"/>
+                                                    <Border Width="{Binding Share}" HorizontalAlignment="Left" Background="{Binding Brush}" CornerRadius="4"/>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Border Grid.Row="2" Margin="0,14,0,0" Padding="14,12" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="12"
+                                    Visibility="{Binding PlotVisibility}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="190"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid x:Name="ChartSide">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="118"/>
+                                            <ColumnDefinition Width="72"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid Grid.Column="0" VerticalAlignment="Bottom">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="26"/>
+                                                <RowDefinition Height="6"/>
+                                                <RowDefinition Height="32"/>
+                                                <RowDefinition Height="344"/>
+                                            </Grid.RowDefinitions>
+                                            <ItemsControl Grid.Row="3" ItemsSource="{Binding TableRows}" VerticalAlignment="Center">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Orientation="Horizontal" Height="22">
+                                                            <Border Width="8" Height="8" CornerRadius="4" Background="{Binding Brush}" VerticalAlignment="Center"/>
+                                                            <TextBlock Margin="6,0,4,0" VerticalAlignment="Center" Foreground="#334155" FontSize="11" Text="{Binding Caption}" TextTrimming="CharacterEllipsis"/>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Grid>
+                                        <StackPanel x:Name="ChartAxis" Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,6,0">
+                                        <Border Height="26" Margin="0,0,0,6"/>
+                                        <Border Height="32"/>
+                                        <Grid Height="344">
+                                            <Grid Height="336" VerticalAlignment="Bottom">
+                                                <ItemsControl ItemsSource="{Binding AxisTicks}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <UniformGrid Rows="10"/>
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemContainerStyle>
+                                                        <Style TargetType="ContentPresenter">
+                                                            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                                                            <Setter Property="VerticalAlignment" Value="Stretch"/>
+                                                        </Style>
+                                                    </ItemsControl.ItemContainerStyle>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Margin="0,-6,0,0" VerticalAlignment="Top" HorizontalAlignment="Right" FontSize="10" Foreground="#64748B" Text="{Binding}"/>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBlock VerticalAlignment="Bottom" HorizontalAlignment="Right" FontSize="10" Foreground="#64748B" Text="{Binding AxisBottom}"/>
+                                            </Grid>
+                                        </Grid>
+                                    </StackPanel>
+                                    </Grid>
+                                    <Grid x:Name="ChartColumns" Grid.Column="1">
+                                        <ItemsControl x:Name="ChartMonths" HorizontalAlignment="Left" VerticalAlignment="Top" ItemsSource="{Binding Months}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Width="{Binding DataContext.ColumnWidth, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                                        <Border Height="26" Margin="1,0,1,6" Padding="2,0" HorizontalAlignment="Stretch" Background="#F1F5F9" CornerRadius="8">
+                                                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#0F172A" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                                        </Border>
+                                                        <ItemsControl Height="32" ItemsSource="{Binding Bars}" HorizontalAlignment="Center"
+                                                                      Visibility="{Binding DataContext.LabelRowVisibility, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                                                </ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <StackPanel Width="{Binding DataContext.BarWidth, RelativeSource={RelativeSource AncestorType=UserControl}}" VerticalAlignment="Center" ToolTip="{Binding Tip}">
+                                                                        <TextBlock FontSize="9" FontWeight="SemiBold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Text="{Binding NameLine1}"/>
+                                                                        <TextBlock FontSize="9" FontWeight="SemiBold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Text="{Binding NameLine2}"/>
+                                                                    </StackPanel>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                        <Grid Height="344">
+                                                            <Grid Height="336" VerticalAlignment="Bottom" IsHitTestVisible="False">
+                                                                <ItemsControl ItemsSource="{Binding DataContext.AxisTicks, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                                                    <ItemsControl.ItemsPanel>
+                                                                        <ItemsPanelTemplate>
+                                                                            <UniformGrid Rows="10"/>
+                                                                        </ItemsPanelTemplate>
+                                                                    </ItemsControl.ItemsPanel>
+                                                                    <ItemsControl.ItemContainerStyle>
+                                                                        <Style TargetType="ContentPresenter">
+                                                                            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                                                                            <Setter Property="VerticalAlignment" Value="Stretch"/>
+                                                                        </Style>
+                                                                    </ItemsControl.ItemContainerStyle>
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate>
+                                                                            <Border Height="1" VerticalAlignment="Top" Background="#E2E8F0"/>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                                <Border Height="1" VerticalAlignment="Bottom" Background="#CBD5E1"/>
+                                                            </Grid>
+                                                            <ItemsControl ItemsSource="{Binding Bars}" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                                                                          Visibility="{Binding DataContext.ClassicVisibility, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                                                <ItemsControl.ItemsPanel>
+                                                                    <ItemsPanelTemplate>
+                                                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                                                    </ItemsPanelTemplate>
+                                                                </ItemsControl.ItemsPanel>
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <Grid Width="{Binding DataContext.BarWidth, RelativeSource={RelativeSource AncestorType=UserControl}}" Height="344" ToolTip="{Binding Tip}">
+                                                                            <Path HorizontalAlignment="Center" Data="{Binding TrackTop}" Fill="#F8FAFC"/>
+                                                                            <Path HorizontalAlignment="Center" Data="{Binding TrackSide}" Fill="#E2E8F0"/>
+                                                                            <Path HorizontalAlignment="Center" Data="{Binding TrackFront}" Fill="#EEF2F7"/>
+                                                                            <Path HorizontalAlignment="Center" Data="{Binding TopFace}" Fill="{Binding TopBrush}"/>
+                                                                            <Path HorizontalAlignment="Center" Data="{Binding SideFace}" Fill="{Binding SideBrush}"/>
+                                                                            <Path HorizontalAlignment="Center" Data="{Binding FrontFace}" Fill="{Binding Brush}"/>
+                                                                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Top" Margin="{Binding ValueMargin}"
+                                                                                       FontSize="9" FontWeight="SemiBold" Foreground="Black" TextAlignment="Center" Text="{Binding ValueText}" IsHitTestVisible="False"/>
+                                                                        </Grid>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </Grid>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Canvas x:Name="ChartTrend" Height="344" VerticalAlignment="Bottom" HorizontalAlignment="Left" IsHitTestVisible="False" Visibility="{Binding TrendVisibility}"/>
+                                        <Canvas x:Name="ChartPie" Height="344" VerticalAlignment="Bottom" HorizontalAlignment="Left" IsHitTestVisible="False" Visibility="{Binding PieVisibility}"/>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                            <TextBlock x:Name="ChartEmpty" Grid.Row="2" Margin="0,18,0,0" HorizontalAlignment="Center" Foreground="#64748B"
+                                       Visibility="{Binding EmptyVisibility}" Text="Seçilen aylarda çizilecek değer yok."/>
+                            <Border x:Name="ChartTable" Grid.Row="3" Margin="0,8,0,0" Padding="14,8,14,10" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="12"
+                                    Visibility="{Binding PlotVisibility}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="{Binding LabelColumnWidth}"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel x:Name="ChartTableLabels" Grid.Column="0">
+                                        <Border Height="26" Margin="0,0,0,0" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1"/>
+                                        <ItemsControl ItemsSource="{Binding TableRows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal" Height="28" VerticalAlignment="Center">
+                                                        <Border Width="8" Height="8" CornerRadius="4" Background="{Binding Brush}" VerticalAlignment="Center"/>
+                                                        <TextBlock Margin="8,0,4,0" VerticalAlignment="Center" Foreground="#334155" Text="{Binding Caption}" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                    <StackPanel x:Name="ChartTableBody" Grid.Column="1">
+                                        <ItemsControl Height="26" HorizontalAlignment="Left" ItemsSource="{Binding Months}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Width="{Binding DataContext.ColumnWidth, RelativeSource={RelativeSource AncestorType=UserControl}}" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1">
+                                                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Margin="1,0" FontSize="11" FontWeight="SemiBold" Foreground="#0F172A" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <ItemsControl ItemsSource="{Binding TableRows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <ItemsControl Height="28" HorizontalAlignment="Left" ItemsSource="{Binding Cells}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <StackPanel Orientation="Horizontal"/>
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Border Width="{Binding DataContext.ColumnWidth, RelativeSource={RelativeSource AncestorType=UserControl}}" BorderBrush="#F1F5F9" BorderThickness="0,0,0,1">
+                                                                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Margin="1,0" FontSize="11" FontWeight="SemiBold" Foreground="Black" Text="{Binding Text}" TextTrimming="CharacterEllipsis"/>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </ScrollViewer>
+                </live:LiveLayoutPanel>
+            </live:LiveLayoutGroup>
+        </live:LiveDockLayoutManager>
+        <TextBlock Grid.Row="1" Margin="6,4,6,6" TextWrapping="Wrap" Foreground="#475569" Text="{Binding StatusText}"/>
+    </Grid>
+</UserControl>

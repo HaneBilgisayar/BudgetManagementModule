@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
 using System.Linq;
+using BudgetManagementModule.Services;
 
 namespace BudgetManagementModule.Services.Workbook
 {
@@ -66,7 +67,8 @@ namespace BudgetManagementModule.Services.Workbook
 
             WorkbookTable t = new WorkbookTable(this);
             t.Result.ExcelName = "butce-kapak-" + context.Year.ToString(CultureInfo.InvariantCulture) + ".xlsx";
-            t.Text("Label", "Kalem", 230).Bold = true;
+            t.Text("Sira", "Sıra", 60);
+            t.Text("Label", context.Year.ToString(CultureInfo.InvariantCulture), 230).Bold = true;
             bool beside = state.Beside;
             List<int> months = state.ColumnMonths.ToList();
             bool diff = state.ActualLoaded;
@@ -75,11 +77,11 @@ namespace BudgetManagementModule.Services.Workbook
                 if (beside)
                 {
                     t.Number("B" + WorkbookMath.Mm(m), WorkbookMath.MonthName(m) + " " + WorkbookMath.T("Bütçe"));
-                    t.Number("A" + WorkbookMath.Mm(m), WorkbookMath.MonthName(m) + " " + WorkbookMath.T("Fiili")).IsActual = true;
+                    t.Number("A" + WorkbookMath.Mm(m), WorkbookMath.MonthName(m) + " " + WorkbookMath.T("Fiili Giderleri"), null, 140).IsActual = true;
                     if (diff)
                     {
                         t.Number("D" + WorkbookMath.Mm(m), WorkbookMath.MonthName(m) + " " + WorkbookMath.T("Fark"));
-                        t.Number("S" + WorkbookMath.Mm(m), WorkbookMath.MonthName(m) + " %", WorkbookFormats.P1, 80).NullText = WorkbookFormats.Dash;
+                        t.Number("S" + WorkbookMath.Mm(m), WorkbookMath.MonthName(m) + " " + WorkbookMath.T("Sapma"), WorkbookFormats.P1, 90).NullText = WorkbookFormats.Dash;
                     }
                 }
                 else
@@ -88,13 +90,13 @@ namespace BudgetManagementModule.Services.Workbook
             if (beside)
             {
                 t.Number("BT", WorkbookMath.T("Toplam Bütçe"), null, 120).Bold = true;
-                WorkbookColumn total = t.Number("AT", WorkbookMath.T("Toplam Fiili"), null, 120);
+                WorkbookColumn total = t.Number("AT", WorkbookMath.T("Toplam Fiili Giderleri"), null, 150);
                 total.Bold = true;
                 total.IsActual = true;
                 if (diff)
                 {
                     t.Number("DT", WorkbookMath.T("Fark"), null, 110).Bold = true;
-                    t.Number("ST", "%", WorkbookFormats.P1, 80).NullText = WorkbookFormats.Dash;
+                    t.Number("ST", WorkbookMath.T("Sapma"), WorkbookFormats.P1, 90).NullText = WorkbookFormats.Dash;
                 }
             }
             else
@@ -103,15 +105,18 @@ namespace BudgetManagementModule.Services.Workbook
                 if (diff)
                 {
                     t.Number("DT", WorkbookMath.T("Fark"), null, 110).Bold = true;
-                    t.Number("ST", "%", WorkbookFormats.P1, 80).NullText = WorkbookFormats.Dash;
+                    t.Number("ST", WorkbookMath.T("Sapma"), WorkbookFormats.P1, 90).NullText = WorkbookFormats.Dash;
                 }
             }
 
+            int sira = 0;
             foreach (CoverLine line in budget)
             {
                 if (line.Kind == CoverKinds.Header)
                 {
-                    t.Add(WorkbookKinds.Header, null, null, line.Code)["Label"] = line.Label;
+                    DataRow header = t.Add(WorkbookKinds.Header, null, ReportSectionPaint.Classify(line.Code, line.Kind, line.Label, null), line.Code);
+                    header["Label"] = line.Label;
+                    header["Sira"] = NextSira(ref sira);
                     continue;
                 }
 
@@ -129,7 +134,8 @@ namespace BudgetManagementModule.Services.Workbook
                 string format = Format(line);
                 if (beside)
                 {
-                    DataRow row = t.Add(line.Kind, format, null, line.Code);
+                    DataRow row = t.Add(line.Kind, format, CoverTone(line, format, state.ActualLoaded && beside, hideBudget ? 0m : line.Total, actualTotal), line.Code);
+                    row["Sira"] = NextSira(ref sira);
                     row["Label"] = line.Label;
                     foreach (int m in months)
                     {
@@ -147,13 +153,18 @@ namespace BudgetManagementModule.Services.Workbook
 
                 if (!hideBudget)
                 {
-                    DataRow budgetRow = t.Add(line.Kind, format, null, line.Code);
+                    DataRow budgetRow = t.Add(line.Kind, format, CoverTone(line, format, false, line.Total, 0m), line.Code);
+                    budgetRow["Sira"] = NextSira(ref sira);
                     Fill(budgetRow, line.Label, line.Months, line.Total, months);
                     if (diff)
                         WriteDiff(budgetRow, months, line, showActual ? reel : null, false);
                 }
                 if (showActual)
-                    Fill(t.Add(WorkbookKinds.Reel, format, null, line.Code + ":R"), hideBudget ? line.Label + " · " + WorkbookMath.T("Fiili") : WorkbookMath.T("Fiili"), reel.Months, reel.Total, months);
+                {
+                    DataRow reelRow = t.Add(WorkbookKinds.Reel, format, null, line.Code + ":R");
+                    reelRow["Sira"] = NextSira(ref sira);
+                    Fill(reelRow, hideBudget ? line.Label + " · " + WorkbookMath.T("Fiili Giderleri") : WorkbookMath.T("Fiili Giderleri"), reel.Months, reel.Total, months);
+                }
             }
 
             if (state.ActualLoaded)
@@ -161,6 +172,21 @@ namespace BudgetManagementModule.Services.Workbook
             if (!string.IsNullOrEmpty(budgetBuilt.StatusNote))
                 t.Result.Note = string.IsNullOrEmpty(t.Result.Note) ? budgetBuilt.StatusNote : t.Result.Note + " " + budgetBuilt.StatusNote;
             return t.Result;
+        }
+
+        static string CoverTone(CoverLine line, string format, bool besideActual, decimal budget, decimal actual)
+        {
+            string tone = ReportSectionPaint.Classify(line.Code, line.Kind, line.Label, format, line.GroupCodes);
+            if (!besideActual || ReportSectionPaint.KeepsFamilyColor(line.Code, line.GroupCodes))
+                return tone;
+            string overlay = ReportSectionPaint.Overlay(budget, actual);
+            return overlay ?? tone;
+        }
+
+        static string NextSira(ref int sira)
+        {
+            sira++;
+            return sira.ToString(CultureInfo.InvariantCulture);
         }
 
         static void Fill(DataRow row, string label, decimal[] values, decimal total, IEnumerable<int> months)

@@ -11,8 +11,6 @@ namespace BudgetManagementModule.Services
 {
     public static class PlaceActualExcel
     {
-        const string MoneyFormat = "#,##0.00 \"₺\"";
-
         public static string Save(string path, string workbookTitle, IList<KeyValuePair<string, DataTable>> sheets, int year, int month)
         {
             try
@@ -83,15 +81,9 @@ namespace BudgetManagementModule.Services
                 for (int m = 1; m <= month; m++)
                 {
                     object value = row["M" + m.ToString("00", System.Globalization.CultureInfo.InvariantCulture)];
-                    IXLCell cell = sheet.Cell(rowIndex, m + 2);
-                    cell.Style.NumberFormat.Format = MoneyFormat;
-                    if (value != null && value != DBNull.Value)
-                        cell.Value = Convert.ToDecimal(value);
+                    ExcelWrite.Cell(sheet.Cell(rowIndex, m + 2), value, ExcelNumberKind.Money);
                 }
-                IXLCell total = sheet.Cell(rowIndex, month + 3);
-                total.Style.NumberFormat.Format = MoneyFormat;
-                if (row["Total"] != null && row["Total"] != DBNull.Value)
-                    total.Value = Convert.ToDecimal(row["Total"]);
+                ExcelWrite.Cell(sheet.Cell(rowIndex, month + 3), row["Total"], ExcelNumberKind.Money);
             }
             sheet.Columns().AdjustToContents();
         }

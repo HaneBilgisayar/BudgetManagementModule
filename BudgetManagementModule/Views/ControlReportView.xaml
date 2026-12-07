@@ -1,0 +1,49 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
+    xmlns:UtilCore="clr-namespace:Sentez.Common.Utilities;assembly=LiveCore"
+    xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    x:Name="ControlReportView"
+    Tag="ControlReportViewW">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <WrapPanel Grid.Row="0" Margin="5">
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Yıl}"/>
+            <live:LiveComboBoxEdit Width="90" Margin="0,0,10,0" ItemsSource="{Binding YearList}" EditValue="{Binding Year, Mode=TwoWay}"/>
+            <live:LiveButton MinWidth="70" Margin="0,0,6,0" Content="{lange:TranslateExtension Getir}" Command="{Binding CmdList[ControlReportRefreshCommand]}"/>
+            <live:LiveButton MinWidth="100" Content="{lange:TranslateExtension &quot;Excel'e aktar&quot;}" Command="{Binding CmdList[ControlReportExcelCommand]}"/>
+        </WrapPanel>
+        <live:LiveGridControl x:Name="gridControlReport" Grid.Row="1" Margin="5,0,5,0" ShowBorder="False" SelectionMode="Row" AllowNewRow="False" AllowDeleteRow="False" EnableSaveLayout="True" TableName="ControlReport" ItemsSource="{Binding ResultView}">
+            <live:LiveGridControl.View><live:ReceiptView/></live:LiveGridControl.View>
+            <live:LiveGridControl.ColumnDefinitions>
+                <UtilCore:ReceiptColumn ColumnName="MainGroup" Caption="Ana grup" Width="80" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="MainGroupName" Caption="Ana grup adı" Width="140" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="CostCenter" Caption="Masraf yeri" Width="80" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="CostCenterName" Caption="Masraf yeri adı" Width="140" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="ProjectCode" Caption="Proje" Width="70" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="ProjectName" Caption="Proje adı" Width="120" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="AccountCode" Caption="Hesap" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="AccountName" Caption="Hesap adı" Width="140" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="M1" Caption="Ocak" Width="100" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M2" Caption="Şubat" Width="100" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M3" Caption="Mart" Width="100" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M4" Caption="Nisan" Width="100" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M5" Caption="Mayıs" Width="100" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M6" Caption="Haziran" Width="100" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M7" Caption="Temmuz" Width="100" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M8" Caption="Ağustos" Width="100" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M9" Caption="Eylül" Width="100" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M10" Caption="Ekim" Width="100" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M11" Caption="Kasım" Width="100" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="M12" Caption="Aralık" Width="100" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="Total" Caption="Toplam" Width="110" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+            </live:LiveGridControl.ColumnDefinitions>
+        </live:LiveGridControl>
+        <TextBlock Grid.Row="2" Margin="6,4,6,6" TextWrapping="Wrap" Text="{Binding StatusText}"/>
+    </Grid>
+</UserControl>

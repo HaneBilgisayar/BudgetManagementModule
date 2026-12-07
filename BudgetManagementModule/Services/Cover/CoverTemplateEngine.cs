@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -35,7 +35,7 @@ namespace BudgetManagementModule.Services
             }
 
             if (string.Equals(reportCode, CoverReportCodes.Icmal, StringComparison.OrdinalIgnoreCase))
-                EnsureAntHizmetLine(template);
+                EnsureAntServiceLine(template);
 
             string validation = CoverTemplateStore.ValidateSet(CoverTemplateStore.Load(companyId, reportCode, onlyInUse: false));
             if (validation != null)
@@ -56,6 +56,7 @@ namespace BudgetManagementModule.Services
                     Code = def.LineCode,
                     Label = def.Label,
                     Kind = MapKind(def.Kind),
+                    GroupCodes = def.GroupCodes,
                     Months = new decimal[13],
                     Total = 0m
                 };
@@ -75,7 +76,7 @@ namespace BudgetManagementModule.Services
                         foreach (string code in def.ParsedGroupCodes())
                             mappedCodes.Add(code);
                         break;
-                    case CoverSourceKinds.AntHizmet:
+                    case CoverSourceKinds.AntService:
                         Array.Copy(Mask(AntBudgetSource.HizmetMonthlyTotal(companyId, year), months), line.Months, 13);
                         break;
                     case CoverSourceKinds.GroupList:
@@ -166,6 +167,7 @@ namespace BudgetManagementModule.Services
                     Code = "UNMAP_" + orphanGroup.Key,
                     Label = (string.IsNullOrWhiteSpace(orphanGroup.First().Name) ? orphanGroup.Key : orphanGroup.First().Name) + " [" + orphanGroup.Key + "]",
                     Kind = CoverKinds.Detail,
+                    GroupCodes = orphanGroup.Key,
                     Months = Mask(monthsSum, months)
                 };
                 orphan.Total = Sum(orphan.Months);
@@ -186,14 +188,14 @@ namespace BudgetManagementModule.Services
             return result;
         }
 
-        /// <summary>Mevcut ICMAL şablonunda AntHizmet satırı yoksa GIDER_TOP öncesine ekler (DB yazılmaz).</summary>
-        static void EnsureAntHizmetLine(List<CoverTemplateLine> template)
+        /// <summary>Mevcut ICMAL şablonunda AntService satırı yoksa GIDER_TOP öncesine ekler (DB yazılmaz).</summary>
+        static void EnsureAntServiceLine(List<CoverTemplateLine> template)
         {
-            if (template.Any(t => string.Equals(t.SourceKind, CoverSourceKinds.AntHizmet, StringComparison.OrdinalIgnoreCase)
+            if (template.Any(t => string.Equals(t.SourceKind, CoverSourceKinds.AntService, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(t.LineCode, "ANT_HIZMET", StringComparison.OrdinalIgnoreCase)))
                 return;
 
-            CoverTemplateLine line = CoverTemplateSeed.AntHizmetLine("ANT_HIZMET", SLanguage.GetString("ANT-HİZMET MALİYET TOPLAMI"));
+            CoverTemplateLine line = CoverTemplateSeed.AntServiceLine("ANT_HIZMET", SLanguage.GetString("ANT-HİZMET MALİYET TOPLAMI"));
             int insertAt = template.FindIndex(t => string.Equals(t.LineCode, "GIDER_TOP", StringComparison.OrdinalIgnoreCase));
             int giderTopOrder = template.FirstOrDefault(t => string.Equals(t.LineCode, "GIDER_TOP", StringComparison.OrdinalIgnoreCase))?.SortOrder
                 ?? (template.Count > 0 ? template.Max(t => t.SortOrder) + 10 : 100);
@@ -234,7 +236,7 @@ namespace BudgetManagementModule.Services
                     Format = CoverFormats.Money,
                     SourceKind = CoverSourceKinds.GroupList,
                     GroupCodes = group.Code,
-                    BudgetSide = CoverBudgetSides.GelirButcesi,
+                    BudgetSide = CoverBudgetSides.RevenueBudgetComparesi,
                     Role = CoverRoles.Yok,
                     YearRule = CoverYearRules.Sum,
                     InUse = true
@@ -244,6 +246,7 @@ namespace BudgetManagementModule.Services
                     Code = code,
                     Label = def.Label,
                     Kind = CoverKinds.Detail,
+                    GroupCodes = group.Code,
                     Months = Mask(group.Months, months)
                 };
                 line.Total = Sum(line.Months);
@@ -431,6 +434,8 @@ namespace BudgetManagementModule.Services
                     Bucket = part.Bucket,
                     Months = (decimal[])part.Months.Clone()
                 });
+                if (actual && part.Bucket == CoverBucket.Income && IsWashIncomeName(part.Name))
+                    map.SalesAmount = (decimal[])part.Months.Clone();
             }
             return map;
         }
@@ -453,7 +458,7 @@ namespace BudgetManagementModule.Services
                     group = new CoverAmountGroup { Code = code, Name = name, Months = new decimal[13] };
                     byCode[code] = group;
                 }
-                group.Months[month] += Math.Abs(amount);
+                group.Months[month] += KeepsSign(code) ? amount : Math.Abs(amount);
             }
 
             if (actual)
@@ -464,14 +469,14 @@ namespace BudgetManagementModule.Services
             }
             else
             {
-                FillIcmalSide(companyId, year, "GL00", byCode);
-                FillIcmalSide(companyId, year, "GD01", byCode);
+                FillIcmalSide(companyId, year, LedgerBudgetSide.IncomeSql("b"), byCode);
+                FillIcmalSide(companyId, year, LedgerBudgetSide.ExpenseSql("b"), byCode);
             }
             map.Groups = byCode.Values.ToList();
             return map;
         }
 
-        static void FillIcmalSide(int companyId, int year, string budgetPrefix, Dictionary<string, CoverAmountGroup> byCode)
+        static void FillIcmalSide(int companyId, int year, string sideSql, Dictionary<string, CoverAmountGroup> byCode)
         {
             System.Data.DataTable table = BudgetDb.Query("CoverIcmalAmt", @"
 SELECT ISNULL(mg.BudgetGroupCode, N'') AS Code, ISNULL(mg.BudgetGroupName, N'') AS Name,
@@ -482,10 +487,10 @@ LEFT JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = COALESCE(NULLIF(i.ItemId, 0
 LEFT JOIN Erp_CostCenter cc WITH (NOLOCK) ON cc.RecId = i.CostCenterId
 INNER JOIN Erp_BudgetMainGroup mg WITH (NOLOCK) ON mg.RecId = COALESCE(NULLIF(a.BudgetGroupId, 0), NULLIF(cc.BudgetGroupId, 0)) AND ISNULL(mg.IsDeleted, 0) = 0
 WHERE b.CompanyId = @CompanyId AND b.BudgetType = @BudgetType AND i.Pax IS NULL AND ISNULL(i.IsApproved, 0) = 1
-  AND b.BudgetNo LIKE @Prefix + N'%'
+  AND " + sideSql + @"
   AND i.StartDate >= DATEFROMPARTS(@Year, 1, 1) AND i.StartDate < DATEFROMPARTS(@Year + 1, 1, 1)" + BudgetWriter.ActiveBudgetFilter + @"
 GROUP BY mg.BudgetGroupCode, mg.BudgetGroupName, MONTH(i.StartDate)",
-                BudgetDb.Args("CompanyId", companyId, "Year", year, "BudgetType", BudgetManagementConsts.GLAccountBudgetType, "Prefix", budgetPrefix));
+                BudgetDb.Args("CompanyId", companyId, "Year", year, "BudgetType", BudgetManagementConsts.GLAccountBudgetType));
             foreach (System.Data.DataRow row in table.Rows)
             {
                 string code = BudgetDb.Str(row["Code"]).Trim();
@@ -498,8 +503,24 @@ GROUP BY mg.BudgetGroupCode, mg.BudgetGroupName, MONTH(i.StartDate)",
                 }
                 int month = BudgetDb.Int(row["Mon"]);
                 if (month >= 1 && month <= 12)
-                    group.Months[month] += Math.Abs(BudgetDb.Dec(row["Amount"]));
+                {
+                    decimal amount = BudgetDb.Dec(row["Amount"]);
+                    group.Months[month] += KeepsSign(code) ? amount : Math.Abs(amount);
+                }
             }
+        }
+
+        static bool KeepsSign(string code)
+        {
+            string text = (code ?? string.Empty).Trim().ToUpper(BudgetManagementConsts.Turkish).Replace("Ç", "C");
+            return text.StartsWith("GL", StringComparison.Ordinal) || text.StartsWith("GD", StringComparison.Ordinal) || text.StartsWith("GC", StringComparison.Ordinal);
+        }
+
+        static bool IsWashIncomeName(string name)
+        {
+            string normalized = string.Join(" ", (name ?? string.Empty).Trim().ToUpper(BudgetManagementConsts.Turkish)
+                .Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
+            return normalized == "YIKAMA GELİRİ";
         }
 
         static decimal[] ReadSales(int companyId, int year)

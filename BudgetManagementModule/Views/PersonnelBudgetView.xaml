@@ -21,7 +21,7 @@
             <live:LiveComboBoxEdit Width="220" Margin="0,0,10,0" ItemsSource="{sye:SBinding Path=Lists[BudgetProjectCodeList]}" DisplayMember="Display" ValueMember="Value" EditValue="{Binding ProjectFilterId, Mode=TwoWay}"/>
             <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Yenile}" Command="{Binding CmdList[BudgetRefreshCommand]}"/>
             <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Kaydet}" Command="{Binding CmdList[BudgetSaveCommand]}"/>
-            <live:LiveButton MinWidth="120" Margin="0,0,6,0" Content="{lange:TranslateExtension Veri alma (Fiili)}" Command="{Binding CmdList[BudgetActualCommand]}"/>
+            <live:LiveButton MinWidth="120" Margin="0,0,6,0" Content="{lange:TranslateExtension Veri alma (Fiili)}" IsEnabled="{Binding CanUpdateActual}" Command="{Binding CmdList[BudgetActualCommand]}"/>
             <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Satır Ekle}" Command="{Binding CmdList[BudgetAddRowCommand]}"/>
             <live:LiveButton MinWidth="80" Content="{lange:TranslateExtension Satır Sil}" Command="{Binding CmdList[BudgetDeleteRowCommand]}"/>
         </WrapPanel>

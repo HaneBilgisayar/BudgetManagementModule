@@ -14,7 +14,7 @@ namespace BudgetManagementModule.Services
         public List<FixtureLine> Lines = new List<FixtureLine>();
     }
 
-    /// <summary>Geçmiş yıl fiili: onaylı muhasebe fişi, fatura kilogramı ve kur ortalaması. Önce önizleme, sonra tip 20, 21 veya 30.</summary>
+    /// <summary>Fiili kümeden satış, gelir, gider ve kur okur. Karşılaştırma iki yılı da bu kümeden alır.</summary>
     public static class PriorActualService
     {
         public const int Expense = 0;
@@ -31,16 +31,6 @@ namespace BudgetManagementModule.Services
             return BuildLedger(year, kind == Income);
         }
 
-        public static string Write(int year, int kind)
-        {
-            PriorActualBatch batch = Build(year, kind);
-            if (batch.Error != null)
-                return batch.Error;
-            if (batch.Lines.Count == 0)
-                return "Aktarılacak satır yok.";
-            return BudgetWriter.SaveFixture(year, batch.BudgetType, batch.Lines, "Geçmiş yıl fiili");
-        }
-
         public static DataTable Archive(int year, int kind)
         {
             if (kind == Sales)
@@ -52,18 +42,30 @@ namespace BudgetManagementModule.Services
 
         public static string Compare(int year, int kind, out DataTable grid)
         {
+            return Compare(year, year - 1, kind, out grid);
+        }
+
+        public static string Compare(int year, int compareYear, int kind, out DataTable grid)
+        {
+            if (compareYear <= 0)
+                compareYear = year - 1;
             PriorActualBatch current = Build(year, kind);
             if (current.Error != null)
             {
                 grid = PreviewTable();
                 return current.Error;
             }
-            DataTable last = Archive(year - 1, kind);
+            PriorActualBatch last = Build(compareYear, kind);
+            if (last.Error != null)
+            {
+                grid = PreviewTable();
+                return last.Error;
+            }
             grid = CompareTable();
             Dictionary<string, DataRow> rows = new Dictionary<string, DataRow>(StringComparer.Ordinal);
             foreach (DataRow src in current.Preview.Rows)
                 Touch(rows, grid, Key(src), src, true);
-            foreach (DataRow src in last.Rows)
+            foreach (DataRow src in last.Preview.Rows)
                 Touch(rows, grid, Key(src), src, false);
             foreach (DataRow row in grid.Rows)
             {
@@ -90,9 +92,13 @@ namespace BudgetManagementModule.Services
                 row["Code"] = BudgetDb.Str(src["Code"]);
                 row["Name"] = BudgetDb.Str(src["Name"]);
                 row["Detail"] = BudgetDb.Str(src["Detail"]);
+                if (src.Table.Columns.Contains("AccountName"))
+                    row["AccountName"] = BudgetDb.Str(src["AccountName"]);
                 grid.Rows.Add(row);
                 rows[key] = row;
             }
+            else if (grid.Columns.Contains("AccountName") && src.Table.Columns.Contains("AccountName") && BudgetDb.Str(row["AccountName"]).Length == 0)
+                row["AccountName"] = BudgetDb.Str(src["AccountName"]);
             string prefix = current ? "This" : "Last";
             Copy(row, prefix + "Amount", src, "Amount");
             Copy(row, prefix + "Quantity", src, "Quantity");
@@ -129,20 +135,6 @@ namespace BudgetManagementModule.Services
         {
             PriorActualBatch batch = new PriorActualBatch { BudgetType = BudgetManagementConsts.ActualBudgetType, Preview = PreviewTable() };
             string blocked = income ? BudgetActualService.IncomeAccountFilter : BudgetActualService.ExpenseAccountFilter;
-            DataTable missing = BudgetDb.Query("PriorMissingAccount", @"
-SELECT TOP 1 ISNULL(gi.AccountId, 0) AS AccountId
-FROM Erp_GLReceiptItem gi WITH (NOLOCK)
-INNER JOIN Erp_GLReceipt g WITH (NOLOCK) ON g.RecId = gi.GLReceiptId
-LEFT JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gi.AccountId AND ISNULL(a.IsDeleted, 0) = 0
-WHERE g.CompanyId = @CompanyId
-  AND gi.ReceiptDate >= DATEFROMPARTS(@Year, 1, 1) AND gi.ReceiptDate < DATEFROMPARTS(@Year + 1, 1, 1)" + BudgetActualService.ReceiptFilter + @"
-  AND a.RecId IS NULL AND (ISNULL(gi.Debit, 0) <> 0 OR ISNULL(gi.Credit, 0) <> 0)", Args(year));
-            if (missing.Rows.Count > 0)
-            {
-                batch.Error = "Hesap kartı yok, aktarım durdu.";
-                return batch;
-            }
-
             string amount = income ? "ISNULL(gi.Credit, 0) - ISNULL(gi.Debit, 0)" : "ISNULL(gi.Debit, 0) - ISNULL(gi.Credit, 0)";
             string dims = income
                 ? "CAST(0 AS INT) AS CostCenterId, CAST(0 AS INT) AS ProjectId"
@@ -157,8 +149,8 @@ LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = gi.ProjectId";
             DataTable table = BudgetDb.Query("PriorLedger", @"
 SELECT gi.AccountId, " + dims + @", MONTH(gi.ReceiptDate) AS Month,
        a.AccountCode AS Code, a.AccountName AS Name, " + detail + @" AS Detail, SUM(" + amount + @") AS Amount
-FROM Erp_GLReceiptItem gi WITH (NOLOCK)
-INNER JOIN Erp_GLReceipt g WITH (NOLOCK) ON g.RecId = gi.GLReceiptId
+FROM " + BudgetSql.ApprovedActual + @" gi
+INNER JOIN (SELECT a.RecId, a.CompanyId, ISNULL(a.BudgetNo, N'') AS ReceiptNo, CAST(N'' AS nvarchar(50)) AS DocumentNo, CAST(1 AS smallint) AS ReceiptType, ISNULL(a.SpecialCode, N'') AS SpecialCode, CAST(1 AS tinyint) AS IsApproved, CAST(0 AS tinyint) AS IsDeleted, CAST(0 AS tinyint) AS IsCancelled, DATEFROMPARTS(a.FiscalYear, 1, 1) AS ReceiptDate FROM Erp_BudgetActual a WITH (NOLOCK) WHERE ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1) g ON g.RecId = gi.GLReceiptId
 INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gi.AccountId" + joins + @"
 WHERE g.CompanyId = @CompanyId
   AND gi.ReceiptDate >= DATEFROMPARTS(@Year, 1, 1) AND gi.ReceiptDate < DATEFROMPARTS(@Year + 1, 1, 1)" + BudgetActualService.ReceiptFilter + blocked + @"
@@ -187,52 +179,26 @@ HAVING SUM(" + amount + ") <> 0", Args(year));
         static PriorActualBatch BuildSales(int year)
         {
             PriorActualBatch batch = new PriorActualBatch { BudgetType = BudgetManagementConsts.SalesActualBudgetType, Preview = PreviewTable() };
-            string kg = BudgetSettings.InvoiceLineKgColumn;
-            string kgExpr = "CASE WHEN COL_LENGTH(N'Erp_InventoryReceiptItem', N'" + kg + "') IS NULL THEN N'0' ELSE N'ISNULL(ri." + kg + ", 0)' END";
-            DataTable missing = BudgetDb.Query("PriorMissingService", @"
-DECLARE @Kg NVARCHAR(200) = " + kgExpr + @";
-DECLARE @Sql NVARCHAR(MAX) = N'
-SELECT TOP 1 ri.RecId
-FROM Erp_InventoryReceiptItem ri WITH (NOLOCK)
-INNER JOIN Erp_InventoryReceipt r WITH (NOLOCK) ON r.RecId = ri.InventoryReceiptId AND ISNULL(r.IsDeleted, 0) = 0
-INNER JOIN Erp_Invoice inv WITH (NOLOCK) ON inv.RecId = r.InvoiceId
-LEFT JOIN Erp_Service s WITH (NOLOCK) ON s.RecId = ri.ServiceCardId AND ISNULL(s.IsDeleted, 0) = 0
-WHERE inv.CompanyId = @CompanyId AND inv.ReceiptType = @ReceiptType
-  AND ISNULL(inv.IsDeleted, 0) = 0 AND ISNULL(inv.IsCancelled, 0) = 0 AND ISNULL(ri.IsDeleted, 0) = 0
-  AND inv.ReceiptDate >= DATEFROMPARTS(@Year, 1, 1) AND inv.ReceiptDate < DATEFROMPARTS(@Year + 1, 1, 1)
-  AND s.RecId IS NULL AND (ISNULL(ri.ItemTotal, 0) <> 0 OR ' + @Kg + N' <> 0)';
-EXEC sp_executesql @Sql, N'@CompanyId INT, @Year INT, @ReceiptType INT', @CompanyId, @Year, @ReceiptType;", Args(year));
-            if (missing.Rows.Count > 0)
-            {
-                batch.Error = "Hizmet kartı yok, aktarım durdu.";
-                return batch;
-            }
-
             DataTable table = BudgetDb.Query("PriorSales", @"
-DECLARE @Kg NVARCHAR(200) = " + kgExpr + @";
-DECLARE @Sql NVARCHAR(MAX) = N'
-SELECT ri.ServiceCardId, inv.CurrentAccountId, MONTH(inv.ReceiptDate) AS Month,
-       ISNULL(s.ServiceCode, N'''') AS Code, ISNULL(s.ServiceName, N'''') AS Name, ISNULL(c.CurrentAccountCode, N'''') AS Detail,
-       SUM(' + @Kg + N') AS Quantity, SUM(ISNULL(ri.ItemTotal, 0)) AS Amount
-FROM Erp_Invoice inv WITH (NOLOCK)
-INNER JOIN Erp_CurrentAccount c WITH (NOLOCK) ON c.RecId = inv.CurrentAccountId
-INNER JOIN Erp_InventoryReceipt r WITH (NOLOCK) ON r.InvoiceId = inv.RecId AND ISNULL(r.IsDeleted, 0) = 0
-INNER JOIN Erp_InventoryReceiptItem ri WITH (NOLOCK) ON ri.InventoryReceiptId = r.RecId AND ISNULL(ri.IsDeleted, 0) = 0
-INNER JOIN Erp_Service s WITH (NOLOCK) ON s.RecId = ri.ServiceCardId AND ISNULL(s.IsDeleted, 0) = 0
-WHERE inv.CompanyId = @CompanyId AND inv.ReceiptType = @ReceiptType AND ISNULL(c.TradingGroupId, 0) = @TradingGroup
-  AND ISNULL(inv.IsDeleted, 0) = 0 AND ISNULL(inv.IsCancelled, 0) = 0
-  AND inv.ReceiptDate >= DATEFROMPARTS(@Year, 1, 1) AND inv.ReceiptDate < DATEFROMPARTS(@Year + 1, 1, 1)
-GROUP BY ri.ServiceCardId, inv.CurrentAccountId, MONTH(inv.ReceiptDate), s.ServiceCode, s.ServiceName, c.CurrentAccountCode
-HAVING SUM(' + @Kg + N') <> 0 OR SUM(ISNULL(ri.ItemTotal, 0)) <> 0';
-EXEC sp_executesql @Sql, N'@CompanyId INT, @Year INT, @ReceiptType INT, @TradingGroup INT', @CompanyId, @Year, @ReceiptType, @TradingGroup;", Args(year));
+SELECT i.ServiceCardId, i.CurrentAccountId, i.FiscalMonth AS Month,
+       ISNULL(i.ServiceCode, N'') AS Code, ISNULL(i.ServiceName, N'') AS Name,
+       ISNULL(c.CurrentAccountCode, N'') AS Detail, ISNULL(c.CurrentAccountName, N'') AS AccountName,
+       SUM(ISNULL(i.Quantity, 0)) AS Quantity, SUM(ISNULL(i.Amount, 0)) AS Amount
+FROM Erp_BudgetActualItem i WITH (NOLOCK)
+INNER JOIN Erp_BudgetActual a WITH (NOLOCK) ON a.RecId = i.BudgetActualId
+LEFT JOIN Erp_CurrentAccount c WITH (NOLOCK) ON c.RecId = i.CurrentAccountId
+WHERE a.CompanyId = @CompanyId AND a.FiscalYear = @Year AND i.ItemType = " + BudgetManagementConsts.ActualItemTonnage + @"
+  AND ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0
+GROUP BY i.ServiceCardId, i.CurrentAccountId, i.FiscalMonth, i.ServiceCode, i.ServiceName, c.CurrentAccountCode, c.CurrentAccountName
+HAVING SUM(ISNULL(i.Quantity, 0)) <> 0 OR SUM(ISNULL(i.Amount, 0)) <> 0", Args(year));
             foreach (DataRow row in table.Rows)
             {
                 int month = BudgetDb.Int(row["Month"]);
-                if (month < 1 || month > 12 || BudgetDb.Int(row["ServiceCardId"]) <= 0)
+                if (month < 1 || month > 12)
                     continue;
                 decimal qty = BudgetDb.Dec(row["Quantity"]);
                 decimal amount = BudgetDb.Dec(row["Amount"]);
-                AddPreview(batch, month, BudgetDb.Str(row["Code"]), BudgetDb.Str(row["Name"]), BudgetDb.Str(row["Detail"]), qty, amount, 0m);
+                AddPreview(batch, month, BudgetDb.Str(row["Code"]), BudgetDb.Str(row["Name"]), BudgetDb.Str(row["Detail"]), qty, amount, 0m, BudgetDb.Str(row["AccountName"]));
                 batch.Lines.Add(new FixtureLine
                 {
                     Month = month,
@@ -249,22 +215,10 @@ EXEC sp_executesql @Sql, N'@CompanyId INT, @Year INT, @ReceiptType INT, @Trading
         static PriorActualBatch BuildForex(int year)
         {
             PriorActualBatch batch = new PriorActualBatch { BudgetType = BudgetManagementConsts.ForexActualBudgetType, Preview = PreviewTable() };
-            DataTable missing = BudgetDb.Query("PriorMissingForex", @"
-SELECT TOP 1 r.ForexId
-FROM Meta_ForexRate r WITH (NOLOCK)
-LEFT JOIN Meta_Forex f WITH (NOLOCK) ON f.RecId = r.ForexId AND ISNULL(f.IsDeleted, 0) = 0
-WHERE r.RateDate >= DATEFROMPARTS(@Year, 1, 1) AND r.RateDate < DATEFROMPARTS(@Year + 1, 1, 1)
-  AND ISNULL(r.Price, 0) <> 0 AND f.RecId IS NULL", Args(year));
-            if (missing.Rows.Count > 0)
-            {
-                batch.Error = "Döviz kartı yok, aktarım durdu.";
-                return batch;
-            }
-
             DataTable table = BudgetDb.Query("PriorForex", @"
 SELECT r.ForexId, MONTH(r.RateDate) AS Month, AVG(CAST(r.Price AS DECIMAL(28, 8))) AS Rate,
        ISNULL(f.ForexCode, N'') AS Code, ISNULL(f.ForexName, N'') AS Name
-FROM Meta_ForexRate r WITH (NOLOCK)
+FROM " + BudgetSql.ForexRates + @" r
 INNER JOIN Meta_Forex f WITH (NOLOCK) ON f.RecId = r.ForexId AND ISNULL(f.IsDeleted, 0) = 0 AND ISNULL(f.InUse, 0) = 1
 WHERE r.RateDate >= DATEFROMPARTS(@Year, 1, 1) AND r.RateDate < DATEFROMPARTS(@Year + 1, 1, 1) AND ISNULL(r.Price, 0) <> 0
 GROUP BY r.ForexId, MONTH(r.RateDate), f.ForexCode, f.ForexName", Args(year));
@@ -280,7 +234,7 @@ GROUP BY r.ForexId, MONTH(r.RateDate), f.ForexCode, f.ForexName", Args(year));
             return batch;
         }
 
-        static void AddPreview(PriorActualBatch batch, int month, string code, string name, string detail, decimal quantity, decimal amount, decimal rate)
+        static void AddPreview(PriorActualBatch batch, int month, string code, string name, string detail, decimal quantity, decimal amount, decimal rate, string accountName = null)
         {
             DataRow row = batch.Preview.NewRow();
             row["Month"] = month;
@@ -288,6 +242,7 @@ GROUP BY r.ForexId, MONTH(r.RateDate), f.ForexCode, f.ForexName", Args(year));
             row["Code"] = code;
             row["Name"] = name;
             row["Detail"] = detail;
+            row["AccountName"] = accountName ?? string.Empty;
             row["Quantity"] = quantity;
             row["Amount"] = amount;
             row["Rate"] = rate;
@@ -302,6 +257,7 @@ GROUP BY r.ForexId, MONTH(r.RateDate), f.ForexCode, f.ForexName", Args(year));
             table.Columns.Add("Code", typeof(string));
             table.Columns.Add("Name", typeof(string));
             table.Columns.Add("Detail", typeof(string));
+            table.Columns.Add("AccountName", typeof(string));
             table.Columns.Add("Quantity", typeof(decimal));
             table.Columns.Add("Amount", typeof(decimal));
             table.Columns.Add("Rate", typeof(decimal));
@@ -316,6 +272,7 @@ GROUP BY r.ForexId, MONTH(r.RateDate), f.ForexCode, f.ForexName", Args(year));
             table.Columns.Add("Code", typeof(string));
             table.Columns.Add("Name", typeof(string));
             table.Columns.Add("Detail", typeof(string));
+            table.Columns.Add("AccountName", typeof(string));
             foreach (string name in new[] { "ThisAmount", "LastAmount", "ThisQuantity", "LastQuantity", "ThisRate", "LastRate", "Diff", "Rate" })
                 table.Columns.Add(name, typeof(decimal));
             return table;
@@ -341,7 +298,7 @@ WHERE b.CompanyId = @CompanyId AND b.BudgetType = " + BudgetManagementConsts.Act
         static string SalesArchiveSql()
         {
             return @"
-SELECT MONTH(i.StartDate) AS Month, ISNULL(s.ServiceCode, N'') AS Code, ISNULL(s.ServiceName, N'') AS Name, ISNULL(c.CurrentAccountCode, N'') AS Detail,
+SELECT MONTH(i.StartDate) AS Month, ISNULL(s.ServiceCode, N'') AS Code, ISNULL(s.ServiceName, N'') AS Name, ISNULL(c.CurrentAccountCode, N'') AS Detail, ISNULL(c.CurrentAccountName, N'') AS AccountName,
        ISNULL(i.Quantity, 0) AS Quantity, ISNULL(i.Amount, 0) AS Amount, CAST(0 AS DECIMAL(28,8)) AS Rate
 FROM Erp_BudgetItem i WITH (NOLOCK)
 INNER JOIN Erp_Budget b WITH (NOLOCK) ON b.RecId = i.BudgetId
@@ -368,8 +325,8 @@ WHERE b.CompanyId = @CompanyId AND b.BudgetType = " + BudgetManagementConsts.For
             return BudgetDb.Args(
                 "CompanyId", BudgetDb.CompanyId,
                 "Year", year,
-                "ReceiptType", (int)BudgetSettings.InvoiceTonajReceiptType,
-                "TradingGroup", BudgetSettings.InvoiceTonajTradingGroupId,
+                "ReceiptType", (int)BudgetSettings.InvoiceTonnageReceiptType,
+                "TradingGroup", BudgetSettings.InvoiceTonnageTradingGroupId,
                 "CDType", income ? BudgetManagementConsts.CDTypeIncome : BudgetManagementConsts.CDTypeExpense);
         }
     }

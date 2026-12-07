@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -72,11 +72,35 @@ namespace BudgetManagementModule.Services
 
         static string SqlText(string value)
         {
-            return "N'" + (value ?? string.Empty).Replace("'", "''") + "'";
+            return ExcelCells.SqlText(value);
         }
 
         static string HeaderSql(short budgetType)
         {
+            if (budgetType == BudgetManagementConsts.GLAccountBudgetType)
+            {
+                return @"
+INSERT INTO Erp_Budget (CompanyId, BudgetType, BudgetNo, StartDate, EndDate, Explanation, CDType, IsChecked, IsApproved, ApprovedAt, ApprovedBy, IsLocked, IsClosed, IsCancelled, IsDeleted, ControlCode, InsertedAt, InsertedBy)
+SELECT @CompanyId, " + budgetType + @", m.BudgetNo, DATEFROMPARTS(@Year, m.Mon, 1), EOMONTH(DATEFROMPARTS(@Year, m.Mon, 1)),
+       LEFT(@Explanation + N' - ' + m.BudgetNo, 100), m.CDType, 0, 1, GETDATE(), @UserId, 0, 0, 0, 0, 0, GETDATE(), @UserId
+FROM (
+  SELECT Mon, BudgetNo, MIN(CDType) AS CDType
+  FROM @Cells
+  GROUP BY Mon, BudgetNo
+) m
+WHERE NOT EXISTS (SELECT 1 FROM Erp_Budget b WHERE b.CompanyId = @CompanyId AND b.BudgetType = " + budgetType + @" AND b.BudgetNo = m.BudgetNo AND ISNULL(b.IsDeleted, 0) = 0);
+
+UPDATE b SET CDType = m.CDType, UpdatedAt = GETDATE(), UpdatedBy = @UserId
+FROM Erp_Budget b
+INNER JOIN (
+  SELECT BudgetNo, MIN(CDType) AS CDType
+  FROM @Cells
+  GROUP BY BudgetNo
+) m ON m.BudgetNo = b.BudgetNo
+WHERE b.CompanyId = @CompanyId AND b.BudgetType = " + budgetType + @" AND ISNULL(b.IsDeleted, 0) = 0 AND b.CDType IS NULL;
+";
+            }
+
             return @"
 INSERT INTO Erp_Budget (CompanyId, BudgetType, BudgetNo, StartDate, EndDate, Explanation, IsChecked, IsApproved, ApprovedAt, ApprovedBy, IsLocked, IsClosed, IsCancelled, IsDeleted, ControlCode, InsertedAt, InsertedBy)
 SELECT @CompanyId, " + budgetType + @", m.BudgetNo, DATEFROMPARTS(@Year, m.Mon, 1), EOMONTH(DATEFROMPARTS(@Year, m.Mon, 1)),

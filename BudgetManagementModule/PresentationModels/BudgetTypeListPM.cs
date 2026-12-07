@@ -31,6 +31,7 @@ namespace BudgetManagementModule.PresentationModels
             Types.Rows.Add(BudgetManagementConsts.GLAccountBudgetType, Text("Muhasebe Bütçesi"), Text("Gider ve gelir bütçesi. Gelir GL, gider GD numaralı başlıklarda tutulur."));
             Types.Rows.Add(BudgetManagementConsts.PersonnelBudgetType, Text("Personel Bütçesi"), Text("Personel gideri. Ay numarası yyyyAA. Tutar ve kişi sayısı aynı satırdadır."));
             Types.Rows.Add(BudgetManagementConsts.ForexBudgetType, Text("Döviz Kuru Bütçesi"), Text("Bütçede kullanılan dövizlerin aylık ortalama kur tahmini."));
+            Types.Rows.Add(BudgetManagementConsts.FixedAssetBudgetType, Text("Sabit Kıymet Bütçe Tanımları"), Text("Sabit kıymet amortisman bütçesi. Sabit Kıymet Bütçe ekranından SKB0yyyyMM numaralı fişlere yazılır."));
             Types.Rows.Add(BudgetManagementConsts.OtherBudgetType, Text("Diğer"), Text("Diğer bütçe kayıtları."));
             OnPropertyChanged(nameof(TypesView));
         }

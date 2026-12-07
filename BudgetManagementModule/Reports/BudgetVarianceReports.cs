@@ -236,7 +236,7 @@ namespace BudgetManagementModule.Reports
     {
         public const string ReportName = "BudgetGroupRpr";
 
-        public BudgetGroupRpr(IContainerExtension container) : base(container, ReportName, "Bütçe Raporu - Grup")
+        public BudgetGroupRpr(IContainerExtension container) : base(container, ReportName, "Ana Grup")
         {
         }
 
@@ -247,7 +247,7 @@ namespace BudgetManagementModule.Reports
     {
         public const string ReportName = "BudgetCostCenterRpr";
 
-        public BudgetCostCenterRpr(IContainerExtension container) : base(container, ReportName, "Bütçe Raporu - Masraf Yeri")
+        public BudgetCostCenterRpr(IContainerExtension container) : base(container, ReportName, "Masraf Yeri")
         {
         }
 
@@ -258,7 +258,7 @@ namespace BudgetManagementModule.Reports
     {
         public const string ReportName = "BudgetProjectRpr";
 
-        public BudgetProjectRpr(IContainerExtension container) : base(container, ReportName, "Bütçe Raporu - Proje")
+        public BudgetProjectRpr(IContainerExtension container) : base(container, ReportName, "Proje")
         {
         }
 
@@ -269,7 +269,7 @@ namespace BudgetManagementModule.Reports
     {
         public const string ReportName = "BudgetAccountRpr";
 
-        public BudgetAccountRpr(IContainerExtension container) : base(container, ReportName, "Bütçe Raporu - Gider Hesap")
+        public BudgetAccountRpr(IContainerExtension container) : base(container, ReportName, "Gider Hesap")
         {
         }
 

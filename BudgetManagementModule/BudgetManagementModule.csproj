@@ -9,10 +9,9 @@
 		<RuntimeIdentifiers>win-x86;win-x64</RuntimeIdentifiers>
 	</PropertyGroup>
 	<PropertyGroup>
-		<AssemblyOriginatorKeyFile>..\..\..\Versions\Live.snk</AssemblyOriginatorKeyFile>
-		<BaseOutputPath>..\..\..\LiveOutputs</BaseOutputPath>
+		<AssemblyOriginatorKeyFile>..\..\Dlls\Versions\Live.snk</AssemblyOriginatorKeyFile>
 		<SignAssembly>true</SignAssembly>
-		<!-- LiveOutputs paylaşıldığı için referans/bağımlılık DLL'lerini üzerine yazma -->
+		<!-- Referanslar E:\SENTEZ\ExtarnalModule\Dlls\x64 içindedir; çıktıya kopyalanmaz -->
 		<CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
 	</PropertyGroup>
 	<ItemDefinitionGroup>
@@ -25,39 +24,42 @@
 	</ItemGroup>
 	<ItemGroup>
 		<Reference Include="DevExpress.Data.v22.1">
-			<HintPath>..\..\..\LiveOutputs\Debug\net6.0-windows\DevExpress.Data.v22.1.dll</HintPath>
+			<HintPath>..\..\Dlls\x64\DevExpress.Data.v22.1.dll</HintPath>
 		</Reference>
 		<Reference Include="DevExpress.Mvvm.v22.1">
-			<HintPath>..\..\..\LiveOutputs\Debug\net6.0-windows\DevExpress.Mvvm.v22.1.dll</HintPath>
+			<HintPath>..\..\Dlls\x64\DevExpress.Mvvm.v22.1.dll</HintPath>
 		</Reference>
 		<Reference Include="DevExpress.Xpf.Core.v22.1">
-			<HintPath>..\..\..\LiveOutputs\Debug\net6.0-windows\DevExpress.Xpf.Core.v22.1.dll</HintPath>
+			<HintPath>..\..\Dlls\x64\DevExpress.Xpf.Core.v22.1.dll</HintPath>
 		</Reference>
 		<Reference Include="DevExpress.Xpf.Docking.v22.1">
-			<HintPath>..\..\..\LiveOutputs\Debug\net6.0-windows\DevExpress.Xpf.Docking.v22.1.dll</HintPath>
+			<HintPath>..\..\Dlls\x64\DevExpress.Xpf.Docking.v22.1.dll</HintPath>
 		</Reference>
 		<Reference Include="DevExpress.Xpf.Grid.v22.1">
-			<HintPath>..\..\..\LiveOutputs\Debug\net6.0-windows\DevExpress.Xpf.Grid.v22.1.dll</HintPath>
+			<HintPath>..\..\Dlls\x64\DevExpress.Xpf.Grid.v22.1.dll</HintPath>
 		</Reference>
 		<Reference Include="DevExpress.Xpf.Grid.v22.1.Core">
-			<HintPath>..\..\..\LiveOutputs\Debug\net6.0-windows\DevExpress.Xpf.Grid.v22.1.Core.dll</HintPath>
+			<HintPath>..\..\Dlls\x64\DevExpress.Xpf.Grid.v22.1.Core.dll</HintPath>
+		</Reference>
+		<Reference Include="FastReport">
+			<HintPath>..\..\Dlls\x64\FastReport.dll</HintPath>
 		</Reference>
 		<Reference Include="LiveCore, Version=1.0.0.0, Culture=neutral, PublicKeyToken=cbee52b073ff68c3, processorArchitecture=MSIL">
 			<SpecificVersion>False</SpecificVersion>
-			<HintPath>..\..\..\LiveOutputs\Debug\net6.0-windows\LiveCore.dll</HintPath>
+			<HintPath>..\..\Dlls\x64\LiveCore.dll</HintPath>
 		</Reference>
 		<Reference Include="LiveCore.Desktop, Version=1.0.0.0, Culture=neutral, PublicKeyToken=cbee52b073ff68c3, processorArchitecture=MSIL">
 			<SpecificVersion>False</SpecificVersion>
-			<HintPath>..\..\..\LiveOutputs\Debug\net6.0-windows\LiveCore.Desktop.dll</HintPath>
+			<HintPath>..\..\Dlls\x64\LiveCore.Desktop.dll</HintPath>
 		</Reference>
 		<Reference Include="Reeb.SqlOM">
-			<HintPath>..\..\..\..\libs-v1.0.0.1\Outputs\Release\net6.0-windows\Reeb.SqlOM.dll</HintPath>
+			<HintPath>..\..\Dlls\x64\Reeb.SqlOM.dll</HintPath>
 		</Reference>
 		<Reference Include="SettingsModule">
-			<HintPath>..\..\..\LiveOutputs\Debug\net6.0-windows\SettingsModule.dll</HintPath>
+			<HintPath>..\..\Dlls\x64\SettingsModule.dll</HintPath>
 		</Reference>
 		<Reference Include="SettingsUIModule">
-			<HintPath>..\..\..\LiveOutputs\Debug\net6.0-windows\SettingsUIModule.dll</HintPath>
+			<HintPath>..\..\Dlls\x64\SettingsUIModule.dll</HintPath>
 		</Reference>
 	</ItemGroup>
 	<ItemGroup>
@@ -67,11 +69,12 @@
 	<ItemGroup>
 		<EmbeddedResource Include="BudgetManagementModuleDataSchema.xml" />
 		<EmbeddedResource Include="BudgetManagementModuleDbUpdateScripts.xml" />
+		<EmbeddedResource Include="Sql\Erp_BudgetActualClose.sql">
+			<LogicalName>BudgetManagementModule.Sql.Erp_BudgetActualClose.sql</LogicalName>
+		</EmbeddedResource>
 	</ItemGroup>
 	<ItemGroup>
 		<PackageReference Include="ClosedXML" Version="0.96.0" />
-		<PackageReference Include="DevExpress.Wpf.Docking" Version="22.1.3" />
-		<PackageReference Include="DevExpress.Wpf.Grid" Version="22.1.3" />
 		<PackageReference Include="Prism.DryIoc" Version="8.1.97" />
 		<PackageReference Include="Prism.Wpf" Version="8.1.97" />
 		<PackageReference Include="Microsoft.CSharp" Version="4.7.0" />

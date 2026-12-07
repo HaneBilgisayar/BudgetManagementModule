@@ -75,20 +75,20 @@ namespace BudgetManagementModule.PresentationModels
         {
             base.Init();
             YearList.Clear();
-            int max = DateTime.Today.Year + 1;
-            for (int y = max; y >= 2015; y--)
+            int max = BudgetSettings.YearHigh(1);
+            for (int y = max; y >= BudgetSettings.YearLow(2015); y--)
                 YearList.Add(y);
             MonthList.Clear();
             for (int m = 1; m <= 12; m++)
                 MonthList.Add(new KeyValuePair<int, string>(m, BudgetManagementConsts.MonthName(m)));
-            Year = DateTime.Today.Year;
+            Year = BudgetSettings.WorkingYear;
             Month = DateTime.Today.Month;
         }
 
         public override void LoadCommands()
         {
             base.LoadCommands();
-            CmdList.AddCmd(3824, "PlaceActualGetirCommand", Text("Getir"), p => Getir(), null);
+            CmdList.AddCmd(3824, "PlaceActualRefreshCommand", Text("Getir"), p => Getir(), null);
             CmdList.AddCmd(3825, "PlaceActualExcelCommand", Text("Excel'e aktar"), p => ExportExcel(), null);
         }
 
@@ -122,6 +122,15 @@ namespace BudgetManagementModule.PresentationModels
                 Warn(StatusText);
                 return;
             }
+            if (!PrepareActuals())
+            {
+                StatusText = Text(ActualSnapshot.EmptyText);
+                SubTabs.Clear();
+                OnPropertyChanged(nameof(HasSubTabs));
+                _table = PlaceActualService.ToTable(new List<PlaceActualRow>(), Year, Month);
+                BindGrid();
+                return;
+            }
 
             try
             {
@@ -129,8 +138,11 @@ namespace BudgetManagementModule.PresentationModels
             }
             catch (Exception ex)
             {
-                StatusText = Text("Veri okunamadı.") + " " + ex.Message;
-                Warn(StatusText);
+                StatusText = ReadFailure(ex);
+                SubTabs.Clear();
+                OnPropertyChanged(nameof(HasSubTabs));
+                _table = PlaceActualService.ToTable(new List<PlaceActualRow>(), Year, Month);
+                BindGrid();
                 return;
             }
 
@@ -209,7 +221,7 @@ namespace BudgetManagementModule.PresentationModels
 
                 grid.CustomColumnDisplayText -= Grid_CustomColumnDisplayText;
                 grid.CustomColumnDisplayText += Grid_CustomColumnDisplayText;
-                grid.ItemsSource = _table.DefaultView;
+                BudgetGridMenu.Bind(grid, _table.DefaultView);
             }
             finally
             {
@@ -327,22 +339,14 @@ namespace BudgetManagementModule.PresentationModels
                 sheets.Add(new KeyValuePair<string, DataTable>(name, _table ?? PlaceActualService.ToTable(new List<PlaceActualRow>(), Year, Month)));
             }
 
-            SaveFileDialog dialog = new SaveFileDialog
-            {
-                Filter = "Excel (*.xlsx)|*.xlsx",
-                FileName = PlaceActualExcel.FileNameFromTitle(title)
-            };
-            if (dialog.ShowDialog() != true)
-                return;
-
-            string error = PlaceActualExcel.Save(dialog.FileName, title, sheets, _snapshot.Year, _snapshot.Month);
+            string path = ExcelWrite.Prepare(PlaceActualExcel.FileNameFromTitle(title));
+            string error = PlaceActualExcel.Save(path, title, sheets, _snapshot.Year, _snapshot.Month);
             if (error != null)
             {
                 Warn(error);
                 return;
             }
-            if (Confirm(Text("Excel dosyası oluşturuldu. Açılsın mı?")) && File.Exists(dialog.FileName))
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
+            ExcelWrite.Show(path);
         }
     }
 }

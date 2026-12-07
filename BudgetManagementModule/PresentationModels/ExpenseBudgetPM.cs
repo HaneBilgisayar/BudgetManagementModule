@@ -9,7 +9,7 @@ using Prism.Ioc;
 namespace BudgetManagementModule.PresentationModels
 {
     /// <summary>
-    /// Muhasebe Gider Bütçesi: tip 2, 7xx hesaplar, gelir/gider tipi gider. Satır: hesap × masraf yeri × proje.
+    /// Muhasebe Gider Bütçesi: tip 2 gider fişleri. Çift tıklama Erp_BudgetItem kartını açar.
     /// </summary>
     public class ExpenseBudgetPM : BudgetMatrixPMBase
     {
@@ -27,6 +27,8 @@ namespace BudgetManagementModule.PresentationModels
         protected override string AccountListName => AccountList;
 
         protected override byte CDType => BudgetManagementConsts.CDTypeExpense;
+
+        protected override bool ShowBudgetHeaders => true;
 
         protected override string ValidateLine(DataRow row)
         {

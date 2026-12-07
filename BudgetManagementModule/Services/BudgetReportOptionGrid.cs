@@ -32,9 +32,11 @@ namespace BudgetManagementModule.Services
             {
                 if (!BudgetReportEngine.ShowsOnGrid(source, state.ShowCostCenter))
                     continue;
-                if (state.HideQuietRows && !IsStructural(source) && BothSidesZero(source))
+                if (state.HideQuietRows && !KeepsEmptyGroup(source) && !IsStructural(source) && BothSidesZero(source))
                     continue;
-                if (state.HideUnbudgeted && IsZeroDetail(source))
+                if (state.OnlyDifferences && !KeepsEmptyGroup(source) && !IsStructural(source) && !SidesDiffer(source))
+                    continue;
+                if (state.HideUnbudgeted && !KeepsEmptyGroup(source) && IsZeroDetail(source))
                     continue;
 
                 bool structural = IsStructural(source);
@@ -246,6 +248,33 @@ namespace BudgetManagementModule.Services
             return true;
         }
 
+        static bool SidesDiffer(BudgetReportResultRow row)
+        {
+            if (row == null)
+                return false;
+            if (row.YearValue != row.ActualYear)
+                return true;
+            if (row.Months == null || row.ActualMonths == null)
+                return false;
+            int count = Math.Min(row.Months.Length, row.ActualMonths.Length);
+            for (int month = 1; month < count; month++)
+            {
+                if (row.Months[month] != row.ActualMonths[month])
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>GL, GD ve GÇ grup satırı. İşlem yoksa da ızgarada kalır.</summary>
+        static bool KeepsEmptyGroup(BudgetReportResultRow row)
+        {
+            string code = row?.LineCode ?? "";
+            return code.StartsWith("I:G:", StringComparison.OrdinalIgnoreCase)
+                || code.StartsWith("I:T:", StringComparison.OrdinalIgnoreCase)
+                || code.StartsWith("GD:", StringComparison.OrdinalIgnoreCase)
+                || code.StartsWith("G:", StringComparison.OrdinalIgnoreCase);
+        }
+
         static bool IsStructural(BudgetReportResultRow row)
         {
             if (row == null)
@@ -348,5 +377,6 @@ namespace BudgetManagementModule.Services
         public bool[] MonthSelected { get; set; }
         public bool HasActual { get; set; }
         public bool ShowCostCenter { get; set; }
+        public bool OnlyDifferences { get; set; }
     }
 }

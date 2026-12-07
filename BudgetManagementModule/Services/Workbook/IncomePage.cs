@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
+using BudgetManagementModule.Common;
 
 namespace BudgetManagementModule.Services.Workbook
 {
@@ -35,21 +36,16 @@ namespace BudgetManagementModule.Services.Workbook
             public decimal ActualTotal => Sum(Actual);
         }
 
-        static string Digits(string code)
-        {
-            return new string((code ?? string.Empty).Where(char.IsDigit).ToArray());
-        }
-
         public static string Prefix3(string code)
         {
-            string digits = Digits(code);
+            string digits = BudgetCdTypeRules.Digits(code);
             return digits.Length <= 3 ? digits : digits.Substring(0, 3);
         }
 
         /// <summary>Gelir tablosu işareti: 1 gelir, -1 gider, 0 dip şeride girmez.</summary>
         public static int StatementSign(string code)
         {
-            string digits = Digits(code);
+            string digits = BudgetCdTypeRules.Digits(code);
             if (digits.Length < 2)
                 return 0;
             switch (digits.Substring(0, 2))
@@ -88,7 +84,7 @@ namespace BudgetManagementModule.Services.Workbook
             {
                 if (!accounts.TryGetValue(line.AccountId, out Account account))
                 {
-                    account = new Account { Id = line.AccountId, Code = line.AccountCode, Display = line.AccountDisplay, Prefix = Prefix3(line.AccountCode), IsMain = Digits(line.AccountCode).Length <= 3 };
+                    account = new Account { Id = line.AccountId, Code = line.AccountCode, Display = line.AccountDisplay, Prefix = Prefix3(line.AccountCode), IsMain = BudgetCdTypeRules.Digits(line.AccountCode).Length <= 3 };
                     accounts.Add(line.AccountId, account);
                 }
                 account.Budget[line.Month] += line.Budget;

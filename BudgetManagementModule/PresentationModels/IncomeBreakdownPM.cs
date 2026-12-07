@@ -56,7 +56,7 @@ namespace BudgetManagementModule.PresentationModels
         public override void _view_Loaded(object sender, RoutedEventArgs e)
         {
             base._view_Loaded(sender, e);
-            PmTitle = Text("Gelir Tablosu Dökümü");
+            PmTitle = Text("Gelir Tablosu");
             FCtrl<LiveGridControl>(GridName)?.Restore_Layout();
             _tables = IncomeBreakdownService.Tables();
             OnPropertyChanged(nameof(TableView));
@@ -70,9 +70,17 @@ namespace BudgetManagementModule.PresentationModels
         {
             if (TableId <= 0)
                 return;
+            if (!PrepareActuals())
+            {
+                _lines = new DataTable();
+                OnPropertyChanged(nameof(LineView));
+                StatusText = Text(ActualSnapshot.EmptyText);
+                return;
+            }
             _lines = IncomeBreakdownService.Build(TableId);
             OnPropertyChanged(nameof(LineView));
             StatusText = string.Format(Text("{0} satır. Tutar, tablonun başlangıç ve bitiş tarihleri arasındaki fiş bakiyesidir."), _lines.Rows.Count);
+            DressGrid(GridName);
         }
     }
 }

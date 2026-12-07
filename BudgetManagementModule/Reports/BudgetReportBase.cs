@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Windows;
 using BudgetManagementModule.Common;
+using BudgetManagementModule.Services;
 using BudgetManagementModule.Services.Workbook;
 using Prism.Ioc;
 using Reeb.SqlOM;
@@ -60,20 +61,35 @@ namespace BudgetManagementModule.Reports
 
         protected virtual string OrderBy => "SortKey";
 
+        /// <summary>Sonuç seçimi. Kapak raporu filtre yerini bu metne koyar.</summary>
+        protected virtual string SelectSql => "SELECT * FROM " + ResultTable + " ORDER BY " + OrderBy + ";";
+
         protected virtual void LoadExtraOptions()
         {
         }
 
+        /// <summary>Rapor fiili kolon okuyorsa true. Kayıt yokken soru sorulur.</summary>
+        protected virtual bool UsesActual => false;
+
+        /// <summary>Hayır denmişse rapor gövdesi boş sonuç döner.</summary>
+        protected bool ActualBlocked { get; private set; }
+
         public override void InitStatements(object prm)
         {
-            Year = ReadInt(YearOption, DateTime.Today.Year);
+            Year = ReadInt(YearOption, BudgetSettings.WorkingYear);
             LoadReportSubInformation();
+            ActualBlocked = false;
+            if (UsesActual)
+            {
+                ActualSnapshot.ResetAsk();
+                ActualBlocked = !ActualSnapshot.Ensure(ActiveCompanyId, Year);
+            }
 
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("SET NOCOUNT ON;");
             sb.AppendLine("IF OBJECT_ID('tempdb.." + ResultTable + "') IS NOT NULL DROP TABLE " + ResultTable + ";");
             sb.AppendLine(BuildSql());
-            sb.AppendLine("SELECT * FROM " + ResultTable + " ORDER BY " + OrderBy + ";");
+            sb.AppendLine(SelectSql);
 
             Statement statement = new Statement(Name);
             statement.UseSchema = false;
@@ -93,11 +109,15 @@ namespace BudgetManagementModule.Reports
         {
             base.LoadOptions();
             RepOps years = AddOptionGroup(YearOption, SLanguage.GetString("Yıl"), false, EditorType.ComboBox);
-            int current = DateTime.Today.Year;
-            for (int y = current - 5; y <= current + 2; y++)
+            int current = BudgetSettings.WorkingYear;
+            for (int y = BudgetSettings.YearLow(DateTime.Today.Year - 5); y <= BudgetSettings.YearHigh(2); y++)
                 years.AddItem(y, y.ToString(CultureInfo.InvariantCulture));
             years.SelItem(current);
             LoadExtraOptions();
+            RepOps quiet = AddOptionGroup(BudgetOptionPolicy.QuietRowOption, SLanguage.GetString("Sıfır satır"), false, EditorType.ComboBox);
+            quiet.AddItem(BudgetOptionPolicy.QuietHide, SLanguage.GetString("Gizle"));
+            quiet.AddItem(BudgetOptionPolicy.QuietShow, SLanguage.GetString("Göster"));
+            quiet.SelItem(BudgetOptionPolicy.QuietHide);
         }
 
         /// <summary>

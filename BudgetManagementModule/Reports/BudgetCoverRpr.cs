@@ -22,17 +22,31 @@ namespace BudgetManagementModule.Reports
         public const string ReportName = "BudgetCoverRpr";
         const string ActualOption = "OptionsGroup2";
 
-        public BudgetCoverRpr(IContainerExtension container) : base(container, ReportName, "Bütçe Kapak")
+        public BudgetCoverRpr(IContainerExtension container) : this(container, ReportName, "Bütçe Rapor Kapak")
         {
+        }
+
+        protected BudgetCoverRpr(IContainerExtension container, string name, string title) : base(container, name, title)
+        {
+        }
+
+        protected virtual List<CoverLine> ReadBudget(int companyId, int year, bool[] months, bool seasonal)
+        {
+            return BudgetCoverService.Budget(companyId, year, months, seasonal);
+        }
+
+        protected virtual List<CoverLine> ReadActual(int companyId, int year, bool[] months, bool seasonal)
+        {
+            return BudgetCoverService.Actual(companyId, year, months, seasonal);
         }
 
         bool ShowActual => ReadInt(ActualOption, 0) == 0;
 
         protected override void LoadExtraOptions()
         {
-            RepOps actual = AddOptionGroup(ActualOption, Caption("Fiili"), false, EditorType.ComboBox);
-            actual.AddItem(0, "Bütçe ve fiili");
-            actual.AddItem(1, "Yalnız bütçe");
+            RepOps actual = AddOptionGroup(ActualOption, Caption("Veri Değerleri"), false, EditorType.ComboBox);
+            actual.AddItem(0, Caption("Fiili - Bütçe"));
+            actual.AddItem(1, Caption("Bütçe Değerler"));
             actual.SelItem(0);
             LoadWorkbookOptions(WorkbookFeatures.Layout | WorkbookFeatures.RowFilters);
         }
@@ -41,12 +55,14 @@ namespace BudgetManagementModule.Reports
         {
             base.LoadReportSubInformation();
             AppendWorkbookSubInformation(true);
-            AddReportSubInformation(Caption("Fiili") + " :", Caption(ShowActual ? "Bütçe ve fiili" : "Yalnız bütçe"));
+            AddReportSubInformation(Caption("Veri Değerleri") + " :", Caption(ShowActual ? "Fiili - Bütçe" : "Bütçe Değerler"));
         }
+
+        protected override bool UsesActual => ShowActual;
 
         protected override string BuildSql()
         {
-            if (ReportNoMonthSelected)
+            if (ReportNoMonthSelected || ActualBlocked)
             {
                 StringBuilder empty = new StringBuilder();
                 empty.AppendLine("CREATE TABLE " + ResultTable + " (SortKey INT, LineCode NVARCHAR(30), Label NVARCHAR(200), Source NVARCHAR(20), Total DECIMAL(28,4));");
@@ -56,11 +72,11 @@ namespace BudgetManagementModule.Reports
             bool seasonal = ReportSpan == WorkbookSpan.Seasonal;
             bool[] use = ReportTotalMonths;
             List<int> columns = ReportColumnMonths.ToList();
-            List<CoverLine> budget = BudgetCoverService.Budget(ActiveCompanyId, Year, use, seasonal);
+            List<CoverLine> budget = ReadBudget(ActiveCompanyId, Year, use, seasonal);
             Dictionary<string, CoverLine> actualByCode = null;
             if (ShowActual)
             {
-                actualByCode = BudgetCoverService.Actual(ActiveCompanyId, Year, use, seasonal).ToDictionary(r => r.Code, StringComparer.OrdinalIgnoreCase);
+                actualByCode = ReadActual(ActiveCompanyId, Year, use, seasonal).ToDictionary(r => r.Code, StringComparer.OrdinalIgnoreCase);
                 BudgetCoverService.MergeActualOnlyDetails(budget, actualByCode);
             }
 
@@ -168,6 +184,7 @@ namespace BudgetManagementModule.Reports
 
         protected override void AddColumns(Statement statement)
         {
+            AddNumber(statement, "SortKey", "Sıra", true, FieldUsage.Integer);
             AddText(statement, "Label", "Kalem");
             AddText(statement, "Source", "Tür");
             AddText(statement, "LineCode", "Satır Kodu", false);
@@ -178,14 +195,14 @@ namespace BudgetManagementModule.Reports
                     string name = Caption(BudgetManagementConsts.MonthName(m));
                     string mm = m.ToString("00", CultureInfo.InvariantCulture);
                     AddNumber(statement, "B" + mm, name + " " + Caption("Bütçe"));
-                    AddNumber(statement, "A" + mm, name + " " + Caption("Fiili"));
+                    AddNumber(statement, "A" + mm, name + " " + Caption("Fiili Giderleri"));
                     AddNumber(statement, "D" + mm, name + " " + Caption("Fark"));
-                    AddNumber(statement, "S" + mm, name + " %");
+                    AddNumber(statement, "S" + mm, name + " " + Caption("Sapma"));
                 }
                 AddNumber(statement, "BudgetTotal", "Toplam Bütçe");
-                AddNumber(statement, "ActualTotal", "Toplam Fiili");
+                AddNumber(statement, "ActualTotal", "Toplam Fiili Giderleri");
                 AddNumber(statement, "DiffTotal", "Fark");
-                AddNumber(statement, "DiffRate", "%");
+                AddNumber(statement, "DiffRate", "Sapma");
                 return;
             }
             if (ReportSpan == WorkbookSpan.Yearly)
@@ -196,6 +213,26 @@ namespace BudgetManagementModule.Reports
                     statement.AddCol(Col("M", m), Alias, Caption(BudgetManagementConsts.MonthName(m)), 0, SqlAggregationFunction.None, true, false, FieldUsage.Amount);
                 AddNumber(statement, "Total", "Toplam");
             }
+        }
+    }
+
+    public class BudgetCoverIcmalRpr : BudgetCoverRpr
+    {
+        public new const string ReportName = "BudgetCoverIcmalRpr";
+
+        public BudgetCoverIcmalRpr(IContainerExtension container)
+            : base(container, ReportName, "Bütçe Rapor Kapak İcmal")
+        {
+        }
+
+        protected override List<CoverLine> ReadBudget(int companyId, int year, bool[] months, bool seasonal)
+        {
+            return BudgetCoverService.IcmalBudget(companyId, year, months, seasonal);
+        }
+
+        protected override List<CoverLine> ReadActual(int companyId, int year, bool[] months, bool seasonal)
+        {
+            return BudgetCoverService.IcmalActual(companyId, year, months, seasonal);
         }
     }
 }

@@ -79,8 +79,8 @@ GROUP BY COALESCE(NULLIF(i.ItemId, 0), i.AccountId), ISNULL(a.AccountCode, N''),
                 : "gi.AccountId, ISNULL(gi.CostCenterId, 0), ISNULL(gi.ProjectId, 0), MONTH(gi.ReceiptDate)";
             string sql = @"
 SELECT gi.AccountId, " + dimensions + @", MONTH(gi.ReceiptDate) AS Mon, SUM(" + amount + @") AS Amount
-FROM Erp_GLReceiptItem gi WITH (NOLOCK)
-INNER JOIN Erp_GLReceipt g WITH (NOLOCK) ON g.RecId = gi.GLReceiptId
+FROM " + BudgetSql.ApprovedActual + @" gi
+INNER JOIN (SELECT a.RecId, a.CompanyId, ISNULL(a.BudgetNo, N'') AS ReceiptNo, CAST(N'' AS nvarchar(50)) AS DocumentNo, CAST(1 AS smallint) AS ReceiptType, ISNULL(a.SpecialCode, N'') AS SpecialCode, CAST(1 AS tinyint) AS IsApproved, CAST(0 AS tinyint) AS IsDeleted, CAST(0 AS tinyint) AS IsCancelled, DATEFROMPARTS(a.FiscalYear, 1, 1) AS ReceiptDate FROM Erp_BudgetActual a WITH (NOLOCK) WHERE ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1) g ON g.RecId = gi.GLReceiptId
 INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gi.AccountId
 WHERE g.CompanyId = @CompanyId
   AND gi.ReceiptDate >= DATEFROMPARTS(@Year, 1, 1) AND gi.ReceiptDate < DATEFROMPARTS(@Year + 1, 1, 1)" + BudgetActualService.ReceiptFilter + accountFilter + @"

@@ -65,6 +65,7 @@ ORDER BY p.ProjectCode", BudgetDb.Args("CompanyId", BudgetDb.CompanyId));
 SELECT d.RecId, d.DepartmentCode, d.DepartmentName, d.DepartmentCode + N' - ' + ISNULL(d.DepartmentName, N'') AS Display, ISNULL(d.ProjectId, 0) AS ProjectId
 FROM Erp_Department d WITH (NOLOCK)
 WHERE d.CompanyId = @CompanyId AND ISNULL(d.IsDeleted, 0) = 0
+  AND d.DepartmentType = " + BudgetManagementConsts.BudgetDepartmentType.ToString(System.Globalization.CultureInfo.InvariantCulture) + @"
 ORDER BY d.DepartmentCode", BudgetDb.Args("CompanyId", BudgetDb.CompanyId));
         }
 
@@ -79,7 +80,7 @@ ORDER BY ISNULL(f.ItemOrder, 0), f.ForexCode");
 
         public static DataTable MainGroups()
         {
-            return BudgetDb.Query("MainGroups", @"
+            return BudgetDb.QueryLive("MainGroups", @"
 SELECT g.RecId, g.BudgetGroupCode, g.BudgetGroupName, g.BudgetGroupCode + N' - ' + ISNULL(g.BudgetGroupName, N'') AS Display, ISNULL(g.CDType, 1) AS CDType,
        g.IncomeOrderNo, g.ExpenseOrderNo
 FROM Erp_BudgetMainGroup g WITH (NOLOCK)

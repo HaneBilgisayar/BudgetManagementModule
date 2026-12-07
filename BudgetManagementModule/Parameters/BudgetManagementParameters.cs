@@ -9,32 +9,22 @@ namespace BudgetManagementModule.Parameters
     public class BudgetManagementParameters : ParameterBase, IParameter
     {
         private bool _isBudgetControlActive;
-        private byte _budgetControlType;
-        private string _personnelAccountPrefix = "740030101";
         private string _expenseAccountPrefixes = "710,720,730,740,750,760,770,780,790";
         private string _incomeAccountPrefix = "6";
         private short _invoiceTonajReceiptType = 138;
         private int _invoiceTonajTradingGroupId = 1;
         private string _salesServiceSpecialCode = "Bütçe";
         private string _invoiceLineKgColumn = "UD_KG";
-        private string _incomeBudgetSeries = "00";
-        private string _expenseBudgetSeries = "01";
+        private string _actualTonnageServiceCode = "";
+        private int _actualTonnageUnitItemId;
+        private string _incomeBudgetSeries = "GL00#####";
+        private string _expenseBudgetSeries = "GD00####";
+        private int _workingYear;
 
         [ParameterId(1), DefaultValue(false)]
         public bool IsBudgetControlActive { get { return _isBudgetControlActive; } set { _isBudgetControlActive = value; OnPropertyChanged("IsBudgetControlActive"); } }
 
-        /// <summary>
-        /// 0 = Uyar, 1 = Engelle
-        /// </summary>
-        [ParameterId(2), DefaultValue((byte)0)]
-        public byte BudgetControlType { get { return _budgetControlType; } set { _budgetControlType = value; OnPropertyChanged("BudgetControlType"); } }
-
-        [ParameterId(3), DefaultValue("740030101")]
-        public string PersonnelAccountPrefix { get { return _personnelAccountPrefix; } set { _personnelAccountPrefix = value; OnPropertyChanged("PersonnelAccountPrefix"); } }
-
-        /// <summary>
-        /// Virgülle ayrılmış üç haneli 7xx önekleri.
-        /// </summary>
+        /// <summary>Virgülle ayrılmış üç haneli 7xx önekleri.</summary>
         [ParameterId(4), DefaultValue("710,720,730,740,750,760,770,780,790")]
         public string ExpenseAccountPrefixes { get { return _expenseAccountPrefixes; } set { _expenseAccountPrefixes = value; OnPropertyChanged("ExpenseAccountPrefixes"); } }
 
@@ -42,10 +32,10 @@ namespace BudgetManagementModule.Parameters
         public string IncomeAccountPrefix { get { return _incomeAccountPrefix; } set { _incomeAccountPrefix = value; OnPropertyChanged("IncomeAccountPrefix"); } }
 
         [ParameterId(6), DefaultValue((short)138)]
-        public short InvoiceTonajReceiptType { get { return _invoiceTonajReceiptType; } set { _invoiceTonajReceiptType = value; OnPropertyChanged("InvoiceTonajReceiptType"); } }
+        public short InvoiceTonnageReceiptType { get { return _invoiceTonajReceiptType; } set { _invoiceTonajReceiptType = value; OnPropertyChanged("InvoiceTonnageReceiptType"); } }
 
         [ParameterId(7), DefaultValue(1)]
-        public int InvoiceTonajTradingGroupId { get { return _invoiceTonajTradingGroupId; } set { _invoiceTonajTradingGroupId = value; OnPropertyChanged("InvoiceTonajTradingGroupId"); } }
+        public int InvoiceTonnageTradingGroupId { get { return _invoiceTonajTradingGroupId; } set { _invoiceTonajTradingGroupId = value; OnPropertyChanged("InvoiceTonnageTradingGroupId"); } }
 
         /// <summary>Satış tonajında listelenecek hizmet kartlarının özel kodu. Boşsa "Bütçe".</summary>
         [ParameterId(8), DefaultValue("Bütçe")]
@@ -55,13 +45,25 @@ namespace BudgetManagementModule.Parameters
         [ParameterId(9), DefaultValue("UD_KG")]
         public string InvoiceLineKgColumn { get { return _invoiceLineKgColumn; } set { _invoiceLineKgColumn = value; OnPropertyChanged("InvoiceLineKgColumn"); } }
 
-        /// <summary>Gelir bütçe numarası serisi. GL + seri + yıl + ay. Örnek 00 → GL00202601.</summary>
-        [ParameterId(10), DefaultValue("00")]
+        /// <summary>Fiili kilogram satırının yazılacağı hizmet kodu. Liste, özel kodu Bütçe veya Budget olan kartlardır.</summary>
+        [ParameterId(12), DefaultValue("")]
+        public string ActualTonnageServiceCode { get { return _actualTonnageServiceCode; } set { _actualTonnageServiceCode = value; OnPropertyChanged("ActualTonnageServiceCode"); } }
+
+        /// <summary>Seçilen hizmet kartının birim setindeki öndeğer birim. Değer, Erp_ServiceUnitItemSize satırındaki birim kalemidir.</summary>
+        [ParameterId(13), DefaultValue(0)]
+        public int ActualTonnageUnitItemId { get { return _actualTonnageUnitItemId; } set { _actualTonnageUnitItemId = value; OnPropertyChanged("ActualTonnageUnitItemId"); } }
+
+        /// <summary>Gelir bütçe fiş no başlangıcı. # yıl ve aydır. Örnek GL00#####.</summary>
+        [ParameterId(10), DefaultValue("GL00#####")]
         public string IncomeBudgetSeries { get { return _incomeBudgetSeries; } set { _incomeBudgetSeries = value; OnPropertyChanged("IncomeBudgetSeries"); } }
 
-        /// <summary>Gider bütçe numarası serisi. GD + seri + yıl + ay. Örnek 01 → GD01202612.</summary>
-        [ParameterId(11), DefaultValue("01")]
+        /// <summary>Gider bütçe fiş no başlangıcı. # yıl ve aydır. Örnek GD00####.</summary>
+        [ParameterId(11), DefaultValue("GD00####")]
         public string ExpenseBudgetSeries { get { return _expenseBudgetSeries; } set { _expenseBudgetSeries = value; OnPropertyChanged("ExpenseBudgetSeries"); } }
+
+        /// <summary>Bütçe modülünün açılış yılı. 0 ise bugünün yılı.</summary>
+        [ParameterId(26), DefaultValue(0)]
+        public int WorkingYear { get { return _workingYear; } set { _workingYear = value; OnPropertyChanged("WorkingYear"); } }
 
         public BudgetManagementParameters() : base()
         {
@@ -71,6 +73,27 @@ namespace BudgetManagementModule.Parameters
         public override IParameter GetNewInstance()
         {
             return new BudgetManagementParameters();
+        }
+
+        /// <summary>Ekran etiketi. Anahtar ParameterId, metin parametre ekranındaki label ile aynıdır.</summary>
+        public static string FieldLabel(int parameterId)
+        {
+            switch (parameterId)
+            {
+                case 1: return "Bütçe Controlü Yapılsın";
+                case 4: return "Gider Bütçe Hesap Önekleri";
+                case 5: return "Gelir Bütçe Hesap Öneki";
+                case 6: return "Fatura Tonaj Fiş Tipi";
+                case 7: return "Fatura Tonaj Cari Ticari Grup No";
+                case 8: return "Satış Tonaj Hizmet Özel Kodu";
+                case 9: return "Fatura Satırı Kg Kolonu";
+                case 10: return "Gelir Bütçe fiş no başlangıç serisi";
+                case 11: return "Gider Bütçe fiş no başlangıç serisi";
+                case 12: return "Fiili Tonaj Hizmet Kodu";
+                case 13: return "Öndeğer Birim";
+                case 26: return "Çalışma Yılı";
+                default: return null;
+            }
         }
     }
 }

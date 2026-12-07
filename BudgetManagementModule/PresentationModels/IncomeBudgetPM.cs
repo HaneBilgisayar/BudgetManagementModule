@@ -10,8 +10,7 @@ using Prism.Ioc;
 namespace BudgetManagementModule.PresentationModels
 {
     /// <summary>
-    /// Muhasebe Gelir Bütçesi: tip 2, 6xx hesap planı, gelir/gider tipi gelir.
-    /// Alt hesabı olan üst hesap satırı alt hesapların salt okunur toplamıdır.
+    /// Muhasebe Gelir Bütçesi: tip 2 gelir fişleri. Çift tıklama Erp_BudgetItem kartını açar.
     /// İkinci sekme gelir tablosu kalem kataloğudur (manuel kalemler yazılır).
     /// </summary>
     public class IncomeBudgetPM : BudgetMatrixPMBase
@@ -37,6 +36,13 @@ namespace BudgetManagementModule.PresentationModels
         protected override string AccountListName => AccountList;
 
         protected override byte CDType => BudgetManagementConsts.CDTypeIncome;
+
+        protected override bool ShowBudgetHeaders => true;
+
+        protected override void AfterHeaderLoad()
+        {
+            LoadCatalog();
+        }
 
         protected override bool ActualIgnoresDimensions => true;
 

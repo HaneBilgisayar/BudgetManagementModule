@@ -8,7 +8,7 @@ using BudgetManagementModule.Common;
 namespace BudgetManagementModule.Services
 {
     /// <summary>
-    /// Muhasebe fişlerinden fiili okur. Onaylı, silinmemiş ve iptal edilmemiş fişler; ControlCode süzgeci yoktur.
+    /// Fiili tutarları Erp_BudgetActual kümesinden okur. Süzgeç kolonları küme satırında durur.
     /// </summary>
     public static class BudgetActualService
     {
@@ -16,7 +16,12 @@ namespace BudgetManagementModule.Services
   AND ISNULL(g.IsApproved, 0) = 1 AND ISNULL(g.IsDeleted, 0) = 0 AND ISNULL(g.IsCancelled, 0) = 0
   AND ISNULL(gi.IsApproved, 0) = 1 AND ISNULL(gi.IsDeleted, 0) = 0";
 
-        /// <summary>Gider hesap süzgeci; önekler "Bütçe Modülü Parametreleri" ekranından gelir.</summary>
+        /// <summary>Canlı Erp_GLReceipt süzgeci. Alias g fiş başlığıdır. Mahsup, tahsil ve tediye kalır; TFRS tipi 6 elenir.</summary>
+        public const string GlSourceFilter = @"
+  AND g.ReceiptType IN (1, 2, 3)
+  AND ISNULL(g.TfrsUfrsType, 0) <> 6";
+
+        /// <summary>Gider hesap süzgeci. Önekler parametreden gelir; boşsa 710–790 sabit listesi kullanılır.</summary>
         public static string ExpenseAccountFilter
         {
             get
@@ -40,8 +45,8 @@ namespace BudgetManagementModule.Services
             string sql = @"
 SELECT gi.AccountId, ISNULL(gi.CostCenterId, 0) AS CostCenterId, ISNULL(gi.ProjectId, 0) AS ProjectId,
        MONTH(gi.ReceiptDate) AS Mon, SUM(ISNULL(gi.Debit, 0)) AS Debit, SUM(ISNULL(gi.Credit, 0)) AS Credit
-FROM Erp_GLReceiptItem gi WITH (NOLOCK)
-INNER JOIN Erp_GLReceipt g WITH (NOLOCK) ON g.RecId = gi.GLReceiptId
+FROM " + BudgetSql.ApprovedActual + @" gi
+INNER JOIN " + BudgetSql.ActualHeader + @" g ON g.RecId = gi.GLReceiptId
 INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gi.AccountId
 WHERE g.CompanyId = @CompanyId
   AND gi.ReceiptDate >= DATEFROMPARTS(@Year, 1, 1) AND gi.ReceiptDate < DATEFROMPARTS(@Year + 1, 1, 1)" + ReceiptFilter + accountFilter + @"
@@ -73,24 +78,27 @@ GROUP BY gi.AccountId, ISNULL(gi.CostCenterId, 0), ISNULL(gi.ProjectId, 0), MONT
             return map;
         }
 
-        /// <summary>Fiili giriş (tip 20) tutarları. Anahtar ve işaret, fiş okumasıyla aynıdır; tutar kayıttaki Amount değeridir.</summary>
+        /// <summary>Fiili tutar. Hazır kümenin gelir satırı alacak eksi borç, gider satırı borç eksi alacaktır.</summary>
         public static Dictionary<string, decimal[]> EnteredByDimension(int year, bool expense)
         {
             string accountFilter = expense ? ExpenseAccountFilter : IncomeAccountFilter;
-            byte cdType = expense ? BudgetManagementConsts.CDTypeExpense : BudgetManagementConsts.CDTypeIncome;
+            int itemType = expense ? 3 : 2;
+            string amount = expense
+                ? "SUM(ISNULL(i.Debit, 0) - ISNULL(i.Credit, 0))"
+                : "SUM(ISNULL(i.Credit, 0) - ISNULL(i.Debit, 0))";
             string sql = @"
-SELECT COALESCE(NULLIF(i.ItemId, 0), i.AccountId) AS AccountId, ISNULL(i.CostCenterId, 0) AS CostCenterId, ISNULL(i.ProjectId, 0) AS ProjectId,
-       MONTH(i.StartDate) AS Mon, SUM(ISNULL(i.Amount, 0)) AS Amount
-FROM Erp_BudgetItem i WITH (NOLOCK)
-INNER JOIN Erp_Budget b WITH (NOLOCK) ON b.RecId = i.BudgetId
-INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = COALESCE(NULLIF(i.ItemId, 0), i.AccountId)
-WHERE b.CompanyId = @CompanyId AND b.BudgetType = @BudgetType AND i.Pax IS NULL
-  AND ISNULL(i.CDType, @CDType) = @CDType
-  AND i.StartDate >= DATEFROMPARTS(@Year, 1, 1) AND i.StartDate < DATEFROMPARTS(@Year + 1, 1, 1)" + BudgetWriter.ActiveBudgetFilter + accountFilter + @"
-GROUP BY COALESCE(NULLIF(i.ItemId, 0), i.AccountId), ISNULL(i.CostCenterId, 0), ISNULL(i.ProjectId, 0), MONTH(i.StartDate)";
+SELECT i.AccountId, ISNULL(i.CostCenterId, 0) AS CostCenterId, ISNULL(i.ProjectId, 0) AS ProjectId,
+       i.FiscalMonth AS Mon, " + amount + @" AS Amount
+FROM Erp_BudgetActualItem i WITH (NOLOCK)
+INNER JOIN Erp_BudgetActual h WITH (NOLOCK) ON h.RecId = i.BudgetActualId
+INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = i.AccountId
+WHERE h.CompanyId = @CompanyId AND h.FiscalYear = @Year AND i.ItemType = @ItemType
+  AND ISNULL(h.IsDeleted, 0) = 0 AND ISNULL(h.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0
+  AND i.FiscalMonth BETWEEN 1 AND 12" + accountFilter + @"
+GROUP BY i.AccountId, ISNULL(i.CostCenterId, 0), ISNULL(i.ProjectId, 0), i.FiscalMonth";
             Dictionary<string, decimal[]> map = new Dictionary<string, decimal[]>();
             foreach (DataRow row in BudgetDb.Query("EnteredActual", sql, BudgetDb.Args(
-                "CompanyId", BudgetDb.CompanyId, "Year", year, "BudgetType", BudgetManagementConsts.ActualBudgetType, "CDType", cdType)).Rows)
+                "CompanyId", BudgetDb.CompanyId, "Year", year, "ItemType", itemType)).Rows)
             {
                 int month = BudgetDb.Int(row["Mon"]);
                 if (month < 1 || month > 12)
@@ -111,12 +119,12 @@ GROUP BY COALESCE(NULLIF(i.ItemId, 0), i.AccountId), ISNULL(i.CostCenterId, 0), 
             return accountId + "|" + costCenterId + "|" + projectId;
         }
 
-        /// <summary>Döviz kartı + ay bazında Meta_ForexRate ortalaması. Kolonlar: ForexId, Mon, Price.</summary>
+        /// <summary>Döviz kartı + ay bazında kümedeki kur ortalaması. Kolonlar: ForexId, Mon, Price.</summary>
         public static Dictionary<int, decimal[]> ForexAverages(int year)
         {
             string sql = @"
 SELECT r.ForexId, MONTH(r.RateDate) AS Mon, AVG(CAST(r.Price AS DECIMAL(28, 8))) AS Price
-FROM Meta_ForexRate r WITH (NOLOCK)
+FROM " + BudgetSql.ForexRates + @" r
 INNER JOIN Meta_Forex f WITH (NOLOCK) ON f.RecId = r.ForexId
 WHERE ISNULL(f.IsDeleted, 0) = 0 AND ISNULL(f.BudgetInUse, 0) = 1
   AND r.RateDate >= DATEFROMPARTS(@Year, 1, 1) AND r.RateDate < DATEFROMPARTS(@Year + 1, 1, 1)

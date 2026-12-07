@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <DbScripts xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" Application="3035">
-  <Updates>
-    <Version>
+    <Updates>
+<Version>
       <Build>1</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -11,7 +11,7 @@
       IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetMainGroup]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetMainGroup] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
       ,[WorkplaceId] [dbo].[UdtInt32] NULL
       ,[BudgetType] [dbo].[UdtInt16] NULL
@@ -196,7 +196,7 @@
       GO
 
       IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_GLAccount' AND COLUMN_NAME='BudgetGroupId')
-      ALTER TABLE [Erp_GLAccount] ADD [BudgetGroupId] [dbo].[UdtInt32] NULL
+      ALTER TABLE [Erp_GLAccount] ADD [BudgetGroupId] [dbo].[UdtRecId] NULL
       GO
       IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_GLAccount_Erp_BudgetMainGroup]') AND parent_object_id = OBJECT_ID(N'[Erp_GLAccount]'))
       ALTER TABLE [Erp_GLAccount] WITH CHECK ADD CONSTRAINT [FK_Erp_GLAccount_Erp_BudgetMainGroup] FOREIGN KEY ([BudgetGroupId])
@@ -207,7 +207,7 @@
       GO
 
       IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_CostCenter' AND COLUMN_NAME='BudgetGroupId')
-      ALTER TABLE [Erp_CostCenter] ADD [BudgetGroupId] [dbo].[UdtInt32] NULL
+      ALTER TABLE [Erp_CostCenter] ADD [BudgetGroupId] [dbo].[UdtRecId] NULL
       GO
       IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_CostCenter_Erp_BudgetMainGroup]') AND parent_object_id = OBJECT_ID(N'[Erp_CostCenter]'))
       ALTER TABLE [Erp_CostCenter] WITH CHECK ADD CONSTRAINT [FK_Erp_CostCenter_Erp_BudgetMainGroup] FOREIGN KEY ([BudgetGroupId])
@@ -236,7 +236,9 @@
       UPDATE [Erp_Budget] SET [BudgetType] = 2 WHERE [BudgetType] = 50
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>2</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -251,7 +253,9 @@
       ALTER TABLE [Erp_BudgetMainGroup] ADD [ExpenseOrderNo] [dbo].[UdtInt32] NULL
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>3</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -266,7 +270,9 @@
       ALTER TABLE [Erp_BudgetMainGroup] ADD [ExpenseOrderNo] [dbo].[UdtInt32] NULL
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>4</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -276,7 +282,7 @@
       IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetCoverLine] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
       ,[ReportCode] nvarchar(100) NULL
       ,[LineCode] nvarchar(100) NULL
@@ -307,7 +313,7 @@
       GO
 
       IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]') AND name = N'Erp_BudgetCoverLine_IX0')
-      CREATE UNIQUE INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine] ([CompanyId] ASC, [ReportCode] ASC, [LineCode] ASC) WHERE [IsDeleted] = 0
+      EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine] ([CompanyId] ASC, [ReportCode] ASC, [LineCode] ASC) WHERE [IsDeleted] = 0')
       GO
 
       IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetCoverLine_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]'))
@@ -318,7 +324,9 @@
       ALTER TABLE [Erp_BudgetCoverLine] CHECK CONSTRAINT [FK_Erp_BudgetCoverLine_Erp_Company]
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>5</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -328,12 +336,12 @@
       IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReport]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetReport] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
       ,[ReportCode] nvarchar(100) NULL
       ,[ReportName] nvarchar(1000) NULL
       ,[ReportLevel] [dbo].[UdtInt8] NULL
-      ,[SourceReportId] [dbo].[UdtInt32] NULL
+      ,[SourceReportId] [dbo].[UdtRecId] NULL
       ,[ShowAccount] [dbo].[UdtBool] NULL
       ,[ShowCostCenter] [dbo].[UdtBool] NULL
       ,[GroupByReportCard] [dbo].[UdtBool] NULL
@@ -375,9 +383,9 @@
       IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportLine]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetReportLine] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
-      ,[ReportId] [dbo].[UdtInt32] NULL
+      ,[ReportId] [dbo].[UdtRecId] NULL
       ,[LineCode] nvarchar(100) NULL
       ,[Label] nvarchar(1000) NULL
       ,[SortOrder] [dbo].[UdtInt16] NULL
@@ -426,9 +434,9 @@
       IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSource]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetReportSource] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
-      ,[LineId] [dbo].[UdtInt32] NULL
+      ,[LineId] [dbo].[UdtRecId] NULL
       ,[SortOrder] [dbo].[UdtInt16] NULL
       ,[Sign] [dbo].[UdtInt16] NULL
       ,[SourceKind] nvarchar(100) NULL
@@ -437,7 +445,7 @@
       ,[Measure] nvarchar(100) NULL
       ,[AccountPrefix] nvarchar(100) NULL
       ,[AccountSide] [dbo].[UdtInt8] NULL
-      ,[RefReportId] [dbo].[UdtInt32] NULL
+      ,[RefReportId] [dbo].[UdtRecId] NULL
       ,[RefLineCode] nvarchar(100) NULL
       ,[Formula] [dbo].[UdtExpLong] NULL
       ,[InsertedAt] [dbo].[UdtDateTime] NULL
@@ -484,9 +492,9 @@
       IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetReportSourceMember] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
-      ,[SourceId] [dbo].[UdtInt32] NULL
+      ,[SourceId] [dbo].[UdtRecId] NULL
       ,[MemberKind] nvarchar(100) NULL
       ,[MemberCode] nvarchar(100) NULL
       ,[SortOrder] [dbo].[UdtInt16] NULL
@@ -524,7 +532,7 @@
       GO
 
       IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_CostCenter' AND COLUMN_NAME='BudgetReportId')
-      ALTER TABLE [Erp_CostCenter] ADD [BudgetReportId] [dbo].[UdtInt32] NULL
+      ALTER TABLE [Erp_CostCenter] ADD [BudgetReportId] [dbo].[UdtRecId] NULL
       GO
       IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_CostCenter_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_CostCenter]'))
       ALTER TABLE [Erp_CostCenter] WITH CHECK ADD CONSTRAINT [FK_Erp_CostCenter_BudgetReport] FOREIGN KEY ([BudgetReportId])
@@ -535,7 +543,7 @@
       GO
 
       IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_Service' AND COLUMN_NAME='BudgetReportId')
-      ALTER TABLE [Erp_Service] ADD [BudgetReportId] [dbo].[UdtInt32] NULL
+      ALTER TABLE [Erp_Service] ADD [BudgetReportId] [dbo].[UdtRecId] NULL
       GO
       IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Service_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_Service]'))
       ALTER TABLE [Erp_Service] WITH CHECK ADD CONSTRAINT [FK_Erp_Service_BudgetReport] FOREIGN KEY ([BudgetReportId])
@@ -546,7 +554,7 @@
       GO
 
       IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_Project' AND COLUMN_NAME='BudgetReportId')
-      ALTER TABLE [Erp_Project] ADD [BudgetReportId] [dbo].[UdtInt32] NULL
+      ALTER TABLE [Erp_Project] ADD [BudgetReportId] [dbo].[UdtRecId] NULL
       GO
       IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Project_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_Project]'))
       ALTER TABLE [Erp_Project] WITH CHECK ADD CONSTRAINT [FK_Erp_Project_BudgetReport] FOREIGN KEY ([BudgetReportId])
@@ -556,7 +564,9 @@
       ALTER TABLE [Erp_Project] CHECK CONSTRAINT [FK_Erp_Project_BudgetReport]
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>6</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -567,7 +577,9 @@
       ALTER TABLE [Erp_Budget] ADD [CDType] [dbo].[UdtInt8] NULL
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>7</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -580,19 +592,19 @@
       UPDATE [Erp_BudgetCoverLine] SET [IsDeleted] = 0 WHERE [IsDeleted] IS NULL
       IF EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]') AND name = N'Erp_BudgetCoverLine_IX0')
       DROP INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine]
-      CREATE UNIQUE INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine] ([CompanyId] ASC, [ReportCode] ASC, [LineCode] ASC) WHERE [IsDeleted] = 0
+      EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine] ([CompanyId] ASC, [ReportCode] ASC, [LineCode] ASC) WHERE [IsDeleted] = 0')
       END
       GO
 
 IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReport]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetReport] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
       ,[ReportCode] nvarchar(100) NULL
       ,[ReportName] nvarchar(1000) NULL
       ,[ReportLevel] [dbo].[UdtInt8] NULL
-      ,[SourceReportId] [dbo].[UdtInt32] NULL
+      ,[SourceReportId] [dbo].[UdtRecId] NULL
       ,[ShowAccount] [dbo].[UdtBool] NULL
       ,[ShowCostCenter] [dbo].[UdtBool] NULL
       ,[GroupByReportCard] [dbo].[UdtBool] NULL
@@ -634,9 +646,9 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportLine]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetReportLine] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
-      ,[ReportId] [dbo].[UdtInt32] NULL
+      ,[ReportId] [dbo].[UdtRecId] NULL
       ,[LineCode] nvarchar(100) NULL
       ,[Label] nvarchar(1000) NULL
       ,[SortOrder] [dbo].[UdtInt16] NULL
@@ -685,9 +697,9 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSource]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetReportSource] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
-      ,[LineId] [dbo].[UdtInt32] NULL
+      ,[LineId] [dbo].[UdtRecId] NULL
       ,[SortOrder] [dbo].[UdtInt16] NULL
       ,[Sign] [dbo].[UdtInt16] NULL
       ,[SourceKind] nvarchar(100) NULL
@@ -696,7 +708,7 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       ,[Measure] nvarchar(100) NULL
       ,[AccountPrefix] nvarchar(100) NULL
       ,[AccountSide] [dbo].[UdtInt8] NULL
-      ,[RefReportId] [dbo].[UdtInt32] NULL
+      ,[RefReportId] [dbo].[UdtRecId] NULL
       ,[RefLineCode] nvarchar(100) NULL
       ,[Formula] [dbo].[UdtExpLong] NULL
       ,[InsertedAt] [dbo].[UdtDateTime] NULL
@@ -743,9 +755,9 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetReportSourceMember] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
-      ,[SourceId] [dbo].[UdtInt32] NULL
+      ,[SourceId] [dbo].[UdtRecId] NULL
       ,[MemberKind] nvarchar(100) NULL
       ,[MemberCode] nvarchar(100) NULL
       ,[SortOrder] [dbo].[UdtInt16] NULL
@@ -783,7 +795,7 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       GO
 
       IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_CostCenter' AND COLUMN_NAME='BudgetReportId')
-      ALTER TABLE [Erp_CostCenter] ADD [BudgetReportId] [dbo].[UdtInt32] NULL
+      ALTER TABLE [Erp_CostCenter] ADD [BudgetReportId] [dbo].[UdtRecId] NULL
       GO
       IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_CostCenter_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_CostCenter]'))
       ALTER TABLE [Erp_CostCenter] WITH CHECK ADD CONSTRAINT [FK_Erp_CostCenter_BudgetReport] FOREIGN KEY ([BudgetReportId])
@@ -794,7 +806,7 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       GO
 
       IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_Service' AND COLUMN_NAME='BudgetReportId')
-      ALTER TABLE [Erp_Service] ADD [BudgetReportId] [dbo].[UdtInt32] NULL
+      ALTER TABLE [Erp_Service] ADD [BudgetReportId] [dbo].[UdtRecId] NULL
       GO
       IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Service_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_Service]'))
       ALTER TABLE [Erp_Service] WITH CHECK ADD CONSTRAINT [FK_Erp_Service_BudgetReport] FOREIGN KEY ([BudgetReportId])
@@ -805,7 +817,7 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       GO
 
       IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_Project' AND COLUMN_NAME='BudgetReportId')
-      ALTER TABLE [Erp_Project] ADD [BudgetReportId] [dbo].[UdtInt32] NULL
+      ALTER TABLE [Erp_Project] ADD [BudgetReportId] [dbo].[UdtRecId] NULL
       GO
       IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Project_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_Project]'))
       ALTER TABLE [Erp_Project] WITH CHECK ADD CONSTRAINT [FK_Erp_Project_BudgetReport] FOREIGN KEY ([BudgetReportId])
@@ -819,7 +831,9 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       ALTER TABLE [Erp_Budget] ADD [CDType] [dbo].[UdtInt8] NULL
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>8</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -919,11 +933,11 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       ,[CategoryId] [dbo].[UdtInt32] NULL
       ,[ForexId] [dbo].[UdtRecId32] NULL
       ,[ForexRate] [dbo].[UdtAmount] NULL
-      ,[BudgetGroupId] [dbo].[UdtRecId32] NULL
+      ,[BudgetGroupId] [dbo].[UdtRecId] NULL
       ,[BudgetGroupCode] nvarchar(100) NULL
       ,[BudgetGroupName] nvarchar(1000) NULL
       ,[AccountGroupCode] nvarchar(100) NULL
-      ,[BudgetReportId] [dbo].[UdtRecId32] NULL
+      ,[BudgetReportId] [dbo].[UdtRecId] NULL
       ,[Quantity] [dbo].[UdtAmount] NULL
       ,[UnitId] [dbo].[UdtRecId32] NULL
       ,[Amount] [dbo].[UdtAmount] NULL
@@ -1068,7 +1082,9 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       ALTER TABLE [Erp_BudgetActualItem] CHECK CONSTRAINT [FK_Erp_BudgetActualItem_BudgetReport]
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>9</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -1082,7 +1098,9 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       ALTER TABLE [Erp_BudgetActualItem] ADD [UnitPrice] [dbo].[UdtAmount] NULL
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>10</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -1123,7 +1141,9 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 111, NULL, NULL, N'#F5D0FE|#701A75', N'Alt toplamlar zemin ve yazı rengi', 0, GETDATE())
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>11</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -1173,7 +1193,9 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 25, NULL, NULL, N'######', N'Eski gelir bütçe fiş no başlangıç serisi', 0, GETDATE())
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>12</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -1184,7 +1206,9 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 26, NULL, NULL, CAST(YEAR(GETDATE()) AS nvarchar(4)), N'Çalışma yılı', 0, GETDATE())
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>13</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -1195,7 +1219,9 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       DROP TABLE [Erp_BudgetModuleSetting]
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>14</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -1232,7 +1258,7 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       GO
       SET QUOTED_IDENTIFIER ON
       IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportTotal]') AND name = N'UX_Erp_BudgetReportTotal_Code')
-      CREATE UNIQUE INDEX [UX_Erp_BudgetReportTotal_Code] ON [Erp_BudgetReportTotal] ([CompanyId] ASC, [Code] ASC) WHERE [IsDeleted] = 0
+      EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [UX_Erp_BudgetReportTotal_Code] ON [Erp_BudgetReportTotal] ([CompanyId] ASC, [Code] ASC) WHERE [IsDeleted] = 0')
       GO
       IF OBJECT_ID(N'[Erp_BudgetReportTotalFormula]', N'U') IS NULL
       BEGIN
@@ -1262,7 +1288,7 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       GO
       SET QUOTED_IDENTIFIER ON
       IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportTotalFormula]') AND name = N'UX_Erp_BudgetReportTotalFormula_Code')
-      CREATE UNIQUE INDEX [UX_Erp_BudgetReportTotalFormula_Code] ON [Erp_BudgetReportTotalFormula] ([CompanyId] ASC, [Code] ASC) WHERE [IsDeleted] = 0
+      EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [UX_Erp_BudgetReportTotalFormula_Code] ON [Erp_BudgetReportTotalFormula] ([CompanyId] ASC, [Code] ASC) WHERE [IsDeleted] = 0')
       GO
       IF COL_LENGTH(N'Erp_BudgetReportTotalFormula', N'Locked') IS NULL
       ALTER TABLE Erp_BudgetReportTotalFormula ADD Locked bit NOT NULL CONSTRAINT DF_Erp_BudgetReportTotalFormula_Locked DEFAULT (0)
@@ -1315,7 +1341,7 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetCoverLine] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
       ,[ReportCode] nvarchar(100) NULL
       ,[LineCode] nvarchar(100) NULL
@@ -1346,7 +1372,7 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       GO
       SET QUOTED_IDENTIFIER ON
       IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]') AND name = N'Erp_BudgetCoverLine_IX0')
-      CREATE UNIQUE INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine] ([CompanyId] ASC, [ReportCode] ASC, [LineCode] ASC) WHERE [IsDeleted] = 0
+      EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine] ([CompanyId] ASC, [ReportCode] ASC, [LineCode] ASC) WHERE [IsDeleted] = 0')
       GO
       IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetCoverLine_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]'))
       ALTER TABLE [Erp_BudgetCoverLine] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetCoverLine_Erp_Company] FOREIGN KEY ([CompanyId])
@@ -1358,12 +1384,12 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReport]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetReport] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
       ,[ReportCode] nvarchar(100) NULL
       ,[ReportName] nvarchar(1000) NULL
       ,[ReportLevel] [dbo].[UdtInt8] NULL
-      ,[SourceReportId] [dbo].[UdtInt32] NULL
+      ,[SourceReportId] [dbo].[UdtRecId] NULL
       ,[ShowAccount] [dbo].[UdtBool] NULL
       ,[ShowCostCenter] [dbo].[UdtBool] NULL
       ,[GroupByReportCard] [dbo].[UdtBool] NULL
@@ -1395,9 +1421,9 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportLine]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetReportLine] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
-      ,[ReportId] [dbo].[UdtInt32] NULL
+      ,[ReportId] [dbo].[UdtRecId] NULL
       ,[LineCode] nvarchar(100) NULL
       ,[Label] nvarchar(1000) NULL
       ,[SortOrder] [dbo].[UdtInt16] NULL
@@ -1436,9 +1462,9 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSource]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetReportSource] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
-      ,[LineId] [dbo].[UdtInt32] NULL
+      ,[LineId] [dbo].[UdtRecId] NULL
       ,[SortOrder] [dbo].[UdtInt16] NULL
       ,[Sign] [dbo].[UdtInt16] NULL
       ,[SourceKind] nvarchar(100) NULL
@@ -1447,7 +1473,7 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       ,[Measure] nvarchar(100) NULL
       ,[AccountPrefix] nvarchar(100) NULL
       ,[AccountSide] [dbo].[UdtInt8] NULL
-      ,[RefReportId] [dbo].[UdtInt32] NULL
+      ,[RefReportId] [dbo].[UdtRecId] NULL
       ,[RefLineCode] nvarchar(100) NULL
       ,[Formula] [dbo].[UdtExpLong] NULL
       ,[InsertedAt] [dbo].[UdtDateTime] NULL
@@ -1480,9 +1506,9 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetReportSourceMember] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
-      ,[SourceId] [dbo].[UdtInt32] NULL
+      ,[SourceId] [dbo].[UdtRecId] NULL
       ,[MemberKind] nvarchar(100) NULL
       ,[MemberCode] nvarchar(100) NULL
       ,[SortOrder] [dbo].[UdtInt16] NULL
@@ -1510,7 +1536,9 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       REFERENCES [Erp_BudgetReportSource] ([RecId])
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>15</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -1534,7 +1562,9 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       WHERE t.CompanyId = f.CompanyId AND t.Code = N'DGKG' AND ISNULL(t.IsDeleted, 0) = 0)
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>16</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -1545,7 +1575,9 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       ALTER TABLE [Erp_BudgetItem] ADD [CDType] [dbo].[UdtInt8] NULL
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>17</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -1566,7 +1598,9 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
         AND REPLACE(REPLACE(REPLACE(REPLACE(UPPER(LTRIM(RTRIM(Formula))), N' ', N''), N'Ç', N'C'), N'ç', N'c'), N'−', N'-') = N'GCTOP-GC32-GGTOP'
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>18</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -1607,7 +1641,9 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       WHERE t.Code = N'AHKAR' AND ISNULL(t.IsDeleted, 0) = 0
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>19</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -1717,11 +1753,11 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       ,[CategoryId] [dbo].[UdtInt32] NULL
       ,[ForexId] [dbo].[UdtRecId32] NULL
       ,[ForexRate] [dbo].[UdtAmount] NULL
-      ,[BudgetGroupId] [dbo].[UdtRecId32] NULL
+      ,[BudgetGroupId] [dbo].[UdtRecId] NULL
       ,[BudgetGroupCode] nvarchar(100) NULL
       ,[BudgetGroupName] nvarchar(1000) NULL
       ,[AccountGroupCode] nvarchar(100) NULL
-      ,[BudgetReportId] [dbo].[UdtRecId32] NULL
+      ,[BudgetReportId] [dbo].[UdtRecId] NULL
       ,[Quantity] [dbo].[UdtAmount] NULL
       ,[UnitId] [dbo].[UdtRecId32] NULL
       ,[Amount] [dbo].[UdtAmount] NULL
@@ -1875,7 +1911,9 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       ALTER TABLE [Erp_BudgetActualClose] ADD [ArchiveUserId] [dbo].[UdtInt32] NULL
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>20</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -1892,7 +1930,9 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       ALTER TABLE [Erp_BudgetActualClose] ADD [ArchiveUserId] [dbo].[UdtInt32] NULL
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>21</Build>
       <Major>1</Major>
       <Minor>0</Minor>
@@ -2012,11 +2052,11 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       ,[CategoryId] [dbo].[UdtInt32] NULL
       ,[ForexId] [dbo].[UdtRecId32] NULL
       ,[ForexRate] [dbo].[UdtAmount] NULL
-      ,[BudgetGroupId] [dbo].[UdtRecId32] NULL
+      ,[BudgetGroupId] [dbo].[UdtRecId] NULL
       ,[BudgetGroupCode] nvarchar(100) NULL
       ,[BudgetGroupName] nvarchar(1000) NULL
       ,[AccountGroupCode] nvarchar(100) NULL
-      ,[BudgetReportId] [dbo].[UdtRecId32] NULL
+      ,[BudgetReportId] [dbo].[UdtRecId] NULL
       ,[Quantity] [dbo].[UdtAmount] NULL
       ,[UnitId] [dbo].[UdtRecId32] NULL
       ,[Amount] [dbo].[UdtAmount] NULL
@@ -2161,269 +2201,506 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_Budg
       ALTER TABLE [Erp_BudgetActualCloseItem] CHECK CONSTRAINT [FK_Erp_BudgetActualCloseItem_BudgetReport]
       GO
     </Script>
-    <Version>
+  </Updates>
+  <Updates>
+<Version>
       <Build>22</Build>
       <Major>1</Major>
       <Minor>0</Minor>
       <Revision>-1</Revision>
     </Version>
     <Script>
-      IF OBJECT_ID(N'Erp_BudgetCloseReportLine', N'U') IS NOT NULL
-      DROP TABLE Erp_BudgetCloseReportLine
-      GO
-      IF OBJECT_ID(N'Erp_BudgetCloseReport', N'U') IS NOT NULL
-      DROP TABLE Erp_BudgetCloseReport
-      GO
-      IF COL_LENGTH(N'Erp_BudgetActualItem', N'ReceiptNo') IS NULL AND OBJECT_ID(N'Erp_BudgetActualItem', N'U') IS NOT NULL
-      ALTER TABLE [Erp_BudgetActualItem] ADD [ReceiptNo] nvarchar(100) NULL
-      GO
-      IF COL_LENGTH(N'Erp_BudgetActualCloseItem', N'ReceiptNo') IS NULL AND OBJECT_ID(N'Erp_BudgetActualCloseItem', N'U') IS NOT NULL
-      ALTER TABLE [Erp_BudgetActualCloseItem] ADD [ReceiptNo] nvarchar(100) NULL
-      GO
-IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetMainGroup_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetMainGroup'))
-AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetMainGroup') AND c.name = N'BudgetGroupCode' AND NOT (t.name = N'nvarchar' AND c.max_length = 200))
-DROP INDEX [Erp_BudgetMainGroup_IX0] ON [Erp_BudgetMainGroup]
-GO
-IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_IncomeBudget_IX0' AND object_id = OBJECT_ID(N'Erp_IncomeBudget'))
-AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_IncomeBudget') AND c.name = N'LineCode' AND NOT (t.name = N'nvarchar' AND c.max_length = 200))
-DROP INDEX [Erp_IncomeBudget_IX0] ON [Erp_IncomeBudget]
-GO
-IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetCoverLine_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetCoverLine'))
-AND (EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetCoverLine') AND c.name = N'ReportCode' AND NOT (t.name = N'nvarchar' AND c.max_length = 200)) OR EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetCoverLine') AND c.name = N'LineCode' AND NOT (t.name = N'nvarchar' AND c.max_length = 200)))
-DROP INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine]
-GO
-IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetReport_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetReport'))
-AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetReport') AND c.name = N'ReportCode' AND NOT (t.name = N'nvarchar' AND c.max_length = 200))
-DROP INDEX [Erp_BudgetReport_IX0] ON [Erp_BudgetReport]
-GO
-IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetReportLine_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetReportLine'))
-AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetReportLine') AND c.name = N'LineCode' AND NOT (t.name = N'nvarchar' AND c.max_length = 200))
-DROP INDEX [Erp_BudgetReportLine_IX0] ON [Erp_BudgetReportLine]
-GO
-IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetReportSourceMember_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetReportSourceMember'))
-AND (EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetReportSourceMember') AND c.name = N'MemberKind' AND NOT (t.name = N'nvarchar' AND c.max_length = 200)) OR EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetReportSourceMember') AND c.name = N'MemberCode' AND NOT (t.name = N'nvarchar' AND c.max_length = 200)))
-DROP INDEX [Erp_BudgetReportSourceMember_IX0] ON [Erp_BudgetReportSourceMember]
-GO
-IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Erp_BudgetReportTotal_Code' AND object_id = OBJECT_ID(N'Erp_BudgetReportTotal'))
-AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetReportTotal') AND c.name = N'Code' AND NOT (t.name = N'nvarchar' AND c.max_length = 200))
-DROP INDEX [UX_Erp_BudgetReportTotal_Code] ON [Erp_BudgetReportTotal]
-GO
-IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Erp_BudgetReportTotalFormula_Code' AND object_id = OBJECT_ID(N'Erp_BudgetReportTotalFormula'))
-AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetReportTotalFormula') AND c.name = N'Code' AND NOT (t.name = N'nvarchar' AND c.max_length = 200))
-DROP INDEX [UX_Erp_BudgetReportTotalFormula_Code] ON [Erp_BudgetReportTotalFormula]
-GO
-IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetActual_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetActual'))
-AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetActual') AND c.name = N'CompanyId' AND t.name != N'UdtInt32')
-DROP INDEX [Erp_BudgetActual_IX0] ON [Erp_BudgetActual]
-GO
-IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetActual_IX1' AND object_id = OBJECT_ID(N'Erp_BudgetActual'))
-AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetActual') AND c.name = N'CompanyId' AND t.name != N'UdtInt32')
-DROP INDEX [Erp_BudgetActual_IX1] ON [Erp_BudgetActual]
-GO
-IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetActualClose_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetActualClose'))
-AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetActualClose') AND c.name = N'CompanyId' AND t.name != N'UdtInt32')
-DROP INDEX [Erp_BudgetActualClose_IX0] ON [Erp_BudgetActualClose]
-GO
-IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetActualClose_IX1' AND object_id = OBJECT_ID(N'Erp_BudgetActualClose'))
-AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetActualClose') AND c.name = N'CompanyId' AND t.name != N'UdtInt32')
-DROP INDEX [Erp_BudgetActualClose_IX1] ON [Erp_BudgetActualClose]
-GO
-IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Erp_BudgetActual_Erp_Company' AND parent_object_id = OBJECT_ID(N'Erp_BudgetActual'))
-AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetActual') AND c.name = N'CompanyId' AND t.name != N'UdtInt32')
-ALTER TABLE [Erp_BudgetActual] DROP CONSTRAINT [FK_Erp_BudgetActual_Erp_Company]
-GO
-IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Erp_BudgetActualItem_Erp_Company' AND parent_object_id = OBJECT_ID(N'Erp_BudgetActualItem'))
-AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetActualItem') AND c.name = N'CompanyId' AND t.name != N'UdtInt32')
-ALTER TABLE [Erp_BudgetActualItem] DROP CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Company]
-GO
-IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Erp_BudgetActualClose_Erp_Company' AND parent_object_id = OBJECT_ID(N'Erp_BudgetActualClose'))
-AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetActualClose') AND c.name = N'CompanyId' AND t.name != N'UdtInt32')
-ALTER TABLE [Erp_BudgetActualClose] DROP CONSTRAINT [FK_Erp_BudgetActualClose_Erp_Company]
-GO
-IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Erp_BudgetActualCloseItem_Erp_Company' AND parent_object_id = OBJECT_ID(N'Erp_BudgetActualCloseItem'))
-AND EXISTS (SELECT 1 FROM sys.columns c INNER JOIN sys.types t ON c.user_type_id = t.user_type_id WHERE c.object_id = OBJECT_ID(N'Erp_BudgetActualCloseItem') AND c.name = N'CompanyId' AND t.name != N'UdtInt32')
-ALTER TABLE [Erp_BudgetActualCloseItem] DROP CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Company]
-GO
-DECLARE @Col TABLE (TableName sysname, ColumnName sysname, TypeSql nvarchar(40), ByteLen int)
-INSERT @Col (TableName, ColumnName, TypeSql, ByteLen) VALUES
-(N'Erp_BudgetMainGroup', N'BudgetGroupCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetMainGroup', N'BudgetGroupName', N'nvarchar(1000)', 2000),
-(N'Erp_IncomeBudget', N'LineCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetCoverLine', N'ReportCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetCoverLine', N'LineCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetCoverLine', N'Label', N'nvarchar(1000)', 2000),
-(N'Erp_BudgetCoverLine', N'Section', N'nvarchar(100)', 200),
-(N'Erp_BudgetCoverLine', N'Kind', N'nvarchar(100)', 200),
-(N'Erp_BudgetCoverLine', N'Format', N'nvarchar(100)', 200),
-(N'Erp_BudgetCoverLine', N'SourceKind', N'nvarchar(100)', 200),
-(N'Erp_BudgetCoverLine', N'BudgetSide', N'nvarchar(100)', 200),
-(N'Erp_BudgetCoverLine', N'Role', N'nvarchar(100)', 200),
-(N'Erp_BudgetCoverLine', N'YearRule', N'nvarchar(100)', 200),
-(N'Erp_BudgetReport', N'ReportCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetReport', N'ReportName', N'nvarchar(1000)', 2000),
-(N'Erp_BudgetReportLine', N'LineCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportLine', N'Label', N'nvarchar(1000)', 2000),
-(N'Erp_BudgetReportLine', N'Section', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportLine', N'LineKind', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportLine', N'ExpandMode', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportLine', N'ValueKind', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportLine', N'YearRule', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportLine', N'Role', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportLine', N'Marker', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportSource', N'SourceKind', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportSource', N'Measure', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportSource', N'AccountPrefix', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportSource', N'RefLineCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportSourceMember', N'MemberKind', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportSourceMember', N'MemberCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetActual', N'BudgetNo', N'nvarchar(100)', 200),
-(N'Erp_BudgetActual', N'SpecialCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetActualItem', N'AccountCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetActualItem', N'AccountName', N'nvarchar(1000)', 2000),
-(N'Erp_BudgetActualItem', N'CostCenterCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetActualItem', N'CostCenterName', N'nvarchar(1000)', 2000),
-(N'Erp_BudgetActualItem', N'ProjectCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetActualItem', N'ServiceCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetActualItem', N'ServiceName', N'nvarchar(1000)', 2000),
-(N'Erp_BudgetActualItem', N'BudgetGroupCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetActualItem', N'BudgetGroupName', N'nvarchar(1000)', 2000),
-(N'Erp_BudgetActualItem', N'AccountGroupCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportTotal', N'Code', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportTotal', N'Name', N'nvarchar(1000)', 2000),
-(N'Erp_BudgetReportTotal', N'ParentCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportTotal', N'Section', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportTotal', N'ValueKind', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportTotal', N'YearRule', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportTotal', N'LineCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportTotalFormula', N'Code', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportTotalFormula', N'Name', N'nvarchar(1000)', 2000),
-(N'Erp_BudgetReportTotalFormula', N'YearRule', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportTotalFormula', N'LineCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetReportTotalFormula', N'Section', N'nvarchar(100)', 200),
-(N'Erp_BudgetActualClose', N'BudgetNo', N'nvarchar(100)', 200),
-(N'Erp_BudgetActualClose', N'SpecialCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetActualClose', N'ArchiveComputer', N'nvarchar(1000)', 2000),
-(N'Erp_BudgetActualCloseItem', N'AccountCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetActualCloseItem', N'AccountName', N'nvarchar(1000)', 2000),
-(N'Erp_BudgetActualCloseItem', N'CostCenterCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetActualCloseItem', N'CostCenterName', N'nvarchar(1000)', 2000),
-(N'Erp_BudgetActualCloseItem', N'ProjectCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetActualCloseItem', N'ServiceCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetActualCloseItem', N'ServiceName', N'nvarchar(1000)', 2000),
-(N'Erp_BudgetActualCloseItem', N'BudgetGroupCode', N'nvarchar(100)', 200),
-(N'Erp_BudgetActualCloseItem', N'BudgetGroupName', N'nvarchar(1000)', 2000),
-(N'Erp_BudgetActualCloseItem', N'AccountGroupCode', N'nvarchar(100)', 200)
-DECLARE @t sysname, @c sysname, @ty nvarchar(40), @len int, @sql nvarchar(max), @null nvarchar(20)
-DECLARE colcur CURSOR LOCAL FAST_FORWARD FOR SELECT TableName, ColumnName, TypeSql, ByteLen FROM @Col
-OPEN colcur
-FETCH NEXT FROM colcur INTO @t, @c, @ty, @len
-WHILE @@FETCH_STATUS = 0
-BEGIN
-  IF OBJECT_ID(@t, N'U') IS NOT NULL AND EXISTS (
-    SELECT 1 FROM sys.columns c INNER JOIN sys.types ty ON c.user_type_id = ty.user_type_id
-    WHERE c.object_id = OBJECT_ID(@t) AND c.name = @c AND NOT (ty.name = N'nvarchar' AND c.max_length = @len))
+SET NOCOUNT ON
+SET XACT_ABORT ON
+SET LOCK_TIMEOUT 60000
+BEGIN TRY
+  BEGIN TRAN
+
+  IF OBJECT_ID(N'[Erp_BudgetReport]', N'U') IS NULL
   BEGIN
-    SELECT @null = CASE WHEN is_nullable = 1 THEN N'NULL' ELSE N'NOT NULL' END
-    FROM sys.columns WHERE object_id = OBJECT_ID(@t) AND name = @c
-    SET @sql = N'ALTER TABLE ' + QUOTENAME(@t) + N' ALTER COLUMN ' + QUOTENAME(@c) + N' ' + @ty + N' ' + @null
+    CREATE TABLE [Erp_BudgetReport] (
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[ReportCode] nvarchar(100) NULL
+      ,[ReportName] nvarchar(1000) NULL
+      ,[ReportLevel] [dbo].[UdtInt8] NULL
+      ,[SourceReportId] [dbo].[UdtRecId] NULL
+      ,[ShowAccount] [dbo].[UdtBool] NULL
+      ,[ShowCostCenter] [dbo].[UdtBool] NULL
+      ,[GroupByReportCard] [dbo].[UdtBool] NULL
+      ,[SortOrder] [dbo].[UdtInt16] NULL
+      ,[InUse] [dbo].[UdtBool] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReport] PRIMARY KEY CLUSTERED ([RecId] ASC)
+    )
+  END
+  IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReport]') AND name = N'Erp_BudgetReport_IX0')
+    CREATE UNIQUE INDEX [Erp_BudgetReport_IX0] ON [Erp_BudgetReport] ([CompanyId] ASC, [ReportCode] ASC)
+  IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReport_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReport]'))
+    ALTER TABLE [Erp_BudgetReport] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReport_Erp_Company] FOREIGN KEY ([CompanyId]) REFERENCES [Erp_Company] ([RecId])
+  IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReport_SourceReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReport]'))
+    ALTER TABLE [Erp_BudgetReport] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReport_SourceReport] FOREIGN KEY ([SourceReportId]) REFERENCES [Erp_BudgetReport] ([RecId])
+
+  IF OBJECT_ID(N'[Erp_BudgetReportLine]', N'U') IS NULL
+  BEGIN
+    CREATE TABLE [Erp_BudgetReportLine] (
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[ReportId] [dbo].[UdtRecId] NULL
+      ,[LineCode] nvarchar(100) NULL
+      ,[Label] nvarchar(1000) NULL
+      ,[SortOrder] [dbo].[UdtInt16] NULL
+      ,[Section] nvarchar(100) NULL
+      ,[LineKind] nvarchar(100) NULL
+      ,[ExpandMode] nvarchar(100) NULL
+      ,[ValueKind] nvarchar(100) NULL
+      ,[YearRule] nvarchar(100) NULL
+      ,[Role] nvarchar(100) NULL
+      ,[Marker] nvarchar(100) NULL
+      ,[IncludeInTotal] [dbo].[UdtBool] NULL
+      ,[InUse] [dbo].[UdtBool] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReportLine] PRIMARY KEY CLUSTERED ([RecId] ASC)
+    )
+  END
+  IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportLine]') AND name = N'Erp_BudgetReportLine_IX0')
+    CREATE UNIQUE INDEX [Erp_BudgetReportLine_IX0] ON [Erp_BudgetReportLine] ([CompanyId] ASC, [ReportId] ASC, [LineCode] ASC)
+  IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportLine_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportLine]'))
+    ALTER TABLE [Erp_BudgetReportLine] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportLine_Erp_Company] FOREIGN KEY ([CompanyId]) REFERENCES [Erp_Company] ([RecId])
+  IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportLine_Erp_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportLine]'))
+    ALTER TABLE [Erp_BudgetReportLine] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportLine_Erp_BudgetReport] FOREIGN KEY ([ReportId]) REFERENCES [Erp_BudgetReport] ([RecId])
+
+  IF OBJECT_ID(N'[Erp_BudgetReportSource]', N'U') IS NULL
+  BEGIN
+    CREATE TABLE [Erp_BudgetReportSource] (
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[LineId] [dbo].[UdtRecId] NULL
+      ,[SortOrder] [dbo].[UdtInt16] NULL
+      ,[Sign] [dbo].[UdtInt16] NULL
+      ,[SourceKind] nvarchar(100) NULL
+      ,[BudgetType] [dbo].[UdtInt16] NULL
+      ,[CdType] [dbo].[UdtInt8] NULL
+      ,[Measure] nvarchar(100) NULL
+      ,[AccountPrefix] nvarchar(100) NULL
+      ,[AccountSide] [dbo].[UdtInt8] NULL
+      ,[RefReportId] [dbo].[UdtRecId] NULL
+      ,[RefLineCode] nvarchar(100) NULL
+      ,[Formula] [dbo].[UdtExpLong] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReportSource] PRIMARY KEY CLUSTERED ([RecId] ASC)
+    )
+  END
+  IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSource]') AND name = N'Erp_BudgetReportSource_IX0')
+    CREATE INDEX [Erp_BudgetReportSource_IX0] ON [Erp_BudgetReportSource] ([LineId] ASC, [SortOrder] ASC)
+  IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+    ALTER TABLE [Erp_BudgetReportSource] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSource_Erp_Company] FOREIGN KEY ([CompanyId]) REFERENCES [Erp_Company] ([RecId])
+  IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_Erp_BudgetReportLine]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+    ALTER TABLE [Erp_BudgetReportSource] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSource_Erp_BudgetReportLine] FOREIGN KEY ([LineId]) REFERENCES [Erp_BudgetReportLine] ([RecId])
+  IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSource_RefReport]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSource]'))
+    ALTER TABLE [Erp_BudgetReportSource] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSource_RefReport] FOREIGN KEY ([RefReportId]) REFERENCES [Erp_BudgetReport] ([RecId])
+
+  IF OBJECT_ID(N'[Erp_BudgetReportSourceMember]', N'U') IS NULL
+  BEGIN
+    CREATE TABLE [Erp_BudgetReportSourceMember] (
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
+      ,[CompanyId] [dbo].[UdtInt32] NULL
+      ,[SourceId] [dbo].[UdtRecId] NULL
+      ,[MemberKind] nvarchar(100) NULL
+      ,[MemberCode] nvarchar(100) NULL
+      ,[SortOrder] [dbo].[UdtInt16] NULL
+      ,[InsertedAt] [dbo].[UdtDateTime] NULL
+      ,[InsertedBy] [dbo].[UdtInt32] NULL
+      ,[UpdatedAt] [dbo].[UdtDateTime] NULL
+      ,[UpdatedBy] [dbo].[UdtInt32] NULL
+      ,[IsDeleted] [dbo].[UdtBool] NULL
+      ,[DeletedAt] [dbo].[UdtDateTime] NULL
+      ,[DeletedBy] [dbo].[UdtInt32] NULL
+      ,CONSTRAINT [PK_Erp_BudgetReportSourceMember] PRIMARY KEY CLUSTERED ([RecId] ASC)
+    )
+  END
+  IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]') AND name = N'Erp_BudgetReportSourceMember_IX0')
+    CREATE UNIQUE INDEX [Erp_BudgetReportSourceMember_IX0] ON [Erp_BudgetReportSourceMember] ([SourceId] ASC, [MemberKind] ASC, [MemberCode] ASC)
+  IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSourceMember_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]'))
+    ALTER TABLE [Erp_BudgetReportSourceMember] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSourceMember_Erp_Company] FOREIGN KEY ([CompanyId]) REFERENCES [Erp_Company] ([RecId])
+  IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetReportSourceMember_Source]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]'))
+    ALTER TABLE [Erp_BudgetReportSourceMember] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetReportSourceMember_Source] FOREIGN KEY ([SourceId]) REFERENCES [Erp_BudgetReportSource] ([RecId])
+
+  IF COL_LENGTH(N'Erp_BudgetActualItem', N'ReceiptNo') IS NULL AND OBJECT_ID(N'Erp_BudgetActualItem', N'U') IS NOT NULL
+    ALTER TABLE [Erp_BudgetActualItem] ADD [ReceiptNo] nvarchar(100) NULL
+  IF COL_LENGTH(N'Erp_BudgetActualCloseItem', N'ReceiptNo') IS NULL AND OBJECT_ID(N'Erp_BudgetActualCloseItem', N'U') IS NOT NULL
+    ALTER TABLE [Erp_BudgetActualCloseItem] ADD [ReceiptNo] nvarchar(100) NULL
+
+  DECLARE @module TABLE (Name sysname PRIMARY KEY)
+  INSERT @module (Name) VALUES
+    (N'Erp_BudgetMainGroup'), (N'Erp_IncomeBudget'), (N'Erp_DailyStaffCheckIn'),
+    (N'Erp_BudgetCoverLine'), (N'Erp_BudgetActual'), (N'Erp_BudgetActualItem'),
+    (N'Erp_BudgetActualClose'), (N'Erp_BudgetActualCloseItem'),
+    (N'Erp_BudgetReportTotal'), (N'Erp_BudgetReportTotalFormula'),
+    (N'Erp_BudgetReport'), (N'Erp_BudgetReportLine'),
+    (N'Erp_BudgetReportSource'), (N'Erp_BudgetReportSourceMember')
+
+  DECLARE @rebuild TABLE (Id int IDENTITY(1,1) PRIMARY KEY, Name sysname)
+  INSERT @rebuild (Name)
+  SELECT t.name
+  FROM @module m
+  JOIN sys.tables t ON t.name = m.Name AND t.schema_id = SCHEMA_ID(N'dbo')
+  JOIN sys.columns c ON c.object_id = t.object_id AND c.name = N'RecId' AND c.is_identity = 1
+  JOIN sys.types ty ON ty.user_type_id = c.user_type_id
+  JOIN sys.types bt ON bt.user_type_id = ty.system_type_id
+  WHERE bt.name = N'int'
+
+  DECLARE @want TABLE (Tbl sysname, Col sysname)
+  INSERT @want (Tbl, Col) VALUES
+    (N'Erp_GLAccount', N'BudgetGroupId'),
+    (N'Erp_CostCenter', N'BudgetGroupId'),
+    (N'Erp_CostCenter', N'BudgetReportId'),
+    (N'Erp_Project', N'BudgetReportId'),
+    (N'Erp_Service', N'BudgetReportId'),
+    (N'Erp_BudgetActualItem', N'BudgetGroupId'),
+    (N'Erp_BudgetActualItem', N'BudgetReportId'),
+    (N'Erp_BudgetActualCloseItem', N'BudgetGroupId'),
+    (N'Erp_BudgetActualCloseItem', N'BudgetReportId'),
+    (N'Erp_BudgetReport', N'SourceReportId'),
+    (N'Erp_BudgetReportLine', N'ReportId'),
+    (N'Erp_BudgetReportSource', N'LineId'),
+    (N'Erp_BudgetReportSource', N'RefReportId'),
+    (N'Erp_BudgetReportSourceMember', N'SourceId')
+
+  DECLARE @widen TABLE (Id int IDENTITY(1,1) PRIMARY KEY, Tbl sysname, Col sysname, AlterSql nvarchar(max))
+  INSERT @widen (Tbl, Col, AlterSql)
+  SELECT w.Tbl, w.Col,
+    N'ALTER TABLE [dbo].' + QUOTENAME(w.Tbl) + N' ALTER COLUMN ' + QUOTENAME(w.Col) + N' [dbo].[UdtRecId] '
+    + CASE WHEN c.is_nullable = 1 THEN N'NULL' ELSE N'NOT NULL' END
+  FROM @want w
+  JOIN sys.tables t ON t.name = w.Tbl AND t.schema_id = SCHEMA_ID(N'dbo')
+  JOIN sys.columns c ON c.object_id = t.object_id AND c.name = w.Col
+  JOIN sys.types ty ON ty.user_type_id = c.user_type_id
+  JOIN sys.types bt ON bt.user_type_id = ty.system_type_id
+  WHERE bt.name = N'int'
+
+  DECLARE @strings TABLE (Id int IDENTITY(1,1) PRIMARY KEY, AlterSql nvarchar(max))
+  INSERT @strings (AlterSql)
+  SELECT N'ALTER TABLE [dbo].' + QUOTENAME(t.name) + N' ALTER COLUMN ' + QUOTENAME(c.name) + N' '
+    + CASE WHEN ty.name = N'UdtCode' THEN N'nvarchar(100)' ELSE N'nvarchar(1000)' END
+    + CASE WHEN c.is_nullable = 1 THEN N' NULL' ELSE N' NOT NULL' END
+  FROM @module m
+  JOIN sys.tables t ON t.name = m.Name AND t.schema_id = SCHEMA_ID(N'dbo')
+  JOIN sys.columns c ON c.object_id = t.object_id
+  JOIN sys.types ty ON ty.user_type_id = c.user_type_id
+  WHERE ty.name = N'UdtCode' OR ty.name = N'UdtName'
+
+  DECLARE @ix TABLE (Id int IDENTITY(1,1) PRIMARY KEY, DropSql nvarchar(max), CreateSql nvarchar(max))
+  DECLARE @oid int, @iid int, @iname sysname, @tname sysname, @isuniq bit, @filter nvarchar(max)
+  DECLARE @keys nvarchar(max), @incs nvarchar(max), @create nvarchar(max), @drop nvarchar(max)
+  DECLARE @ord int, @piece nvarchar(max)
+  DECLARE curIx CURSOR LOCAL FAST_FORWARD FOR
+    SELECT i.object_id, i.index_id, i.name, t.name, i.is_unique, i.filter_definition
+    FROM sys.indexes i
+    JOIN sys.tables t ON t.object_id = i.object_id AND t.schema_id = SCHEMA_ID(N'dbo')
+    WHERE i.type = 2 AND i.is_primary_key = 0 AND i.is_disabled = 0
+      AND (
+        t.name IN (SELECT Name FROM @rebuild)
+        OR EXISTS (
+          SELECT 1
+          FROM sys.index_columns ic
+          JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+          JOIN sys.types ty ON ty.user_type_id = c.user_type_id
+          WHERE ic.object_id = i.object_id AND ic.index_id = i.index_id
+            AND (ty.name = N'UdtCode' OR ty.name = N'UdtName')
+            AND t.name IN (SELECT Name FROM @module)
+        )
+        OR EXISTS (
+          SELECT 1
+          FROM sys.index_columns ic
+          JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+          JOIN @widen w ON w.Tbl = t.name AND w.Col = c.name
+          WHERE ic.object_id = i.object_id AND ic.index_id = i.index_id
+        )
+      )
+  OPEN curIx
+  FETCH NEXT FROM curIx INTO @oid, @iid, @iname, @tname, @isuniq, @filter
+  WHILE @@FETCH_STATUS = 0
+  BEGIN
+    SET @keys = N''
+    SET @ord = NULL
+    SELECT @ord = MIN(ic.key_ordinal) FROM sys.index_columns ic WHERE ic.object_id = @oid AND ic.index_id = @iid AND ic.is_included_column = 0
+    WHILE @ord IS NOT NULL
+    BEGIN
+      SELECT @piece = QUOTENAME(c.name) + CASE WHEN ic.is_descending_key = 1 THEN N' DESC' ELSE N' ASC' END
+      FROM sys.index_columns ic
+      JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+      WHERE ic.object_id = @oid AND ic.index_id = @iid AND ic.key_ordinal = @ord AND ic.is_included_column = 0
+      SET @keys = CASE WHEN @keys = N'' THEN @piece ELSE @keys + N', ' + @piece END
+      SELECT @ord = MIN(ic.key_ordinal) FROM sys.index_columns ic WHERE ic.object_id = @oid AND ic.index_id = @iid AND ic.is_included_column = 0 AND ic.key_ordinal > @ord
+    END
+    SET @incs = NULL
+    SET @ord = NULL
+    SELECT @ord = MIN(ic.index_column_id) FROM sys.index_columns ic WHERE ic.object_id = @oid AND ic.index_id = @iid AND ic.is_included_column = 1
+    WHILE @ord IS NOT NULL
+    BEGIN
+      SELECT @piece = QUOTENAME(c.name)
+      FROM sys.index_columns ic
+      JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+      WHERE ic.object_id = @oid AND ic.index_id = @iid AND ic.index_column_id = @ord AND ic.is_included_column = 1
+      SET @incs = CASE WHEN @incs IS NULL THEN @piece ELSE @incs + N', ' + @piece END
+      SELECT @ord = MIN(ic.index_column_id) FROM sys.index_columns ic WHERE ic.object_id = @oid AND ic.index_id = @iid AND ic.is_included_column = 1 AND ic.index_column_id > @ord
+    END
+    SET @drop = N'IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N''' + REPLACE(@iname, N'''', N'''''') + N''' AND object_id = OBJECT_ID(N''[dbo].' + QUOTENAME(@tname) + N''')) DROP INDEX ' + QUOTENAME(@iname) + N' ON [dbo].' + QUOTENAME(@tname)
+    SET @create = N'IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N''' + REPLACE(@iname, N'''', N'''''') + N''' AND object_id = OBJECT_ID(N''[dbo].' + QUOTENAME(@tname) + N''')) EXEC(N''SET QUOTED_IDENTIFIER ON; CREATE '
+      + CASE WHEN @isuniq = 1 THEN N'UNIQUE ' ELSE N'' END
+      + N'INDEX ' + QUOTENAME(@iname) + N' ON [dbo].' + QUOTENAME(@tname) + N' (' + @keys + N')'
+      + CASE WHEN @incs IS NULL THEN N'' ELSE N' INCLUDE (' + @incs + N')' END
+      + CASE WHEN @filter IS NULL THEN N'' ELSE N' WHERE ' + REPLACE(@filter, N'''', N'''''') END
+      + N''')'
+    INSERT @ix (DropSql, CreateSql) VALUES (@drop, @create)
+    FETCH NEXT FROM curIx INTO @oid, @iid, @iname, @tname, @isuniq, @filter
+  END
+  CLOSE curIx
+  DEALLOCATE curIx
+
+  DECLARE @fk TABLE (Id int IDENTITY(1,1) PRIMARY KEY, DropSql nvarchar(max), CreateSql nvarchar(max))
+  DECLARE @fid int, @fname sysname, @pt sysname, @rt sysname
+  DECLARE @pcols nvarchar(max), @rcols nvarchar(max), @act nvarchar(200)
+  DECLARE curFk CURSOR LOCAL FAST_FORWARD FOR
+    SELECT fk.object_id, fk.name, pt.name, rt.name,
+      CASE fk.delete_referential_action WHEN 1 THEN N' ON DELETE CASCADE' WHEN 2 THEN N' ON DELETE SET NULL' WHEN 3 THEN N' ON DELETE SET DEFAULT' ELSE N'' END
+      + CASE fk.update_referential_action WHEN 1 THEN N' ON UPDATE CASCADE' WHEN 2 THEN N' ON UPDATE SET NULL' WHEN 3 THEN N' ON UPDATE SET DEFAULT' ELSE N'' END
+    FROM sys.foreign_keys fk
+    JOIN sys.tables pt ON pt.object_id = fk.parent_object_id AND pt.schema_id = SCHEMA_ID(N'dbo')
+    JOIN sys.tables rt ON rt.object_id = fk.referenced_object_id
+    WHERE fk.is_disabled = 0
+      AND (
+        pt.name IN (SELECT Name FROM @rebuild)
+        OR rt.name IN (SELECT Name FROM @rebuild)
+        OR EXISTS (
+          SELECT 1
+          FROM sys.foreign_key_columns fkc
+          JOIN sys.columns c ON c.object_id = fkc.parent_object_id AND c.column_id = fkc.parent_column_id
+          JOIN @widen w ON w.Tbl = pt.name AND w.Col = c.name
+          WHERE fkc.constraint_object_id = fk.object_id
+        )
+      )
+  OPEN curFk
+  FETCH NEXT FROM curFk INTO @fid, @fname, @pt, @rt, @act
+  WHILE @@FETCH_STATUS = 0
+  BEGIN
+    SET @pcols = N''
+    SET @rcols = N''
+    SET @ord = NULL
+    SELECT @ord = MIN(fkc.constraint_column_id) FROM sys.foreign_key_columns fkc WHERE fkc.constraint_object_id = @fid
+    WHILE @ord IS NOT NULL
+    BEGIN
+      SELECT @piece = QUOTENAME(c.name)
+      FROM sys.foreign_key_columns fkc
+      JOIN sys.columns c ON c.object_id = fkc.parent_object_id AND c.column_id = fkc.parent_column_id
+      WHERE fkc.constraint_object_id = @fid AND fkc.constraint_column_id = @ord
+      SET @pcols = CASE WHEN @pcols = N'' THEN @piece ELSE @pcols + N', ' + @piece END
+      SELECT @piece = QUOTENAME(c.name)
+      FROM sys.foreign_key_columns fkc
+      JOIN sys.columns c ON c.object_id = fkc.referenced_object_id AND c.column_id = fkc.referenced_column_id
+      WHERE fkc.constraint_object_id = @fid AND fkc.constraint_column_id = @ord
+      SET @rcols = CASE WHEN @ord = (SELECT MIN(constraint_column_id) FROM sys.foreign_key_columns WHERE constraint_object_id = @fid) THEN @piece ELSE @rcols + N', ' + @piece END
+      SELECT @ord = MIN(fkc.constraint_column_id) FROM sys.foreign_key_columns fkc WHERE fkc.constraint_object_id = @fid AND fkc.constraint_column_id > @ord
+    END
+    INSERT @fk (DropSql, CreateSql) VALUES (
+      N'IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N''' + REPLACE(@fname, N'''', N'''''') + N''' AND parent_object_id = OBJECT_ID(N''[dbo].' + QUOTENAME(@pt) + N''')) ALTER TABLE [dbo].' + QUOTENAME(@pt) + N' DROP CONSTRAINT ' + QUOTENAME(@fname),
+      N'IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N''' + REPLACE(@fname, N'''', N'''''') + N''' AND parent_object_id = OBJECT_ID(N''[dbo].' + QUOTENAME(@pt) + N''')) ALTER TABLE [dbo].' + QUOTENAME(@pt) + N' WITH CHECK ADD CONSTRAINT ' + QUOTENAME(@fname) + N' FOREIGN KEY (' + @pcols + N') REFERENCES [dbo].' + QUOTENAME(@rt) + N' (' + @rcols + N')' + ISNULL(@act, N'')
+    )
+    FETCH NEXT FROM curFk INTO @fid, @fname, @pt, @rt, @act
+  END
+  CLOSE curFk
+  DEALLOCATE curFk
+
+  DECLARE @df TABLE (Id int IDENTITY(1,1) PRIMARY KEY, DropSql nvarchar(max), CreateSql nvarchar(max))
+  INSERT @df (DropSql, CreateSql)
+  SELECT
+    N'IF EXISTS (SELECT 1 FROM sys.default_constraints WHERE name = N''' + REPLACE(dc.name, N'''', N'''''') + N''' AND parent_object_id = OBJECT_ID(N''[dbo].' + QUOTENAME(t.name) + N''')) ALTER TABLE [dbo].' + QUOTENAME(t.name) + N' DROP CONSTRAINT ' + QUOTENAME(dc.name),
+    N'IF NOT EXISTS (SELECT 1 FROM sys.default_constraints WHERE name = N''' + REPLACE(dc.name, N'''', N'''''') + N''' AND parent_object_id = OBJECT_ID(N''[dbo].' + QUOTENAME(t.name) + N''')) ALTER TABLE [dbo].' + QUOTENAME(t.name) + N' ADD CONSTRAINT ' + QUOTENAME(dc.name) + N' DEFAULT ' + dc.definition + N' FOR ' + QUOTENAME(c.name)
+  FROM sys.default_constraints dc
+  JOIN sys.columns c ON c.object_id = dc.parent_object_id AND c.column_id = dc.parent_column_id
+  JOIN sys.tables t ON t.object_id = c.object_id AND t.schema_id = SCHEMA_ID(N'dbo')
+  WHERE t.name IN (SELECT Name FROM @rebuild)
+     OR EXISTS (
+       SELECT 1 FROM sys.types ty
+       WHERE ty.user_type_id = c.user_type_id AND (ty.name = N'UdtCode' OR ty.name = N'UdtName')
+         AND t.name IN (SELECT Name FROM @module)
+     )
+     OR EXISTS (SELECT 1 FROM @widen w WHERE w.Tbl = t.name AND w.Col = c.name)
+
+  DECLARE @i int, @sql nvarchar(max)
+  SELECT @i = MIN(Id) FROM @fk
+  WHILE @i IS NOT NULL
+  BEGIN
+    SELECT @sql = DropSql FROM @fk WHERE Id = @i
     EXEC sp_executesql @sql
+    SELECT @i = MIN(Id) FROM @fk WHERE Id > @i
   END
-  FETCH NEXT FROM colcur INTO @t, @c, @ty, @len
-END
-CLOSE colcur
-DEALLOCATE colcur
-GO
-DECLARE @Company TABLE (TableName sysname)
-INSERT @Company (TableName) VALUES (N'Erp_BudgetActual'), (N'Erp_BudgetActualItem'), (N'Erp_BudgetActualClose'), (N'Erp_BudgetActualCloseItem')
-DECLARE @ct sysname, @csql nvarchar(max), @cnull nvarchar(20)
-DECLARE ccur CURSOR LOCAL FAST_FORWARD FOR SELECT TableName FROM @Company
-OPEN ccur
-FETCH NEXT FROM ccur INTO @ct
-WHILE @@FETCH_STATUS = 0
-BEGIN
-  IF OBJECT_ID(@ct, N'U') IS NOT NULL AND EXISTS (
-    SELECT 1 FROM sys.columns c INNER JOIN sys.types ty ON c.user_type_id = ty.user_type_id
-    WHERE c.object_id = OBJECT_ID(@ct) AND c.name = N'CompanyId' AND ty.name != N'UdtInt32')
+
+  SELECT @i = MIN(Id) FROM @ix
+  WHILE @i IS NOT NULL
   BEGIN
-    SELECT @cnull = CASE WHEN is_nullable = 1 THEN N'NULL' ELSE N'NOT NULL' END
-    FROM sys.columns WHERE object_id = OBJECT_ID(@ct) AND name = N'CompanyId'
-    SET @csql = N'ALTER TABLE ' + QUOTENAME(@ct) + N' ALTER COLUMN [CompanyId] [dbo].[UdtInt32] ' + @cnull
-    EXEC sp_executesql @csql
+    SELECT @sql = DropSql FROM @ix WHERE Id = @i
+    EXEC sp_executesql @sql
+    SELECT @i = MIN(Id) FROM @ix WHERE Id > @i
   END
-  FETCH NEXT FROM ccur INTO @ct
-END
-CLOSE ccur
-DEALLOCATE ccur
-GO
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetMainGroup_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetMainGroup'))
-AND OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NOT NULL
-CREATE UNIQUE INDEX [Erp_BudgetMainGroup_IX0] ON [Erp_BudgetMainGroup] ([CompanyId] ASC, [WorkplaceId] ASC, [BudgetType] ASC, [BudgetGroupCode] ASC)
-GO
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_IncomeBudget_IX0' AND object_id = OBJECT_ID(N'Erp_IncomeBudget'))
-AND OBJECT_ID(N'Erp_IncomeBudget', N'U') IS NOT NULL
-CREATE UNIQUE INDEX [Erp_IncomeBudget_IX0] ON [Erp_IncomeBudget] ([CompanyId] ASC, [FiscalYear] ASC, [LineCode] ASC, [AccountId] ASC)
-GO
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetCoverLine_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetCoverLine'))
-AND OBJECT_ID(N'Erp_BudgetCoverLine', N'U') IS NOT NULL
-EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine] ([CompanyId] ASC, [ReportCode] ASC, [LineCode] ASC) WHERE [IsDeleted] = 0')
-GO
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetReport_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetReport'))
-AND OBJECT_ID(N'Erp_BudgetReport', N'U') IS NOT NULL
-CREATE UNIQUE INDEX [Erp_BudgetReport_IX0] ON [Erp_BudgetReport] ([CompanyId] ASC, [ReportCode] ASC)
-GO
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetReportLine_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetReportLine'))
-AND OBJECT_ID(N'Erp_BudgetReportLine', N'U') IS NOT NULL
-CREATE UNIQUE INDEX [Erp_BudgetReportLine_IX0] ON [Erp_BudgetReportLine] ([CompanyId] ASC, [ReportId] ASC, [LineCode] ASC)
-GO
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetReportSourceMember_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetReportSourceMember'))
-AND OBJECT_ID(N'Erp_BudgetReportSourceMember', N'U') IS NOT NULL
-CREATE UNIQUE INDEX [Erp_BudgetReportSourceMember_IX0] ON [Erp_BudgetReportSourceMember] ([SourceId] ASC, [MemberKind] ASC, [MemberCode] ASC)
-GO
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Erp_BudgetReportTotal_Code' AND object_id = OBJECT_ID(N'Erp_BudgetReportTotal'))
-AND OBJECT_ID(N'Erp_BudgetReportTotal', N'U') IS NOT NULL
-EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [UX_Erp_BudgetReportTotal_Code] ON [Erp_BudgetReportTotal] ([CompanyId] ASC, [Code] ASC) WHERE [IsDeleted] = 0')
-GO
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Erp_BudgetReportTotalFormula_Code' AND object_id = OBJECT_ID(N'Erp_BudgetReportTotalFormula'))
-AND OBJECT_ID(N'Erp_BudgetReportTotalFormula', N'U') IS NOT NULL
-EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [UX_Erp_BudgetReportTotalFormula_Code] ON [Erp_BudgetReportTotalFormula] ([CompanyId] ASC, [Code] ASC) WHERE [IsDeleted] = 0')
-GO
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetActual_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetActual'))
-AND OBJECT_ID(N'Erp_BudgetActual', N'U') IS NOT NULL
-EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [Erp_BudgetActual_IX0] ON [Erp_BudgetActual] ([CompanyId] ASC, [FiscalYear] ASC) WHERE [IsApproved] = 1 AND [IsDeleted] = 0')
-GO
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetActual_IX1' AND object_id = OBJECT_ID(N'Erp_BudgetActual'))
-AND OBJECT_ID(N'Erp_BudgetActual', N'U') IS NOT NULL
-CREATE INDEX [Erp_BudgetActual_IX1] ON [Erp_BudgetActual] ([CompanyId] ASC, [FiscalYear] ASC, [IsApproved] ASC, [IsDeleted] ASC)
-GO
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetActualClose_IX0' AND object_id = OBJECT_ID(N'Erp_BudgetActualClose'))
-AND OBJECT_ID(N'Erp_BudgetActualClose', N'U') IS NOT NULL
-EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [Erp_BudgetActualClose_IX0] ON [Erp_BudgetActualClose] ([CompanyId] ASC, [FiscalYear] ASC, [FiscalMonth] ASC, [VersionNo] ASC) WHERE [IsDeleted] = 0')
-GO
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'Erp_BudgetActualClose_IX1' AND object_id = OBJECT_ID(N'Erp_BudgetActualClose'))
-AND OBJECT_ID(N'Erp_BudgetActualClose', N'U') IS NOT NULL
-EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [Erp_BudgetActualClose_IX1] ON [Erp_BudgetActualClose] ([CompanyId] ASC, [FiscalYear] ASC, [FiscalMonth] ASC) WHERE [IsCurrent] = 1 AND [IsDeleted] = 0')
-GO
-IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Erp_BudgetActual_Erp_Company' AND parent_object_id = OBJECT_ID(N'Erp_BudgetActual'))
-AND OBJECT_ID(N'Erp_BudgetActual', N'U') IS NOT NULL
-ALTER TABLE [Erp_BudgetActual] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActual_Erp_Company] FOREIGN KEY ([CompanyId]) REFERENCES [Erp_Company] ([RecId])
-GO
-IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Erp_BudgetActualItem_Erp_Company' AND parent_object_id = OBJECT_ID(N'Erp_BudgetActualItem'))
-AND OBJECT_ID(N'Erp_BudgetActualItem', N'U') IS NOT NULL
-ALTER TABLE [Erp_BudgetActualItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualItem_Erp_Company] FOREIGN KEY ([CompanyId]) REFERENCES [Erp_Company] ([RecId])
-GO
-IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Erp_BudgetActualClose_Erp_Company' AND parent_object_id = OBJECT_ID(N'Erp_BudgetActualClose'))
-AND OBJECT_ID(N'Erp_BudgetActualClose', N'U') IS NOT NULL
-ALTER TABLE [Erp_BudgetActualClose] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualClose_Erp_Company] FOREIGN KEY ([CompanyId]) REFERENCES [Erp_Company] ([RecId])
-GO
-IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Erp_BudgetActualCloseItem_Erp_Company' AND parent_object_id = OBJECT_ID(N'Erp_BudgetActualCloseItem'))
-AND OBJECT_ID(N'Erp_BudgetActualCloseItem', N'U') IS NOT NULL
-ALTER TABLE [Erp_BudgetActualCloseItem] WITH CHECK ADD CONSTRAINT [FK_Erp_BudgetActualCloseItem_Erp_Company] FOREIGN KEY ([CompanyId]) REFERENCES [Erp_Company] ([RecId])
-GO
+
+  SELECT @i = MIN(Id) FROM @df
+  WHILE @i IS NOT NULL
+  BEGIN
+    SELECT @sql = DropSql FROM @df WHERE Id = @i
+    EXEC sp_executesql @sql
+    SELECT @i = MIN(Id) FROM @df WHERE Id > @i
+  END
+
+  SELECT @i = MIN(Id) FROM @strings
+  WHILE @i IS NOT NULL
+  BEGIN
+    SELECT @sql = AlterSql FROM @strings WHERE Id = @i
+    EXEC sp_executesql @sql
+    SELECT @i = MIN(Id) FROM @strings WHERE Id > @i
+  END
+
+  SELECT @i = MIN(Id) FROM @widen
+  WHILE @i IS NOT NULL
+  BEGIN
+    SELECT @sql = AlterSql FROM @widen WHERE Id = @i
+    EXEC sp_executesql @sql
+    SELECT @i = MIN(Id) FROM @widen WHERE Id > @i
+  END
+
+  DECLARE @t sysname, @pk sysname, @defs nvarchar(max), @cols nvarchar(max)
+  DECLARE @c1 bigint, @c2 bigint, @msg nvarchar(400)
+  SELECT @i = MIN(Id) FROM @rebuild
+  WHILE @i IS NOT NULL
+  BEGIN
+    SELECT @t = Name FROM @rebuild WHERE Id = @i
+    IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.' + @t) AND is_identity = 1 AND NOT (name = N'RecId'))
+    BEGIN
+      SET @msg = N'Beklenmeyen identity kolonu: ' + @t
+      RAISERROR(@msg, 16, 1)
+    END
+    SELECT @pk = kc.name
+    FROM sys.key_constraints kc
+    WHERE kc.parent_object_id = OBJECT_ID(N'dbo.' + @t) AND kc.[type] = N'PK'
+    IF @pk IS NULL
+    BEGIN
+      SET @msg = N'Primary key yok: ' + @t
+      RAISERROR(@msg, 16, 1)
+    END
+
+    SET @defs = N''
+    SET @cols = N''
+    SET @ord = NULL
+    SELECT @ord = MIN(c.column_id) FROM sys.columns c WHERE c.object_id = OBJECT_ID(N'dbo.' + @t) AND c.is_computed = 0
+    WHILE @ord IS NOT NULL
+    BEGIN
+      SELECT @piece = QUOTENAME(c.name) + N' ' +
+        CASE
+          WHEN c.name = N'RecId' THEN N'[dbo].[UdtRecId] IDENTITY(1,1) NOT NULL'
+          WHEN ty.is_user_defined = 1 THEN QUOTENAME(SCHEMA_NAME(ty.schema_id)) + N'.' + QUOTENAME(ty.name) + CASE WHEN c.is_nullable = 1 THEN N' NULL' ELSE N' NOT NULL' END
+          WHEN ty.name = N'nvarchar' OR ty.name = N'nchar' THEN ty.name + N'(' + CASE WHEN c.max_length = -1 THEN N'max' ELSE CAST((c.max_length / 2) AS nvarchar(10)) END + N')' + CASE WHEN c.is_nullable = 1 THEN N' NULL' ELSE N' NOT NULL' END
+          WHEN ty.name = N'varchar' OR ty.name = N'char' THEN ty.name + N'(' + CASE WHEN c.max_length = -1 THEN N'max' ELSE CAST(c.max_length AS nvarchar(10)) END + N')' + CASE WHEN c.is_nullable = 1 THEN N' NULL' ELSE N' NOT NULL' END
+          WHEN ty.name = N'decimal' OR ty.name = N'numeric' THEN ty.name + N'(' + CAST(c.[precision] AS nvarchar(10)) + N',' + CAST(c.scale AS nvarchar(10)) + N')' + CASE WHEN c.is_nullable = 1 THEN N' NULL' ELSE N' NOT NULL' END
+          ELSE ty.name + CASE WHEN c.is_nullable = 1 THEN N' NULL' ELSE N' NOT NULL' END
+        END
+      FROM sys.columns c
+      JOIN sys.types ty ON ty.user_type_id = c.user_type_id
+      WHERE c.object_id = OBJECT_ID(N'dbo.' + @t) AND c.column_id = @ord
+      SET @defs = CASE WHEN @defs = N'' THEN @piece ELSE @defs + N',' + @piece END
+      SELECT @piece = QUOTENAME(c.name) FROM sys.columns c WHERE c.object_id = OBJECT_ID(N'dbo.' + @t) AND c.column_id = @ord
+      SET @cols = CASE WHEN @cols = N'' THEN @piece ELSE @cols + N',' + @piece END
+      SELECT @ord = MIN(c.column_id) FROM sys.columns c WHERE c.object_id = OBJECT_ID(N'dbo.' + @t) AND c.is_computed = 0 AND c.column_id > @ord
+    END
+
+    SET @sql = N'SELECT @c = COUNT_BIG(*) FROM [dbo].' + QUOTENAME(@t)
+    EXEC sp_executesql @sql, N'@c bigint OUTPUT', @c = @c1 OUTPUT
+
+    SET @sql = N'IF OBJECT_ID(N''[dbo].' + QUOTENAME(@t + N'_v22') + N''', N''U'') IS NOT NULL DROP TABLE [dbo].' + QUOTENAME(@t + N'_v22')
+    EXEC sp_executesql @sql
+    SET @sql = N'CREATE TABLE [dbo].' + QUOTENAME(@t + N'_v22') + N' (' + @defs + N', CONSTRAINT [PK_v22_tmp] PRIMARY KEY CLUSTERED ([RecId] ASC))'
+    EXEC sp_executesql @sql
+    SET @sql = N'SET IDENTITY_INSERT [dbo].' + QUOTENAME(@t + N'_v22') + N' ON; INSERT INTO [dbo].' + QUOTENAME(@t + N'_v22') + N' (' + @cols + N') SELECT ' + @cols + N' FROM [dbo].' + QUOTENAME(@t) + N'; SET IDENTITY_INSERT [dbo].' + QUOTENAME(@t + N'_v22') + N' OFF;'
+    EXEC sp_executesql @sql
+
+    SET @sql = N'SELECT @c = COUNT_BIG(*) FROM [dbo].' + QUOTENAME(@t + N'_v22')
+    EXEC sp_executesql @sql, N'@c bigint OUTPUT', @c = @c2 OUTPUT
+    IF NOT (@c1 = @c2)
+    BEGIN
+      SET @msg = N'Satir sayisi degisti: ' + @t
+      RAISERROR(@msg, 16, 1)
+    END
+
+    SET @sql = N'DROP TABLE [dbo].' + QUOTENAME(@t)
+    EXEC sp_executesql @sql
+    SET @sql = N'dbo.' + @t + N'_v22'
+    EXEC sp_rename @objname = @sql, @newname = @t, @objtype = N'OBJECT'
+    EXEC sp_rename @objname = N'PK_v22_tmp', @newname = @pk, @objtype = N'OBJECT'
+
+    SELECT @i = MIN(Id) FROM @rebuild WHERE Id > @i
+  END
+
+  SELECT @i = MIN(Id) FROM @df
+  WHILE @i IS NOT NULL
+  BEGIN
+    SELECT @sql = CreateSql FROM @df WHERE Id = @i
+    EXEC sp_executesql @sql
+    SELECT @i = MIN(Id) FROM @df WHERE Id > @i
+  END
+
+  SELECT @i = MIN(Id) FROM @ix
+  WHILE @i IS NOT NULL
+  BEGIN
+    SELECT @sql = CreateSql FROM @ix WHERE Id = @i
+    EXEC sp_executesql @sql
+    SELECT @i = MIN(Id) FROM @ix WHERE Id > @i
+  END
+
+  SELECT @i = MIN(Id) FROM @fk
+  WHILE @i IS NOT NULL
+  BEGIN
+    SELECT @sql = CreateSql FROM @fk WHERE Id = @i
+    EXEC sp_executesql @sql
+    SELECT @i = MIN(Id) FROM @fk WHERE Id > @i
+  END
+
+  COMMIT TRAN
+  PRINT N'Butce modulu surum 22 tip guncellemesi tamamlandi'
+END TRY
+BEGIN CATCH
+  IF CURSOR_STATUS(N'local', N'curIx') > -1 CLOSE curIx
+  IF CURSOR_STATUS(N'local', N'curIx') > -3 DEALLOCATE curIx
+  IF CURSOR_STATUS(N'local', N'curFk') > -1 CLOSE curFk
+  IF CURSOR_STATUS(N'local', N'curFk') > -3 DEALLOCATE curFk
+  IF @@TRANCOUNT > 0 ROLLBACK TRAN
+  DECLARE @em nvarchar(4000) = ERROR_MESSAGE()
+  DECLARE @eln int = ERROR_LINE()
+  DECLARE @out nvarchar(4000) = N'Surum 22 hata satir ' + CAST(@eln AS nvarchar(10)) + N': ' + @em
+  RAISERROR(@out, 16, 1)
+END CATCH
     </Script>
   </Updates>
   <CreateScript>
     <DbVersion>
-      <Build>9</Build>
+      <Build>1</Build>
       <Major>1</Major>
       <Minor>0</Minor>
       <Revision>-1</Revision>
@@ -2432,7 +2709,7 @@ GO
       IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetMainGroup]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetMainGroup] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
       ,[WorkplaceId] [dbo].[UdtInt32] NULL
       ,[BudgetType] [dbo].[UdtInt16] NULL
@@ -2619,7 +2896,7 @@ GO
       GO
 
       IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_GLAccount' AND COLUMN_NAME='BudgetGroupId')
-      ALTER TABLE [Erp_GLAccount] ADD [BudgetGroupId] [dbo].[UdtInt32] NULL
+      ALTER TABLE [Erp_GLAccount] ADD [BudgetGroupId] [dbo].[UdtRecId] NULL
       GO
       IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_GLAccount_Erp_BudgetMainGroup]') AND parent_object_id = OBJECT_ID(N'[Erp_GLAccount]'))
       ALTER TABLE [Erp_GLAccount] WITH CHECK ADD CONSTRAINT [FK_Erp_GLAccount_Erp_BudgetMainGroup] FOREIGN KEY ([BudgetGroupId])
@@ -2630,7 +2907,7 @@ GO
       GO
 
       IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_CostCenter' AND COLUMN_NAME='BudgetGroupId')
-      ALTER TABLE [Erp_CostCenter] ADD [BudgetGroupId] [dbo].[UdtInt32] NULL
+      ALTER TABLE [Erp_CostCenter] ADD [BudgetGroupId] [dbo].[UdtRecId] NULL
       GO
       IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_CostCenter_Erp_BudgetMainGroup]') AND parent_object_id = OBJECT_ID(N'[Erp_CostCenter]'))
       ALTER TABLE [Erp_CostCenter] WITH CHECK ADD CONSTRAINT [FK_Erp_CostCenter_Erp_BudgetMainGroup] FOREIGN KEY ([BudgetGroupId])
@@ -2658,7 +2935,7 @@ GO
       IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetCoverLine] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
       ,[ReportCode] nvarchar(100) NULL
       ,[LineCode] nvarchar(100) NULL
@@ -2689,7 +2966,7 @@ GO
       GO
 
       IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]') AND name = N'Erp_BudgetCoverLine_IX0')
-      CREATE UNIQUE INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine] ([CompanyId] ASC, [ReportCode] ASC, [LineCode] ASC) WHERE [IsDeleted] = 0
+      EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX [Erp_BudgetCoverLine_IX0] ON [Erp_BudgetCoverLine] ([CompanyId] ASC, [ReportCode] ASC, [LineCode] ASC) WHERE [IsDeleted] = 0')
       GO
 
       IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_BudgetCoverLine_Erp_Company]') AND parent_object_id = OBJECT_ID(N'[Erp_BudgetCoverLine]'))
@@ -2703,12 +2980,12 @@ GO
       IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReport]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetReport] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
       ,[ReportCode] nvarchar(100) NULL
       ,[ReportName] nvarchar(1000) NULL
       ,[ReportLevel] [dbo].[UdtInt8] NULL
-      ,[SourceReportId] [dbo].[UdtInt32] NULL
+      ,[SourceReportId] [dbo].[UdtRecId] NULL
       ,[ShowAccount] [dbo].[UdtBool] NULL
       ,[ShowCostCenter] [dbo].[UdtBool] NULL
       ,[GroupByReportCard] [dbo].[UdtBool] NULL
@@ -2750,9 +3027,9 @@ GO
       IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportLine]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetReportLine] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
-      ,[ReportId] [dbo].[UdtInt32] NULL
+      ,[ReportId] [dbo].[UdtRecId] NULL
       ,[LineCode] nvarchar(100) NULL
       ,[Label] nvarchar(1000) NULL
       ,[SortOrder] [dbo].[UdtInt16] NULL
@@ -2801,9 +3078,9 @@ GO
       IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSource]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetReportSource] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
-      ,[LineId] [dbo].[UdtInt32] NULL
+      ,[LineId] [dbo].[UdtRecId] NULL
       ,[SortOrder] [dbo].[UdtInt16] NULL
       ,[Sign] [dbo].[UdtInt16] NULL
       ,[SourceKind] nvarchar(100) NULL
@@ -2812,7 +3089,7 @@ GO
       ,[Measure] nvarchar(100) NULL
       ,[AccountPrefix] nvarchar(100) NULL
       ,[AccountSide] [dbo].[UdtInt8] NULL
-      ,[RefReportId] [dbo].[UdtInt32] NULL
+      ,[RefReportId] [dbo].[UdtRecId] NULL
       ,[RefLineCode] nvarchar(100) NULL
       ,[Formula] [dbo].[UdtExpLong] NULL
       ,[InsertedAt] [dbo].[UdtDateTime] NULL
@@ -2859,9 +3136,9 @@ GO
       IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[Erp_BudgetReportSourceMember]') AND type IN (N'U'))
       BEGIN
       CREATE TABLE [Erp_BudgetReportSourceMember] (
-      [RecId] [dbo].[UdtRecId32] IDENTITY (1, 1) NOT NULL
+      [RecId] [dbo].[UdtRecId] IDENTITY (1, 1) NOT NULL
       ,[CompanyId] [dbo].[UdtInt32] NULL
-      ,[SourceId] [dbo].[UdtInt32] NULL
+      ,[SourceId] [dbo].[UdtRecId] NULL
       ,[MemberKind] nvarchar(100) NULL
       ,[MemberCode] nvarchar(100) NULL
       ,[SortOrder] [dbo].[UdtInt16] NULL
@@ -2899,7 +3176,7 @@ GO
       GO
 
       IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_CostCenter' AND COLUMN_NAME='BudgetReportId')
-      ALTER TABLE [Erp_CostCenter] ADD [BudgetReportId] [dbo].[UdtInt32] NULL
+      ALTER TABLE [Erp_CostCenter] ADD [BudgetReportId] [dbo].[UdtRecId] NULL
       GO
       IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_CostCenter_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_CostCenter]'))
       ALTER TABLE [Erp_CostCenter] WITH CHECK ADD CONSTRAINT [FK_Erp_CostCenter_BudgetReport] FOREIGN KEY ([BudgetReportId])
@@ -2910,7 +3187,7 @@ GO
       GO
 
       IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_Service' AND COLUMN_NAME='BudgetReportId')
-      ALTER TABLE [Erp_Service] ADD [BudgetReportId] [dbo].[UdtInt32] NULL
+      ALTER TABLE [Erp_Service] ADD [BudgetReportId] [dbo].[UdtRecId] NULL
       GO
       IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Service_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_Service]'))
       ALTER TABLE [Erp_Service] WITH CHECK ADD CONSTRAINT [FK_Erp_Service_BudgetReport] FOREIGN KEY ([BudgetReportId])
@@ -2921,7 +3198,7 @@ GO
       GO
 
       IF NOT EXISTS(SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME ='Erp_Project' AND COLUMN_NAME='BudgetReportId')
-      ALTER TABLE [Erp_Project] ADD [BudgetReportId] [dbo].[UdtInt32] NULL
+      ALTER TABLE [Erp_Project] ADD [BudgetReportId] [dbo].[UdtRecId] NULL
       GO
       IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[FK_Erp_Project_BudgetReport]') AND parent_object_id = OBJECT_ID(N'[Erp_Project]'))
       ALTER TABLE [Erp_Project] WITH CHECK ADD CONSTRAINT [FK_Erp_Project_BudgetReport] FOREIGN KEY ([BudgetReportId])
@@ -3027,11 +3304,11 @@ GO
       ,[CategoryId] [dbo].[UdtInt32] NULL
       ,[ForexId] [dbo].[UdtRecId32] NULL
       ,[ForexRate] [dbo].[UdtAmount] NULL
-      ,[BudgetGroupId] [dbo].[UdtRecId32] NULL
+      ,[BudgetGroupId] [dbo].[UdtRecId] NULL
       ,[BudgetGroupCode] nvarchar(100) NULL
       ,[BudgetGroupName] nvarchar(1000) NULL
       ,[AccountGroupCode] nvarchar(100) NULL
-      ,[BudgetReportId] [dbo].[UdtRecId32] NULL
+      ,[BudgetReportId] [dbo].[UdtRecId] NULL
       ,[Quantity] [dbo].[UdtAmount] NULL
       ,[UnitId] [dbo].[UdtRecId32] NULL
       ,[Amount] [dbo].[UdtAmount] NULL

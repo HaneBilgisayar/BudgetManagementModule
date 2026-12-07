@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
 using System.Linq;
+using BudgetManagementModule.Services;
 
 namespace BudgetManagementModule.Services.Workbook
 {
@@ -64,7 +65,7 @@ namespace BudgetManagementModule.Services.Workbook
             {
                 if (line.Kind == CoverKinds.Header)
                 {
-                    t.Add(WorkbookKinds.Header, null, null, line.Code)["Label"] = line.Label;
+                    t.Add(WorkbookKinds.Header, null, ReportSectionPaint.Classify(line.Code, line.Kind, line.Label, null, line.GroupCodes), line.Code)["Label"] = line.Label;
                     continue;
                 }
                 if (line.Kind == CoverKinds.Detail && state.HideIdle && line.Total == 0m)
@@ -72,7 +73,7 @@ namespace BudgetManagementModule.Services.Workbook
                 if (line.Kind == CoverKinds.Detail && state.HideZeroBudget && line.Total == 0m)
                     continue;
 
-                DataRow row = t.Add(line.Kind, Format(line), null, line.Code);
+                DataRow row = t.Add(line.Kind, Format(line), ReportSectionPaint.Classify(line.Code, line.Kind, line.Label, Format(line), line.GroupCodes), line.Code);
                 row["Label"] = line.Label;
                 foreach (int m in months)
                     row["B" + WorkbookMath.Mm(m)] = line.Months[m];

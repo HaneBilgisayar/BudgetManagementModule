@@ -295,6 +295,17 @@ ORDER BY BudgetGroupCode, RecId", BudgetDb.Args("CompanyId", companyId));
             }).ToList();
         }
 
+        static bool IsGl(string code)
+        {
+            return (code ?? string.Empty).Trim().StartsWith("GL", StringComparison.OrdinalIgnoreCase);
+        }
+
+        static bool KeepsSign(string code)
+        {
+            string text = (code ?? string.Empty).Trim().ToUpper(System.Globalization.CultureInfo.GetCultureInfo("tr-TR")).Replace("Ç", "C");
+            return text.StartsWith("GL", StringComparison.Ordinal) || text.StartsWith("GD", StringComparison.Ordinal) || text.StartsWith("GC", StringComparison.Ordinal);
+        }
+
         /// <summary>61x indirim; 60/64/67 gelir; 62/63/65–69 ve 7xx gider. StatementSign ile aynı önek tablosu.</summary>
         internal static CoverBucket BucketOf(string accountCode)
         {
@@ -346,7 +357,9 @@ ORDER BY BudgetGroupCode, RecId", BudgetDb.Args("CompanyId", companyId));
                 CoverGroup group = Ensure(map, templates, BudgetDb.Int(row["GroupId"]), bucket);
                 if (group == null)
                     continue;
-                decimal amount = Math.Abs(BudgetDb.Dec(row["Amount"]));
+                decimal amount = BudgetDb.Dec(row["Amount"]);
+                if (!KeepsSign(group.Code))
+                    amount = Math.Abs(amount);
                 group.Months[month] += amount;
             }
         }
@@ -393,9 +406,15 @@ GROUP BY mg.RecId, MONTH(i.StartDate), a.AccountCode", BudgetDb.Args("CompanyId"
             var map = new Dictionary<(int, CoverBucket), CoverGroup>();
             Fill(templates, map, BudgetDb.Query("CoverActual", @"
 SELECT ISNULL(i.BudgetGroupId, 0) AS GroupId, i.FiscalMonth AS Mon, ISNULL(i.AccountCode, N'') AS AccountCode,
-       SUM(ABS(ISNULL(i.Debit, 0) - ISNULL(i.Credit, 0))) AS Amount
+       SUM(CASE WHEN UPPER(LTRIM(RTRIM(ISNULL(mg.BudgetGroupCode, N'')))) LIKE N'GL%'
+                THEN ISNULL(i.Credit, 0) - ISNULL(i.Debit, 0)
+                WHEN REPLACE(REPLACE(UPPER(LTRIM(RTRIM(ISNULL(mg.BudgetGroupCode, N'')))), N'Ç', N'C'), N'ç', N'c') LIKE N'GD%'
+                  OR REPLACE(REPLACE(UPPER(LTRIM(RTRIM(ISNULL(mg.BudgetGroupCode, N'')))), N'Ç', N'C'), N'ç', N'c') LIKE N'GC%'
+                THEN ISNULL(i.Debit, 0) - ISNULL(i.Credit, 0)
+                ELSE ABS(ISNULL(i.Debit, 0) - ISNULL(i.Credit, 0)) END) AS Amount
 FROM Erp_BudgetActualItem i WITH (NOLOCK)
 INNER JOIN Erp_BudgetActual a WITH (NOLOCK) ON a.RecId = i.BudgetActualId
+LEFT JOIN Erp_BudgetMainGroup mg WITH (NOLOCK) ON mg.RecId = NULLIF(i.BudgetGroupId, 0) AND ISNULL(mg.IsDeleted, 0) = 0
 WHERE a.CompanyId = @CompanyId AND a.FiscalYear = @Year AND i.ItemType IN (" + BudgetManagementConsts.ActualItemIncome + ", " + BudgetManagementConsts.ActualItemExpense + @")
   AND ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0
 GROUP BY i.BudgetGroupId, i.FiscalMonth, i.AccountCode", BudgetDb.Args("CompanyId", companyId, "Year", year)));

@@ -1,0 +1,73 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
+    xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    xmlns:dxg="http://schemas.devexpress.com/winfx/2008/xaml/grid"
+    x:Name="IncomeStatementView"
+    Tag="IncomeStatementViewW">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/BudgetManagementModule;component/Views/BudgetSideChrome.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolVis"/>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{StaticResource BudgetSideColumn}"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <ScrollViewer Grid.Row="0" Grid.RowSpan="3" Grid.Column="0" VerticalScrollBarVisibility="Auto" Margin="6,4,4,4">
+            <StackPanel>
+                <live:LiveLabel Margin="2,4,2,2" Padding="2" Height="23" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Seçenekler}"/>
+                <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{StaticResource BudgetSideLabel}"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <live:LiveLabel Grid.Row="0" Height="23" Padding="2" VerticalContentAlignment="Center" HorizontalAlignment="Left" Content="{lange:TranslateExtension Yıl}"/>
+                    <live:LiveComboBoxEdit Grid.Row="0" Grid.Column="1" Height="23" Margin="2,1,1,0" HorizontalAlignment="Stretch" ItemsSource="{Binding YearList}" EditValue="{Binding Year, Mode=TwoWay}"/>
+                    <live:LiveLabel Grid.Row="1" Height="23" Padding="2" VerticalContentAlignment="Center" HorizontalAlignment="Left" Content="{lange:TranslateExtension Dönem}"/>
+                    <live:LiveComboBoxEdit Grid.Row="1" Grid.Column="1" Height="23" Margin="2,1,1,0" HorizontalAlignment="Stretch" ItemsSource="{Binding PeriodList}" EditValue="{Binding Period, Mode=TwoWay}"/>
+                    <live:LiveLabel Grid.Row="2" Height="23" Padding="2" VerticalContentAlignment="Center" HorizontalAlignment="Left" Content="{lange:TranslateExtension Veri gösterimi}"/>
+                    <live:LiveComboBoxEdit Grid.Row="2" Grid.Column="1" Height="23" Margin="2,1,1,0" HorizontalAlignment="Stretch" ItemsSource="{Binding LayoutList}" EditValue="{Binding Layout, Mode=TwoWay}"/>
+                </Grid>
+                <StackPanel Margin="2,0,2,8" Visibility="{Binding ShowMonthList, Converter={StaticResource BoolVis}}">
+                    <ItemsControl ItemsSource="{Binding Months}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <live:LiveCheckEdit Margin="2,2,2,2" HorizontalAlignment="Left" Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <live:LiveCheckEdit Margin="2,2,2,2" HorizontalAlignment="Left" Content="{lange:TranslateExtension Bütçe 0 gelmeyecek}" IsChecked="{Binding HideZeroBudget, Mode=TwoWay}"/>
+                <live:LiveCheckEdit Margin="2,2,2,2" HorizontalAlignment="Left" Content="{lange:TranslateExtension Fiili 0 gelmeyecek}" IsChecked="{Binding HideZeroActual, Mode=TwoWay}"/>
+                <live:LiveCheckEdit Margin="2,2,2,8" HorizontalAlignment="Left" Content="{lange:TranslateExtension Hareketsizler Gelmesin}" IsChecked="{Binding HideIdle, Mode=TwoWay}"/>
+                <live:LiveButton HorizontalAlignment="Left" Margin="2,2,2,2" Content="{lange:TranslateExtension Yenile}" Command="{Binding CmdList[IncomeStatementRefreshCommand]}"/>
+                <live:LiveButton HorizontalAlignment="Left" Margin="2,2,2,2" Content="{lange:TranslateExtension Açıklama}" Command="{Binding CmdList[IncomeStatementHelpCommand]}"/>
+                <live:LiveButton HorizontalAlignment="Left" Margin="2,2,2,2" Content="{lange:TranslateExtension Önizleme}" Command="{Binding CmdList[IncomeStatementPreviewCommand]}"/>
+            </StackPanel>
+        </ScrollViewer>
+        <TextBlock Grid.Row="0" Grid.Column="1" Margin="8,6,8,0" FontWeight="Bold" FontSize="16" HorizontalAlignment="Left" TextAlignment="Left" Text="{Binding Banner}"/>
+        <live:LiveGridControl x:Name="gridIncomeStatement" Grid.Row="1" Grid.Column="1" Margin="8,0,8,0" SelectionMode="Row"
+                              EnableSaveLayout="False" AllowNewRow="False" AllowDeleteRow="False">
+            <live:LiveGridControl.View>
+                <live:ReceiptView AllowEditing="False" ShowGroupPanel="False" NavigationStyle="Row" AutoWidth="False" UseEvenRowBackground="False"/>
+            </live:LiveGridControl.View>
+        </live:LiveGridControl>
+        <TextBlock Grid.Row="2" Grid.Column="1" Margin="8,4,8,6" Text="{Binding StatusText}"/>
+    </Grid>
+</UserControl>

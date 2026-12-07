@@ -74,7 +74,9 @@ namespace BudgetManagementModule.PresentationModels
                 table.Columns.Add("ActualAverage", typeof(decimal));
 
                 Dictionary<int, decimal[]> budget = ForexBudgetService.Read(Year);
-                Dictionary<int, decimal[]> actual = BudgetActualService.ForexAverages(Year);
+                Dictionary<int, decimal[]> actual = ActualSnapshot.Ensure(BudgetDb.CompanyId, Year)
+                    ? BudgetActualService.ForexAverages(Year)
+                    : new Dictionary<int, decimal[]>();
                 foreach (DataRow forex in BudgetLookupData.Forexes(false).Rows)
                 {
                     int forexId = ToInt(forex["RecId"]);

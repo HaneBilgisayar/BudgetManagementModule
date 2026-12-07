@@ -1,7 +1,6 @@
 ﻿<UserControl
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:system="clr-namespace:System;assembly=mscorlib"
     xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
     xmlns:sye="clr-namespace:Sentez.Common.Extension;assembly=LiveCore.Desktop"
     xmlns:UtilCore="clr-namespace:Sentez.Common.Utilities;assembly=LiveCore"
@@ -16,10 +15,9 @@
         </Grid.RowDefinitions>
 
         <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="5">
-            <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Yenile}" Command="{Binding CmdList[AccountListRefreshCommand]}"/>
-            <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Kaydet}" Command="{Binding CmdList[AccountListSaveCommand]}"/>
-            <live:LiveButton MinWidth="140" Margin="0,0,16,0" Content="{lange:TranslateExtension Özel koda göre taşı}" Command="{Binding CmdList[AccountListBySpecialCodeCommand]}"/>
-            <live:LiveCheckEdit VerticalAlignment="Center" Content="{lange:TranslateExtension Yalnız grupsuz hesaplar}" IsChecked="{Binding OnlyUnassigned, Mode=TwoWay}"/>
+            <live:LiveButton MinWidth="140" MinHeight="52" Height="52" Margin="0,0,6,0" Content="{lange:TranslateExtension Yenile}" Command="{Binding CmdList[AccountListRefreshCommand]}"/>
+            <live:LiveButton MinWidth="140" MinHeight="52" Height="52" Margin="0,0,6,0" Content="{lange:TranslateExtension Kaydet}" Command="{Binding CmdList[AccountListSaveCommand]}"/>
+            <live:LiveButton MinWidth="180" MinHeight="52" Height="52" Content="{lange:TranslateExtension Excel Aktar}" Command="{Binding CmdList[AccountListExcelCommand]}"/>
         </WrapPanel>
 
         <live:LiveGridControl x:Name="gridBudgetAccounts"
@@ -30,7 +28,7 @@
                               AllowNewRow="False"
                               AllowDeleteRow="False"
                               EnableSaveLayout="True"
-                              TableName="BudgetAccountList"
+                              TableName="BudgetAccountCardList"
                               ItemsSource="{Binding AccountView}"
                               Lookups="{sye:SBinding Lists}">
             <live:LiveGridControl.View>
@@ -39,9 +37,10 @@
             <live:LiveGridControl.ColumnDefinitions>
                 <UtilCore:ReceiptColumn ColumnName="AccountCode" Caption="Hesap Kodu" Width="130" EditorType="ReadOnlyTextEditor"/>
                 <UtilCore:ReceiptColumn ColumnName="AccountName" Caption="Hesap Adı" Width="260" EditorType="ReadOnlyTextEditor"/>
-                <UtilCore:ReceiptColumn ColumnName="SpecialCode" Caption="Özel Kod" Width="100" EditorType="ReadOnlyTextEditor"/>
-                <UtilCore:ReceiptColumn ColumnName="IsParent" Caption="Üst Hesap" Width="75" EditorType="ReadOnlyCheckBox" DataType="{x:Type system:Boolean}" UdtType="UdtBool"/>
-                <UtilCore:ReceiptColumn ColumnName="BudgetGroupId" Caption="Bütçe Ana Grup" Width="240" EditorType="ComboBox" ComboLookup="BudgetAccountGroupList" ComboDisplayMember="Display" ComboValueMember="Value"/>
+                <UtilCore:ReceiptColumn ColumnName="BudgetGroupId" Caption="Bütçe Grup Kodu" Width="150" EditorType="ComboBox" ComboLookup="BudgetAccountGroupList" ComboDisplayMember="Display" ComboValueMember="Value"/>
+                <UtilCore:ReceiptColumn ColumnName="BudgetGroupName" Caption="Bütçe Grup Adı" Width="280" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="TagId" Caption="Etiket Kodu" Width="130" EditorType="ComboBox" ComboLookup="BudgetAccountTagList" ComboDisplayMember="Display" ComboValueMember="Value"/>
+                <UtilCore:ReceiptColumn ColumnName="TagName" Caption="Etiket Adı" Width="280" EditorType="ReadOnlyTextEditor"/>
             </live:LiveGridControl.ColumnDefinitions>
         </live:LiveGridControl>
 

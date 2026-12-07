@@ -1,0 +1,156 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
+    xmlns:UtilCore="clr-namespace:Sentez.Common.Utilities;assembly=LiveCore"
+    xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    x:Name="BudgetArchiveView"
+    Tag="BudgetArchiveViewW">
+    <Grid Margin="5">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <WrapPanel Grid.Row="0" Margin="0,0,0,6">
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Yıl}"/>
+            <live:LiveComboBoxEdit Width="90" Margin="0,0,16,0" ItemsSource="{Binding YearList}" EditValue="{Binding Year, Mode=TwoWay}"/>
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Yazılacak}"/>
+            <TextBlock VerticalAlignment="Center" Text="{Binding TargetText}"/>
+        </WrapPanel>
+
+        <WrapPanel Grid.Row="1" Margin="0,0,0,6">
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Veritabanı}"/>
+            <live:LiveComboBoxEdit Width="260" Margin="0,0,16,0" ItemsSource="{Binding Databases}" EditValue="{Binding SelectedDatabase, Mode=TwoWay}"/>
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Şirket}"/>
+            <live:LiveComboBoxEdit Width="360" ItemsSource="{Binding Companies}" EditValue="{Binding SelectedCompany, Mode=TwoWay}"/>
+        </WrapPanel>
+
+        <ItemsControl Grid.Row="2" Margin="0,0,0,6" ItemsSource="{Binding Modules}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <CheckBox Margin="0,0,16,4" Content="{Binding Caption}" IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <WrapPanel Grid.Row="3" Margin="0,0,0,6">
+            <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Göster}" Command="{Binding CmdList[BudgetArchiveShowCommand]}"/>
+            <live:LiveButton MinWidth="140" Content="{lange:TranslateExtension Veritabanına yaz}" IsEnabled="{Binding CanUpdateArchive}" Command="{Binding CmdList[BudgetArchiveWriteCommand]}"/>
+        </WrapPanel>
+
+        <live:LiveTabControl Grid.Row="4" Margin="0,4,0,0">
+            <live:LiveTabItem Header="{lange:TranslateExtension Fatura}">
+                <live:LiveGridControl x:Name="gridBudgetArchiveInvoice" ShowBorder="False" SelectionMode="Row" AllowNewRow="False" AllowDeleteRow="False" EnableSaveLayout="False" TableName="BudgetArchiveInvoice" ItemsSource="{Binding InvoiceView}">
+                    <live:LiveGridControl.View><live:ReceiptView/></live:LiveGridControl.View>
+                    <live:LiveGridControl.ColumnDefinitions>
+                        <UtilCore:ReceiptColumn ColumnName="Sira" Caption="Sıra" Width="50" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Ay" Caption="Ay" Width="40" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Kod" Caption="Cari" Width="110" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Ad" Caption="Cari Hesap Adı" Width="220" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Miktar" Caption="Miktar" Width="100" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Tutar" Caption="Tutar" Width="120" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Eslesme" Caption="Eşleşme" Width="140" EditorType="ReadOnlyTextEditor"/>
+                    </live:LiveGridControl.ColumnDefinitions>
+                </live:LiveGridControl>
+            </live:LiveTabItem>
+            <live:LiveTabItem Header="{lange:TranslateExtension İrsaliye}">
+                <live:LiveGridControl x:Name="gridBudgetArchiveDespatch" ShowBorder="False" SelectionMode="Row" AllowNewRow="False" AllowDeleteRow="False" EnableSaveLayout="False" TableName="BudgetArchiveDespatch" ItemsSource="{Binding DespatchView}">
+                    <live:LiveGridControl.View><live:ReceiptView/></live:LiveGridControl.View>
+                    <live:LiveGridControl.ColumnDefinitions>
+                        <UtilCore:ReceiptColumn ColumnName="Sira" Caption="Sıra" Width="50" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Ay" Caption="Ay" Width="40" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Kod" Caption="Cari" Width="110" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Ad" Caption="Cari Hesap Adı" Width="220" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Ek" Caption="Kategori" Width="140" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Miktar" Caption="Miktar" Width="100" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Tutar" Caption="Tutar" Width="120" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Eslesme" Caption="Eşleşme" Width="140" EditorType="ReadOnlyTextEditor"/>
+                    </live:LiveGridControl.ColumnDefinitions>
+                </live:LiveGridControl>
+            </live:LiveTabItem>
+            <live:LiveTabItem Header="{lange:TranslateExtension Kategori}">
+                <live:LiveGridControl x:Name="gridBudgetArchiveCategory" ShowBorder="False" SelectionMode="Row" AllowNewRow="False" AllowDeleteRow="False" EnableSaveLayout="False" TableName="BudgetArchiveCategory" ItemsSource="{Binding CategoryView}">
+                    <live:LiveGridControl.View><live:ReceiptView/></live:LiveGridControl.View>
+                    <live:LiveGridControl.ColumnDefinitions>
+                        <UtilCore:ReceiptColumn ColumnName="Sira" Caption="Sıra" Width="50" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Ay" Caption="Ay" Width="40" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Kod" Caption="Kategori" Width="220" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Miktar" Caption="Miktar" Width="100" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Tutar" Caption="Tutar" Width="120" EditorType="ReadOnlyTextEditor"/>
+                    </live:LiveGridControl.ColumnDefinitions>
+                </live:LiveGridControl>
+            </live:LiveTabItem>
+            <live:LiveTabItem Header="{lange:TranslateExtension Gelir}">
+                <live:LiveGridControl x:Name="gridBudgetArchiveIncome" ShowBorder="False" SelectionMode="Row" AllowNewRow="False" AllowDeleteRow="False" EnableSaveLayout="False" TableName="BudgetArchiveIncome" ItemsSource="{Binding IncomeView}">
+                    <live:LiveGridControl.View><live:ReceiptView/></live:LiveGridControl.View>
+                    <live:LiveGridControl.ColumnDefinitions>
+                        <UtilCore:ReceiptColumn ColumnName="Sira" Caption="Sıra" Width="50" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Ay" Caption="Ay" Width="40" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Kod" Caption="Hesap Kodu" Width="110" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Ad" Caption="Hesap Adı" Width="220" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Borc" Caption="Borç" Width="120" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Alacak" Caption="Alacak" Width="120" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Grup" Caption="Grup" Width="90" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Eslesme" Caption="Eşleşme" Width="140" EditorType="ReadOnlyTextEditor"/>
+                    </live:LiveGridControl.ColumnDefinitions>
+                </live:LiveGridControl>
+            </live:LiveTabItem>
+            <live:LiveTabItem Header="{lange:TranslateExtension Gider}">
+                <live:LiveGridControl x:Name="gridBudgetArchiveExpense" ShowBorder="False" SelectionMode="Row" AllowNewRow="False" AllowDeleteRow="False" EnableSaveLayout="False" TableName="BudgetArchiveExpense" ItemsSource="{Binding ExpenseView}">
+                    <live:LiveGridControl.View><live:ReceiptView/></live:LiveGridControl.View>
+                    <live:LiveGridControl.ColumnDefinitions>
+                        <UtilCore:ReceiptColumn ColumnName="Sira" Caption="Sıra" Width="50" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Ay" Caption="Ay" Width="40" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Kod" Caption="Hesap" Width="110" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Ad" Caption="Hesap Adı" Width="180" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Ek" Caption="Masraf Yeri" Width="110" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="EkAd" Caption="Proje" Width="90" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Borc" Caption="Borç" Width="120" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Alacak" Caption="Alacak" Width="120" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Grup" Caption="Grup" Width="90" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Eslesme" Caption="Eşleşme" Width="140" EditorType="ReadOnlyTextEditor"/>
+                    </live:LiveGridControl.ColumnDefinitions>
+                </live:LiveGridControl>
+            </live:LiveTabItem>
+            <live:LiveTabItem Header="{lange:TranslateExtension Kur}">
+                <live:LiveGridControl x:Name="gridBudgetArchiveForex" ShowBorder="False" SelectionMode="Row" AllowNewRow="False" AllowDeleteRow="False" EnableSaveLayout="False" TableName="BudgetArchiveForex" ItemsSource="{Binding ForexView}">
+                    <live:LiveGridControl.View><live:ReceiptView/></live:LiveGridControl.View>
+                    <live:LiveGridControl.ColumnDefinitions>
+                        <UtilCore:ReceiptColumn ColumnName="Sira" Caption="Sıra" Width="50" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Ay" Caption="Ay" Width="40" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Kod" Caption="Döviz Kodu" Width="90" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Kur" Caption="Kur" Width="100" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Eslesme" Caption="Eşleşme" Width="140" EditorType="ReadOnlyTextEditor"/>
+                    </live:LiveGridControl.ColumnDefinitions>
+                </live:LiveGridControl>
+            </live:LiveTabItem>
+            <live:LiveTabItem Header="{lange:TranslateExtension Sabit Kıymet}">
+                <live:LiveGridControl x:Name="gridBudgetArchiveAsset" ShowBorder="False" SelectionMode="Row" AllowNewRow="False" AllowDeleteRow="False" EnableSaveLayout="False" TableName="BudgetArchiveAsset" ItemsSource="{Binding AssetView}">
+                    <live:LiveGridControl.View><live:ReceiptView/></live:LiveGridControl.View>
+                    <live:LiveGridControl.ColumnDefinitions>
+                        <UtilCore:ReceiptColumn ColumnName="Sira" Caption="Sıra" Width="50" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Ay" Caption="Ay" Width="40" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Kod" Caption="Kıymet" Width="110" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Ad" Caption="Kıymet Adı" Width="200" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Ek" Caption="Hesap" Width="110" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="EkAd" Caption="Proje" Width="90" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Tutar" Caption="Tutar" Width="120" EditorType="ReadOnlyTextEditor"/>
+                        <UtilCore:ReceiptColumn ColumnName="Eslesme" Caption="Eşleşme" Width="160" EditorType="ReadOnlyTextEditor"/>
+                    </live:LiveGridControl.ColumnDefinitions>
+                </live:LiveGridControl>
+            </live:LiveTabItem>
+        </live:LiveTabControl>
+
+        <TextBlock Grid.Row="5" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding StatusText}"/>
+    </Grid>
+</UserControl>

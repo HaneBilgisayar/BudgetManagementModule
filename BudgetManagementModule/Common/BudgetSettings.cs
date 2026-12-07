@@ -26,14 +26,7 @@ namespace BudgetManagementModule.Common
             }
         }
 
-        public static string PersonnelAccountPrefix
-        {
-            get
-            {
-                string value = BudgetCdTypeRules.Digits(Parameters?.PersonnelAccountPrefix);
-                return string.IsNullOrEmpty(value) ? BudgetManagementConsts.PersonnelAccountPrefix : value;
-            }
-        }
+        public static string PersonnelAccountPrefix => BudgetManagementConsts.PersonnelAccountPrefix;
 
         public static int PersonnelAccountMinLength => Math.Max(PersonnelAccountPrefix.Length, BudgetManagementConsts.PersonnelAccountMinLength);
 
@@ -51,25 +44,25 @@ namespace BudgetManagementModule.Common
             get
             {
                 string value = BudgetCdTypeRules.Digits(Parameters?.IncomeAccountPrefix);
-                return string.IsNullOrEmpty(value) ? "6" : value;
+                return string.IsNullOrEmpty(value) ? BudgetManagementConsts.IncomeAccountPrefix : value;
             }
         }
 
-        public static short InvoiceTonajReceiptType
+        public static short InvoiceTonnageReceiptType
         {
             get
             {
-                short value = Parameters?.InvoiceTonajReceiptType ?? 0;
-                return value > 0 ? value : BudgetManagementConsts.InvoiceTonajReceiptType;
+                short value = Parameters?.InvoiceTonnageReceiptType ?? 0;
+                return value > 0 ? value : BudgetManagementConsts.InvoiceTonnageReceiptType;
             }
         }
 
-        public static int InvoiceTonajTradingGroupId
+        public static int InvoiceTonnageTradingGroupId
         {
             get
             {
-                int value = Parameters?.InvoiceTonajTradingGroupId ?? 0;
-                return value > 0 ? value : BudgetManagementConsts.InvoiceTonajTradingGroupId;
+                int value = Parameters?.InvoiceTonnageTradingGroupId ?? 0;
+                return value > 0 ? value : BudgetManagementConsts.InvoiceTonnageTradingGroupId;
             }
         }
 
@@ -83,11 +76,39 @@ namespace BudgetManagementModule.Common
             }
         }
 
-        /// <summary>Gelir başlık serisi, iki hane. Boş veya geçersizse 00.</summary>
-        public static string IncomeBudgetSeries => Series(Parameters?.IncomeBudgetSeries, "00");
+        /// <summary>Bütçe çalışma yılı. Parametre boşsa veya 2000-2100 dışında ise bugünün yılı.</summary>
+        public static int WorkingYear
+        {
+            get
+            {
+                int value = Parameters?.WorkingYear ?? 0;
+                return value >= 2000 && value <= 2100 ? value : DateTime.Today.Year;
+            }
+        }
 
-        /// <summary>Gider başlık serisi, iki hane. Boş veya geçersizse 01.</summary>
-        public static string ExpenseBudgetSeries => Series(Parameters?.ExpenseBudgetSeries, "01");
+        public static int YearHigh(int ahead)
+        {
+            return Math.Max(DateTime.Today.Year + ahead, WorkingYear);
+        }
+
+        public static int YearLow(int oldest)
+        {
+            return Math.Min(oldest, WorkingYear);
+        }
+
+        /// <summary>Gelir fiş no başlangıcı. # içeren maske olduğu gibi gider. İki hane seri de geçerlidir.</summary>
+        public static string IncomeBudgetSeries => ReceiptSeries(Parameters?.IncomeBudgetSeries, "00");
+
+        /// <summary>Gider fiş no başlangıcı. # içeren maske olduğu gibi gider. Boşsa 01.</summary>
+        public static string ExpenseBudgetSeries => ReceiptSeries(Parameters?.ExpenseBudgetSeries, "01");
+
+        static string ReceiptSeries(string value, string fallback)
+        {
+            string text = (value ?? string.Empty).Trim();
+            if (text.IndexOf('#') > 0)
+                return text;
+            return Series(text, fallback);
+        }
 
         static string Series(string value, string fallback)
         {
@@ -107,7 +128,68 @@ namespace BudgetManagementModule.Common
         public static string PersonnelLikeSql(string accountAlias, bool match)
         {
             string op = match ? "LIKE" : "NOT LIKE";
-            return " AND " + PersonnelCodeSql(accountAlias) + " " + op + " N'" + BudgetManagementConsts.PersonnelAccountPrefix + "%'";
+            return " AND " + PersonnelCodeSql(accountAlias) + " " + op + " N'" + PersonnelAccountPrefix + "%'";
+        }
+
+        /// <summary>Fiili kilogram satırına yazılacak hizmet kodu. Parametre boşsa boş döner.</summary>
+        public static string ActualTonnageServiceCode
+        {
+            get { return (Parameters?.ActualTonnageServiceCode ?? string.Empty).Trim(); }
+        }
+
+        /// <summary>Öndeğer birim kalemi. Seçilmemişse 0.</summary>
+        public static int ActualTonnageUnitItemId
+        {
+            get { return Parameters?.ActualTonnageUnitItemId ?? 0; }
+        }
+
+        /// <summary>
+        /// Seçilen hizmet kartının Erp_ServiceUnitItemSize birimi.
+        /// Kolonlar: UnitItemId, UnitCode, UnitName, UnitSetId, SetCode. Seçim yoksa null.
+        /// </summary>
+        public static System.Data.DataRow ActualTonnageUnit(int companyId, long serviceId)
+        {
+            int itemId = ActualTonnageUnitItemId;
+            if (itemId <= 0 || companyId <= 0 || serviceId <= 0)
+                return null;
+            System.Data.DataTable table = BudgetDb.Query("ActualTonnageUnit", @"
+SELECT TOP (1) ui.RecId AS UnitItemId, ui.UnitCode, ui.UnitName, us.RecId AS UnitSetId, us.SetCode
+FROM Erp_ServiceUnitItemSize z WITH (NOLOCK)
+INNER JOIN Erp_Service s WITH (NOLOCK) ON s.RecId = z.ServiceId
+INNER JOIN Meta_UnitSetItem ui WITH (NOLOCK) ON ui.RecId = z.UnitItemId
+INNER JOIN Meta_UnitSet us WITH (NOLOCK) ON us.RecId = ui.UnitSetId AND ISNULL(us.IsDeleted, 0) = 0
+WHERE s.CompanyId = @CompanyId
+  AND s.RecId = @ServiceId
+  AND ui.RecId = @UnitItemId
+  AND ISNULL(s.IsDeleted, 0) = 0
+  AND ISNULL(z.IsDeleted, 0) = 0
+  AND ISNULL(z.InUse, 1) = 1",
+                BudgetDb.Args("CompanyId", companyId, "ServiceId", serviceId, "UnitItemId", itemId));
+            return table.Rows.Count == 0 ? null : table.Rows[0];
+        }
+
+        /// <summary>
+        /// Fiili kilogram insert'inin hizmet kartı. ServiceCode parametreden gelir.
+        /// Kolonlar: RecId, ServiceCode, ServiceName, BudgetReportId, UnitId, BudgetGroupCode, BudgetGroupName. Kart yoksa null.
+        /// </summary>
+        public static System.Data.DataRow ActualTonnageService(int companyId)
+        {
+            string code = ActualTonnageServiceCode;
+            if (code.Length == 0 || companyId <= 0)
+                return null;
+            System.Data.DataTable table = BudgetDb.Query("ActualTonnageService", @"
+SELECT TOP (1) s.RecId, s.ServiceCode, s.ServiceName, s.BudgetReportId,
+       NULLIF(s.UnitId, 0) AS UnitId,
+       ISNULL(rc.BudgetGroupCode, N'') AS BudgetGroupCode,
+       ISNULL(rc.BudgetGroupName, N'') AS BudgetGroupName
+FROM Erp_Service s WITH (NOLOCK)
+LEFT JOIN Erp_BudgetMainGroup rc WITH (NOLOCK) ON rc.RecId = s.BudgetReportId AND ISNULL(rc.IsDeleted, 0) = 0
+WHERE s.CompanyId = @CompanyId
+  AND ISNULL(s.IsDeleted, 0) = 0
+  AND s.ServiceCode = @ServiceCode
+  AND LTRIM(RTRIM(ISNULL(s.SpecialCode, N''))) IN (N'Bütçe', N'Budget')",
+                BudgetDb.Args("CompanyId", companyId, "ServiceCode", code));
+            return table.Rows.Count == 0 ? null : table.Rows[0];
         }
 
         /// <summary>Fatura satırındaki fiili kg kolon adı. Yalnız harf, rakam ve alt çizgi kabul edilir; aksi halde UD_KG.</summary>

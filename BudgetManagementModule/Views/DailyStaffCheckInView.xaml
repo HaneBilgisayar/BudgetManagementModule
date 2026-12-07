@@ -19,7 +19,8 @@
             <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Ay}"/>
             <live:LiveComboBoxEdit Width="110" Margin="0,0,10,0" ItemsSource="{Binding MonthList}" DisplayMember="Value" ValueMember="Key" EditValue="{Binding Month, Mode=TwoWay}"/>
             <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Yenile}" Command="{Binding CmdList[StaffRefreshCommand]}"/>
-            <live:LiveButton MinWidth="110" Margin="0,0,16,0" Content="{lange:TranslateExtension Çizelge kaydet}" Command="{Binding CmdList[StaffSaveSheetCommand]}"/>
+            <live:LiveButton MinWidth="110" Margin="0,0,6,0" Content="{lange:TranslateExtension Çizelge kaydet}" Command="{Binding CmdList[StaffSaveSheetCommand]}"/>
+            <live:LiveButton MinWidth="120" Margin="0,0,16,0" Content="{lange:TranslateExtension &quot;Excel'e aktar&quot;}" Command="{Binding CmdList[StaffExcelCommand]}"/>
             <live:LiveButton MinWidth="130" Margin="0,0,6,0" Content="{lange:TranslateExtension Ay Sonu Önizleme}" Command="{Binding CmdList[StaffPreviewTransferCommand]}"/>
             <live:LiveButton MinWidth="130" Content="{lange:TranslateExtension Fiili Kişiyi Aktar}" Command="{Binding CmdList[StaffTransferCommand]}"/>
         </WrapPanel>

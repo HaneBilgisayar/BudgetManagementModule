@@ -2,156 +2,187 @@
 <Document>
 	<Application Name="Live">
 		<MenuRoot Caption="Bütçe Yönetimi" Name="BudgetManagementMenu" ImagePath="M11,2V22C5.9,21.5 2,17.2 2,12C2,6.8 5.9,2.5 11,2M13,2V11H22C21.5,6.2 17.8,2.5 13,2M13,13V22C17.7,21.5 21.5,17.8 22,13H13Z" Order="450">
-			<MenuItem CommandName="ModuleDefault" Caption="Tanımlar" WebLink="" WebVisible="false">
-				<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.Descriptions" />
-				<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Ana Grupları" WebLink="" Visible="true">
-					<CommandParam viewname="BudgetMainGroup" boname="BudgetMainGroupBO" pmparam="BudgetMainGroupListEditScreen,BOMetaContext" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.BudgetMainGroup" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-				</MenuItem>
-				<MenuItem CommandName="DefaultCardList" Caption="Departman Kartları" WebLink="Department.aspx" Visible="true">
-					<CommandParam boname="Erp_DepartmentDepartmentCodeList" modulename="HRMModule" secname="SalesSecurityItems.Department" subsecname="SalesSecuritySubItems.None"/>
-				</MenuItem>
-				<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Tipleri" WebLink="" Visible="true">
-					<CommandParam viewname="BudgetTypeListViewW" pmname="BudgetTypeListPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.BudgetTypeList" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-				</MenuItem>
-				<MenuItem CommandName="CmdGeneralOpen" Caption="Gider Bütçe Hesapları" WebLink="" Visible="true">
-					<CommandParam viewname="BudgetAccountListViewW" pmname="ExpenseAccountListPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.BudgetAccountList" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-				</MenuItem>
-				<MenuItem CommandName="CmdGeneralOpen" Caption="Gelir Bütçe Hesapları" WebLink="" Visible="true">
-					<CommandParam viewname="BudgetAccountListViewW" pmname="IncomeAccountListPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.BudgetAccountList" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-				</MenuItem>
-			</MenuItem>
-			<MenuItem CommandName="ModuleDefault" Caption="Bütçe Girişleri" WebLink="" WebVisible="false">
+			<MenuItem CommandName="ModuleDefault" Caption="Bütçe" WebLink="" WebVisible="false">
 				<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.Transactions" />
-				<MenuItem CommandName="CmdGeneralOpen" Caption="Fiili Girişi" WebLink="" Visible="true">
-					<CommandParam viewname="ActualEntryViewW" pmname="ActualEntryPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ActualEntry" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-				</MenuItem>
-				<MenuItem CommandName="CmdGeneralOpen" Caption="Muhasebe Gider Bütçesi" WebLink="" Visible="true">
-					<CommandParam viewname="ExpenseBudgetViewW" pmname="ExpenseBudgetPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ExpenseBudget" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-				</MenuItem>
-				<MenuItem CommandName="CmdGeneralOpen" Caption="Muhasebe Gelir Bütçesi" WebLink="" Visible="true">
-					<CommandParam viewname="IncomeBudgetViewW" pmname="IncomeBudgetPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.IncomeBudget" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-				</MenuItem>
-				<MenuItem CommandName="CmdGeneralOpen" Caption="Personel Bütçesi" WebLink="" Visible="true">
-					<CommandParam viewname="PersonnelBudgetViewW" pmname="PersonnelBudgetPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.PersonnelBudget" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-				</MenuItem>
-				<MenuItem CommandName="CmdGeneralOpen" Caption="Günlük Personel Çizelgesi" WebLink="" Visible="true">
-					<CommandParam viewname="DailyStaffCheckInViewW" pmname="DailyStaffCheckInPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.DailyStaffCheckIn" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-				</MenuItem>
-				<MenuItem CommandName="CmdGeneralOpen" Caption="Ortalama Döviz Kuru Bütçesi" WebLink="" Visible="true">
-					<CommandParam viewname="ForexBudgetViewW" pmname="ForexBudgetPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ForexBudget" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-				</MenuItem>
-				<MenuItem CommandName="DefaultCardList" Caption="Satış Bütçe Tanımları" WebLink="">
-					<CommandParam boname="Erp_BudgetBudgetNoList" boparam="Sales" logicalmoduleid="5" modulename="GLModule" secname="GLSecurityItems.Budget" subsecname="GLReceiptSubItems.None"/>
-				</MenuItem>
-			</MenuItem>
-			<MenuItem CommandName="ModuleDefault" Caption="Aktarımlar" WebLink="" WebVisible="false">
-				<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.Operations" />
-				<MenuItem CommandName="CmdGeneralOpen" Caption="Gider Bütçe Excel Aktarımı" WebLink="" Visible="true">
-					<CommandParam viewname="ExpenseExcelImportViewW" pmname="ExpenseExcelImportPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ExpenseExcelImport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-				</MenuItem>
-				<MenuItem CommandName="CmdGeneralOpen" Caption="Satış Bütçe Excel Aktarımı" WebLink="" Visible="true">
-					<CommandParam viewname="SalesBudgetImportViewW" pmname="SalesBudgetImportPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.SalesExcelImport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-				</MenuItem>
-				<MenuItem CommandName="CmdGeneralOpen" Caption="Geçmiş Yıl Fiili Aktarımı" WebLink="" Visible="true">
-					<CommandParam viewname="PriorYearTransferViewW" pmname="PriorYearTransferPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.PriorYearTransfer" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-				</MenuItem>
-			</MenuItem>
-			<MenuItem CommandName="ModuleDefault" Caption="Raporlar" WebLink="" WebVisible="false">
-				<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.Reports" />
-				<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Rapor Kitabı" WebLink="" Visible="true">
-					<CommandParam viewname="BudgetWorkbookViewW" pmname="BudgetWorkbookPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.Workbook" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-				</MenuItem>
-				<MenuItem CommandName="DefaultReport" Caption="Bütçe Kapak">
-					<CommandParam boname="BudgetCoverRpr" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.CoverReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-				</MenuItem>
-				<MenuItem CommandName="ModuleDefault" Caption="Bütçe Raporları">
-					<MenuItem CommandName="CmdGeneralOpen" Caption="Kapak satır şablonu" WebLink="" Visible="true">
-						<CommandParam viewname="CoverTemplateViewW" pmname="CoverTemplatePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.CoverTemplate" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+				<MenuItem CommandName="ModuleDefault" Caption="Sabit Tanımlamalar">
+					<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.FixedDefinitions" />
+					<MenuItem CommandName="DefaultCardList" Caption="Satış (Tonaj) bütçesi — Hizmet kartları" WebLink="" Visible="true">
+						<CommandParam boname="Erp_ServiceServiceCodeList" modulename="InventoryModule" secname="BudgetManagementModuleSecurityItems.ServiceCards" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 					</MenuItem>
-					<MenuItem CommandName="DefaultReport" Caption="Bütçe Raporu - Grup">
-						<CommandParam boname="BudgetGroupRpr" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.GroupReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+					<MenuItem CommandName="CmdGeneralOpen" Caption="Muhasebe Gider Bütçesi Hesap Kartları" WebLink="" Visible="true">
+						<CommandParam viewname="BudgetAccountListViewW" pmname="ExpenseAccountListPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.BudgetAccountList" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 					</MenuItem>
-					<MenuItem CommandName="DefaultReport" Caption="Bütçe Raporu - Masraf Yeri">
-						<CommandParam boname="BudgetCostCenterRpr" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.CostCenterReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-					</MenuItem>
-					<MenuItem CommandName="DefaultReport" Caption="Bütçe Raporu - Proje">
-						<CommandParam boname="BudgetProjectRpr" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ProjectReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-					</MenuItem>
-					<MenuItem CommandName="DefaultReport" Caption="Bütçe Raporu - Gider Hesap">
-						<CommandParam boname="BudgetAccountRpr" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.AccountReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-					</MenuItem>
-					<MenuItem CommandName="DefaultReport" Caption="Muhasebe Gelir Bütçesi Raporu">
-						<CommandParam boname="IncomeBudgetRpr" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.IncomeReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-					</MenuItem>
-					<MenuItem CommandName="DefaultReport" Caption="Gider Yerleri Bazında Genel Giderler">
-						<CommandParam boname="ExpensePlaceRpr" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ExpensePlaceReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-					</MenuItem>
-					<MenuItem CommandName="CmdGeneralOpen" Caption="ANT-GRUP BÜTÇE" WebLink="" Visible="true">
-						<CommandParam viewname="AntBudgetScreenViewW" pmname="AntGrupBudgetScreenPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.AntGrupReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-					</MenuItem>
-					<MenuItem CommandName="CmdGeneralOpen" Caption="ANT-YÖNETİM BÜTÇE" WebLink="" Visible="true">
-						<CommandParam viewname="AntBudgetScreenViewW" pmname="AntYonetimBudgetScreenPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.AntYonetimReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-					</MenuItem>
-					<MenuItem CommandName="CmdGeneralOpen" Caption="ANT-HİZMET 740 BÜTÇE" WebLink="" Visible="true">
-						<CommandParam viewname="AntBudgetScreenViewW" pmname="AntHizmet740BudgetScreenPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.AntHizmet740Report" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-					</MenuItem>
-					<MenuItem CommandName="CmdGeneralOpen" Caption="ANT-SATIŞ BÜTÇE" WebLink="" Visible="true">
-						<CommandParam viewname="AntBudgetScreenViewW" pmname="AntSatisBudgetScreenPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.AntSatisReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-					</MenuItem>
-					<MenuItem CommandName="DefaultReport" Caption="Ana Grup Bazında Gider Çeşidi">
-						<CommandParam boname="MainGroupExpenseRpr" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.MainGroupExpenseReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-					</MenuItem>
-					<MenuItem CommandName="DefaultReport" Caption="Dağıtım Tablosu">
-						<CommandParam boname="DistributionRpr" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.DistributionReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-					</MenuItem>
-					<MenuItem CommandName="DefaultReport" Caption="Dağıtım Özeti">
-						<CommandParam boname="DistributionSummaryRpr" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.DistributionSummary" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+					<MenuItem CommandName="CmdGeneralOpen" Caption="Muhasebe Gelir Bütçesi Hesap Kartları" WebLink="" Visible="true">
+						<CommandParam viewname="BudgetAccountListViewW" pmname="IncomeAccountListPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.IncomeAccountCards" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 					</MenuItem>
 				</MenuItem>
-				<MenuItem CommandName="ModuleDefault" Caption="Fiili Raporlar">
-					<MenuItem CommandName="CmdGeneralOpen" Caption="Genel Giderler İcmali Bütçe/Fiili Karşılaştırma Tabloları (TL)" WebLink="" Visible="true">
-						<CommandParam viewname="ExpenseSummaryCompareViewW" pmname="ExpenseSummaryComparePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ExpenseSummaryCompare" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+				<MenuItem CommandName="ModuleDefault" Caption="Bütçe Tanımları">
+					<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.BudgetDefinitions" />
+					<MenuItem CommandName="DefaultCardList" Caption="Satış Bütçe Tanımları" WebLink="">
+						<CommandParam boname="Erp_BudgetBudgetNoList" boparam="Sales" logicalmoduleid="5" modulename="GLModule" secname="GLSecurityItems.Budget" subsecname="GLReceiptSubItems.None"/>
 					</MenuItem>
-					<MenuItem CommandName="CmdGeneralOpen" Caption="Gider Yerleri Bazında Genel Giderler Tablosu (Fiili)" WebLink="" Visible="true">
-						<CommandParam viewname="PlaceActualViewW" pmname="PlaceActualPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.PlaceActualReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+					<MenuItem CommandName="CmdGeneralOpen" Caption="Muhasebe Gider Bütçesi" WebLink="" Visible="true">
+						<CommandParam viewname="ExpenseBudgetViewW" pmname="ExpenseBudgetPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ExpenseBudget" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+					</MenuItem>
+					<MenuItem CommandName="CmdGeneralOpen" Caption="Muhasebe Gelir Bütçesi" WebLink="" Visible="true">
+						<CommandParam viewname="IncomeBudgetViewW" pmname="IncomeBudgetPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.IncomeBudget" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+					</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Ortalama Döviz Kuru Bütçesi" WebLink="" Visible="true">
+							<CommandParam viewname="ForexBudgetViewW" pmname="ForexBudgetPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ForexBudget" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Sabit Kıymet Bütçe Tanımı" WebLink="" Visible="true">
+							<CommandParam viewname="FixedAssetBudgetDefinitionViewW" pmname="FixedAssetBudgetDefinitionPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.FixedAssetBudgetDefinition" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Gerçek Değerler" WebLink="" Visible="true">
+							<CommandParam viewname="ActualValuesViewW" pmname="ActualValuesPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ActualValues" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Arşiv Bütçe Raporu" WebLink="" Visible="true">
+							<CommandParam viewname="BudgetReportRunViewW" pmname="ArchiveBudgetReportPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ArchiveBudgetReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Günlük Puantaj" WebLink="" Visible="true">
+							<CommandParam viewname="DailyStaffCheckInViewW" pmname="DailyStaffCheckInPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.DailyStaffCheckIn" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+				</MenuItem>
+				<MenuItem CommandName="ModuleDefault" Caption="Raporlar">
+					<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.Reports" />
+					<MenuItem CommandName="ModuleDefault" Caption="Bütçe Raporları">
+						<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.BudgetReports" />
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Kapak" WebLink="" Visible="true">
+							<CommandParam viewname="BudgetReportRunViewW" pmname="EstimatedBudgetCoverPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.EstimatedBudgetCover" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Tahmini Bütçe Raporu" WebLink="" Visible="true">
+							<CommandParam viewname="BudgetReportRunViewW" pmname="EstimatedForecastPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.EstimatedForecast" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Raporu" WebLink="" Visible="true">
+							<CommandParam viewname="BudgetReportRunViewW" pmname="EstimatedBudgetPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.EstimatedBudget" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Fiili İcmal Raporu" WebLink="" Visible="true">
+							<CommandParam viewname="BudgetReportRunViewW" pmname="ActualIcmalPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ActualIcmal" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Detay Raporu" WebLink="" Visible="true">
+							<CommandParam viewname="BudgetDetailReportViewW" pmname="BudgetDetailReportPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.BudgetDetailReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Laundry Grup Bütçe Raporu" WebLink="" Visible="true">
+							<CommandParam viewname="LaundryGroupViewW" pmname="LaundryGroupPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.LaundryGroupReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Gider Bütçe Raporu" WebLink="" Visible="true">
+							<CommandParam viewname="ExpenseBudgetReviewViewW" pmname="ExpenseBudgetReviewPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ExpenseBudgetReviewReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Aylık Bütçe-Fiili Karşılaştırma" WebLink="" Visible="true">
+							<CommandParam viewname="MonthlyBudgetActualViewW" pmname="MonthlyBudgetActualPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.MonthlyBudgetActualReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Gelir Bütçe Raporu" WebLink="" Visible="true">
+							<CommandParam viewname="MainGroupRevenueViewW" pmname="MainGroupRevenuePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.IncomeReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Gelir Hesaplar Mizan Raporu" WebLink="" Visible="true">
+							<CommandParam viewname="IncomeAccountTrialViewW" pmname="IncomeAccountTrialPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.IncomeAccountTrialReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Gider Hesaplar Mizan Raporu" WebLink="" Visible="true">
+							<CommandParam viewname="ExpenseAccountTrialViewW" pmname="ExpenseAccountTrialPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ExpenseAccountTrialReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Gelir Tablosu Aylık Bütçe" WebLink="" Visible="true">
+							<CommandParam viewname="MonthlyIncomeStatementViewW" pmname="MonthlyIncomeStatementPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.MonthlyIncomeStatementReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+					</MenuItem>
+					<MenuItem CommandName="ModuleDefault" Caption="Satış Pazarlama Bütçeleri">
+						<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.SalesMarketingReports" />
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Satış Tonaj" WebLink="" Visible="true">
+							<CommandParam viewname="SalesTonnageViewW" pmname="SalesTonnagePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.SalesTonnageReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Cari Hesap Tonaj Karşılaştırma Raporu" WebLink="" Visible="true">
+							<CommandParam viewname="CustomerTonnageCompareViewW" pmname="CustomerTonnageComparePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.CustomerTonnageReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Satış Kategori (İrsaliye)" WebLink="" Visible="true">
+							<CommandParam viewname="SalesCategoryViewW" pmname="SalesCategoryPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.SalesCategoryReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+					</MenuItem>
+					<MenuItem CommandName="ModuleDefault" Caption="Gelecek Dönem Bütçe Çalışmaları">
+					<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.FutureBudget" />
+					<MenuItem CommandName="CmdGeneralOpen" Caption="Gelir Bütçe Karşılaştırma" WebLink="" Visible="true">
+						<CommandParam viewname="RevenueBudgetCompareViewW" pmname="RevenueBudgetComparePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.RevenueBudgetCompareReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+					</MenuItem>
+					<MenuItem CommandName="CmdGeneralOpen" Caption="Sabit Kıymet Bütçe" WebLink="" Visible="true">
+						<CommandParam viewname="AssetBudgetBoardViewW" pmname="AssetBudgetBoardPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.FixedAssetBudget" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+					</MenuItem>
+					</MenuItem>
+					<MenuItem CommandName="ModuleDefault" Caption="Karşılaştırma Raporları">
+						<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.CompareReports" />
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Karşılaştırma Sonuçları" WebLink="" Visible="true">
+							<CommandParam viewname="YearCompareViewW" pmname="YearCompareResultPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.YearCompare" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="DefaultReport" Caption="Yıllık Gelir Karşılaştırma" WebLink="" Visible="true">
+							<CommandParam boname="IncomeAccountYearCompareRpr" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.YearlyIncomeCompare" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="DefaultReport" Caption="Yıllık Gider Karşılaştırma" WebLink="" Visible="true">
+							<CommandParam boname="ExpenseAccountYearCompareRpr" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.YearlyExpenseCompare" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+					</MenuItem>
+					<MenuItem CommandName="ModuleDefault" Caption="Grafikler">
+						<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.Charts" />
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Yıkama Kg" WebLink="" Visible="true">
+							<CommandParam viewname="WashKgChartViewW" pmname="WashKgChartPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.WashKgChart" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Kar / Zarar" WebLink="" Visible="true">
+							<CommandParam viewname="ProfitChartViewW" pmname="ProfitChartPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ProfitChart" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Grup" WebLink="" Visible="true">
+							<CommandParam viewname="BudgetGroupChartViewW" pmname="BudgetGroupChartPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.BudgetGroupChart" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
 					</MenuItem>
 				</MenuItem>
-				<MenuItem CommandName="ModuleDefault" Caption="Tonaj Raporları">
-					<MenuItem CommandName="DefaultReport" Caption="Cari Hesap Tonaj Raporu">
-						<CommandParam boname="CustomerTonajRpr" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.CustomerTonajReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+				<MenuItem CommandName="ModuleDefault" Caption="Parametreler">
+					<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.Settings" />
+					<MenuItem CommandName="ModuleDefault" Caption="Tanımlamalar" WebLink="" WebVisible="false">
+						<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.Descriptions" />
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Modülü Parametreleri" WebLink="" Visible="true">
+							<CommandParam viewname="BudgetManagementParameterViewW" pmname="BudgetManagementParameterPM" pmparam="BudgetManagementParameterPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.Parameters" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="ModuleDefault" Caption="Sistem Tanımları">
+							<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.SystemDefinitions" />
+							<MenuItem CommandName="DefaultCardList" Caption="Hesap kartları" WebLink="GLAccount.aspx" Visible="true">
+								<CommandParam boname="SystemAccountCardList" modulename="GLModule" secname="GLSecurityItems.GLAccount" subsecname="GLAccountSubItems.None"/>
+							</MenuItem>
+							<MenuItem CommandName="DefaultCardList" Caption="Proje Tanımları" WebLink="" Visible="true">
+								<CommandParam boname="Erp_ProjectProjectCodeList" modulename="ProjectModule" secname="BudgetManagementModuleSecurityItems.ProjectCards" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+							</MenuItem>
+							<MenuItem CommandName="DefaultCardList" Caption="Departman Tanımları" WebLink="" Visible="true">
+								<CommandParam boname="BudgetDepartmentCardList" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.DepartmentCards" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+							</MenuItem>
+							<MenuItem CommandName="DefaultCardList" Caption="Masraf Yeri Tanımları" WebLink="CostCenter.aspx" Visible="true">
+								<CommandParam boname="Erp_CostCenterCostCenterCodeList" modulename="GLModule" secname="GLSecurityItems.CostCenter" subsecname="GLAccountSubItems.None"/>
+							</MenuItem>
+							<MenuItem CommandName="DefaultCardList" Caption="Bütçe Ana Grup" WebLink="" Visible="true">
+								<CommandParam boname="Erp_BudgetMainGroupBudgetGroupCodeList" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.BudgetMainGroup" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+							</MenuItem>
+							<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Tip Tanımları" WebLink="" Visible="true">
+								<CommandParam viewname="BudgetTypeListViewW" pmname="BudgetTypeListPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.BudgetTypeList" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+							</MenuItem>
+							<MenuItem CommandName="CmdGeneralOpen" Caption="Döviz Tipleri" WebLink="" Visible="true">
+								<CommandParam viewname="Forex" boname="ForexBO" pmparam="Forex,BOMetaContext" logicalmoduleid="2" modulename="MetaModule" secname="MetaSecurityItems.Forex" subsecname="MetaSecuritySubItems.None"/>
+							</MenuItem>
+						</MenuItem>
 					</MenuItem>
-					<MenuItem CommandName="DefaultReport" Caption="Satış (Tonaj) Raporu">
-						<CommandParam boname="SalesTonajRpr" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.SalesTonajReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+					<MenuItem CommandName="ModuleDefault" Caption="Servis İşlemleri" WebLink="" WebVisible="false">
+						<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.Operations" />
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Gelir Bütçe Excel Aktarım" WebLink="" Visible="true">
+							<CommandParam viewname="SalesBudgetImportViewW" pmname="SalesBudgetImportPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.SalesExcelImport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Tonaj Excel Eşleştirme" WebLink="" Visible="true">
+							<CommandParam viewname="TonnageExcelMatchViewW" pmname="TonnageExcelMatchPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.TonnageExcelMatch" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Gider Bütçe Excel Aktarım" WebLink="" Visible="true">
+							<CommandParam viewname="ExpenseExcelImportViewW" pmname="ExpenseExcelImportPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ExpenseExcelImport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Arşiv İşlemleri" WebLink="" Visible="true">
+							<CommandParam viewname="BudgetArchiveViewW" pmname="BudgetArchivePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.BudgetArchive" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Dönem Kapama" WebLink="" Visible="true">
+							<CommandParam viewname="PeriodCloseViewW" pmname="PeriodClosePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.PeriodClose" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Arşiv Fiili Karşılaştırma" WebLink="" Visible="true">
+							<CommandParam viewname="ActualArchiveCompareViewW" pmname="ActualArchiveComparePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ActualArchiveCompare" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
 					</MenuItem>
-					<MenuItem CommandName="DefaultReport" Caption="Fatura Tonaj Raporu">
-						<CommandParam boname="InvoiceTonajRpr" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.InvoiceTonajReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-					</MenuItem>
-				</MenuItem>
-				<MenuItem CommandName="ModuleDefault" Caption="Muhasebe Raporları">
-					<MenuItem CommandName="DefaultReport" Caption="Mizan">
-						<CommandParam boname="GLAccountBalanceRpr" boparam="Mizan" modulename="GLModule" secname="GLSecurityItems.GLMizanRpr" subsecname="GLAccountSubItems.None"/>
-					</MenuItem>
-					<MenuItem CommandName="DefaultReport" Caption="Hesap Ekstresi (Muavin)">
-						<CommandParam boname="GLAccountExtreRpr" modulename="GLModule" secname="GLSecurityItems.GLExtreRpr" subsecname="GLAccountSubItems.None"/>
-					</MenuItem>
-					<MenuItem CommandName="DefaultCardList" Caption="Gelir Tablosu" WebLink="">
-						<CommandParam boname="Erp_FinancialStaticTableFinancialStaticTableList" boparam="ProfitLossTable" modulename="GLModule" secname="GLSecurityItems.FinancialTable" subsecname="FinancialTableSubSecurityItems.None"/>
-					</MenuItem>
-					<MenuItem CommandName="CmdGeneralOpen" Caption="Arşiv Fiili" WebLink="" Visible="true">
-					<CommandParam viewname="ArchiveListViewW" pmname="ArchiveListPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ArchiveList" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-				</MenuItem>
-				<MenuItem CommandName="CmdGeneralOpen" Caption="Yıl Karşılaştırma" WebLink="" Visible="true">
-					<CommandParam viewname="YearCompareViewW" pmname="YearComparePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.YearCompare" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-				</MenuItem>
-				<MenuItem CommandName="CmdGeneralOpen" Caption="Gelir Tablosu Dökümü" WebLink="" Visible="true">
-						<CommandParam viewname="IncomeBreakdownViewW" pmname="IncomeBreakdownPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.IncomeBreakdown" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-					</MenuItem>
-				</MenuItem>
-			</MenuItem>
-			<MenuItem CommandName="ModuleDefault" Caption="Parametreler" WebLink="">
-				<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.Settings" />
-				<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Modülü Parametreleri" WebLink="">
-					<CommandParam viewname="BudgetManagementParameterViewW" pmname="BudgetManagementParameterPM" pmparam="BudgetManagementParameterPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.Parameters" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 				</MenuItem>
 			</MenuItem>
 		</MenuRoot>

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -10,8 +10,8 @@ using Sentez.Localization;
 namespace BudgetManagementModule.BoExtensions
 {
     /// <summary>
-    /// Çekirdek bütçe fişi (BudgetBO): muhasebe kartı hesabı ItemId'ye yazar; tip 2 ve 20 kayıtta AccountId ile eşlenir.
-    /// Satır gelir/gider tipi hesaptan dolar. GL başlığına gider, GD başlığına gelir hesabı yazılmaz. Kişi sayısı negatif olamaz.
+    /// Çekirdek bütçe fişi (BudgetBO): tip 2'de başlık ve satır CDType seçilir.
+    /// İkisi de boşken satır yazılamaz. Boş satır başlıktan dolar. Gelir→6'lı, gider→7'li.
     /// </summary>
     public class BudgetItemRulesExtension : BoExtensionBase
     {
@@ -40,15 +40,16 @@ namespace BudgetManagementModule.BoExtensions
                     MirrorAccount(row);
             }
 
-            List<DataRow> rows = items.Rows.Cast<DataRow>()
+            List<DataRow> current = items.Rows.Cast<DataRow>()
+                .Where(r => r.RowState != DataRowState.Deleted && r.RowState != DataRowState.Detached)
+                .ToList();
+            List<DataRow> dirty = current
                 .Where(r => r.RowState == DataRowState.Added || r.RowState == DataRowState.Modified)
                 .ToList();
-            if (rows.Count == 0)
-                return;
 
             if (items.Columns.Contains("Pax"))
             {
-                foreach (DataRow row in rows)
+                foreach (DataRow row in dirty)
                 {
                     if (!row.IsNull("Pax") && Convert.ToInt32(row["Pax"]) < 0)
                     {
@@ -59,64 +60,62 @@ namespace BudgetManagementModule.BoExtensions
                 }
             }
 
-            string budgetNo = header.Table.Columns.Contains("BudgetNo") && !header.IsNull("BudgetNo")
-                ? Convert.ToString(header["BudgetNo"]).Trim()
-                : string.Empty;
-            bool incomeHeader = budgetNo.StartsWith("GL", StringComparison.OrdinalIgnoreCase);
-            bool expenseHeader = budgetNo.StartsWith("GD", StringComparison.OrdinalIgnoreCase);
-            if (incomeHeader || expenseHeader)
-            {
-                List<DataRow> current = items.Rows.Cast<DataRow>()
-                    .Where(r => r.RowState != DataRowState.Deleted && r.RowState != DataRowState.Detached)
-                    .ToList();
-                Dictionary<int, string> headerCodes = LoadAccountCodes(current);
-                foreach (DataRow row in current)
-                {
-                    int accountId = AccountOf(row);
-                    if (accountId <= 0 || !headerCodes.TryGetValue(accountId, out string code))
-                        continue;
-                    if (incomeHeader && BudgetCdTypeRules.IsExpense7(code))
-                    {
-                        BusinessObject.ErrorMessage = string.Format(SLanguage.GetString("GL ile başlayan bütçe fişine gider hesabı yazılamaz. ({0})"), code);
-                        e.Cancel = true;
-                        return;
-                    }
-                    if (expenseHeader && BudgetCdTypeRules.IsIncome6(code))
-                    {
-                        BusinessObject.ErrorMessage = string.Format(SLanguage.GetString("GD ile başlayan bütçe fişine gelir hesabı yazılamaz. ({0})"), code);
-                        e.Cancel = true;
-                        return;
-                    }
-                }
-            }
-
             if (budgetType != BudgetManagementConsts.GLAccountBudgetType)
                 return;
 
-            Dictionary<int, string> codes = LoadAccountCodes(rows);
-            foreach (DataRow row in rows)
+            byte? headerSide = HeaderCdType(header);
+            bool hasDirtyLines = dirty.Count > 0;
+            bool hasAnyLines = current.Count > 0;
+
+            bool itemHasSide = items.Columns.Contains("CDType");
+            if (headerSide == null && hasDirtyLines && dirty.Any(row => !itemHasSide || row.IsNull("CDType")))
             {
+                BusinessObject.ErrorMessage = SLanguage.GetString("Gelir / Gider tarafı seçilmeden satır yazılamaz.");
+                e.Cancel = true;
+                return;
+            }
+
+            Dictionary<int, string> codes = LoadAccountCodes(current);
+            foreach (DataRow row in current)
+            {
+                byte? lineSide = itemHasSide && !row.IsNull("CDType")
+                    ? LedgerBudgetSide.NormalizeNullable(row["CDType"])
+                    : null;
+                if (lineSide == null && headerSide != null && itemHasSide)
+                {
+                    row["CDType"] = headerSide.Value;
+                    lineSide = headerSide;
+                }
+                if (lineSide == null)
+                    continue;
+
                 int accountId = AccountOf(row);
                 if (accountId <= 0 || !codes.TryGetValue(accountId, out string code))
                     continue;
 
-                byte? required = BudgetCdTypeRules.ForAccount(code);
-                if (required == null)
-                    continue;
-
-                if (row.IsNull("CDType"))
+                if (lineSide.Value == LedgerBudgetSide.Income && BudgetCdTypeRules.IsExpense7(code))
                 {
-                    row["CDType"] = required.Value;
-                    continue;
+                    BusinessObject.ErrorMessage = string.Format(SLanguage.GetString("Gelir satırına gider hesabı yazılamaz. ({0})"), code);
+                    e.Cancel = true;
+                    return;
                 }
-
-                if (Convert.ToInt32(row["CDType"]) != required.Value)
+                if (lineSide.Value == LedgerBudgetSide.Expense && BudgetCdTypeRules.IsIncome6(code))
                 {
-                    BusinessObject.ErrorMessage = string.Format(SLanguage.GetString("{0} hesabı için satır tipi {1} olmalıdır."), code, BudgetCdTypeRules.NameOf(required.Value));
+                    BusinessObject.ErrorMessage = string.Format(SLanguage.GetString("Gider satırına gelir hesabı yazılamaz. ({0})"), code);
                     e.Cancel = true;
                     return;
                 }
             }
+
+            // hasAnyLines unused warning avoid
+            _ = hasAnyLines;
+        }
+
+        static byte? HeaderCdType(DataRow header)
+        {
+            if (!header.Table.Columns.Contains("CDType") || header.IsNull("CDType"))
+                return null;
+            return LedgerBudgetSide.NormalizeNullable(header["CDType"]);
         }
 
         static void MirrorAccount(DataRow row)

@@ -1,0 +1,65 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
+    xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    xmlns:conv="clr-namespace:Sentez.Common.Converters;assembly=LiveCore"
+    xmlns:dxg="http://schemas.devexpress.com/winfx/2008/xaml/grid"
+    x:Name="BudgetDetailReportView"
+    Tag="BudgetDetailReportViewW">
+    <UserControl.Resources>
+        <conv:BoolToExpandStateConverter x:Key="boolToExpandStateConverter"/>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <live:LiveDockLayoutManager x:Name="BudgetDetailReportDockLayoutManager" EnableSaveLayout="True" Grid.Row="0">
+            <live:LiveDockLayoutManager.AutoHideGroups>
+                <live:LiveAutoHideGroup x:Name="OptionsGroup" DockType="Left" AllowSplitters="True" Orientation="Vertical" AllowHide="True">
+                    <live:LiveLayoutPanel Caption="{lange:Translate Liste Seçenekleri}" ItemWidth="240" AllowDock="True" AllowFloat="False" AllowClose="False"
+                                          VerticalContentAlignment="Center"
+                                          AutoHideExpandState="{Binding ActivePolicy.OptionsPanelExpanded, Converter={StaticResource boolToExpandStateConverter}}"
+                                          Visibility="Collapsed" x:Name="WorkListOptionsPanel">
+                        <live:LiveLayoutPanel.CaptionTemplate>
+                            <DataTemplate>
+                                <TextBlock FontSize="14" Text="{lange:Translate Liste Seçenekleri}" Margin="0,2,0,2"/>
+                            </DataTemplate>
+                        </live:LiveLayoutPanel.CaptionTemplate>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel>
+                                <TreeView x:Name="ReportOptionsTree" ItemTemplateSelector="{StaticResource OptionsTemplateSelector}"
+                                          ItemsSource="{Binding ActivePolicy.OptionsList}" Background="Transparent" BorderThickness="0" Height="Auto"/>
+                                <live:LiveButton Margin="8,10,8,4" MinHeight="26" HorizontalAlignment="Stretch"
+                                                 Content="{lange:TranslateExtension Yenile}" Command="{Binding CmdList[BudgetDetailReportRefreshCommand]}"/>
+                                <live:LiveButton Margin="8,0,8,4" MinHeight="26" HorizontalAlignment="Stretch"
+                                                 Content="{lange:TranslateExtension &quot;Excel'e aktar&quot;}" Command="{Binding CmdList[BudgetDetailReportExcelCommand]}"/>
+                                <live:LiveButton Margin="8,0,8,8" MinHeight="26" HorizontalAlignment="Stretch"
+                                                 Content="{lange:TranslateExtension Hesaplama Tablosu}" Command="{Binding CmdList[BudgetDetailReportCalcCommand]}"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </live:LiveLayoutPanel>
+                </live:LiveAutoHideGroup>
+            </live:LiveDockLayoutManager.AutoHideGroups>
+            <live:LiveLayoutGroup Orientation="Vertical">
+                <live:LiveLayoutPanel Caption="{Binding Banner}" ShowCaption="True">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Margin="6,4,6,0" FontWeight="Bold" FontSize="16" HorizontalAlignment="Left" TextAlignment="Left" Text="{Binding Banner}"/>
+                        <live:LiveGridControl x:Name="gridBudgetDetailReport" Grid.Row="1" Margin="0,4,4,0" SelectionMode="Row"
+                                              EnableSaveLayout="False" AllowNewRow="False" AllowDeleteRow="False">
+                            <live:LiveGridControl.View>
+                                <live:ReceiptView AllowEditing="False" ShowGroupPanel="False" NavigationStyle="Row" AutoWidth="False" UseEvenRowBackground="False"/>
+                            </live:LiveGridControl.View>
+                        </live:LiveGridControl>
+                    </Grid>
+                </live:LiveLayoutPanel>
+            </live:LiveLayoutGroup>
+        </live:LiveDockLayoutManager>
+        <TextBlock Grid.Row="1" Margin="6,4,6,6" TextWrapping="Wrap" Text="{Binding StatusText}"/>
+    </Grid>
+</UserControl>

@@ -69,10 +69,10 @@ namespace BudgetManagementModule.PresentationModels
         {
             base.Init();
             YearList.Clear();
-            int max = DateTime.Today.Year + 1;
-            for (int y = max; y >= 2015; y--)
+            int max = BudgetSettings.YearHigh(1);
+            for (int y = max; y >= BudgetSettings.YearLow(2015); y--)
                 YearList.Add(y);
-            Year = DateTime.Today.Year;
+            Year = BudgetSettings.WorkingYear;
         }
 
         public override void LoadCommands()
@@ -223,7 +223,7 @@ namespace BudgetManagementModule.PresentationModels
 
                 grid.CustomColumnDisplayText -= Grid_CustomColumnDisplayText;
                 grid.CustomColumnDisplayText += Grid_CustomColumnDisplayText;
-                grid.ItemsSource = result.Table.DefaultView;
+                BudgetGridMenu.Bind(grid, result.Table.DefaultView);
             }
             finally
             {
@@ -308,15 +308,8 @@ namespace BudgetManagementModule.PresentationModels
             }
 
             string fileName = _current.ExcelName ?? _page.Title + " " + Year.ToString(CultureInfo.InvariantCulture) + ".xlsx";
-            SaveFileDialog dialog = new SaveFileDialog { Filter = "Excel (*.xlsx)|*.xlsx", FileName = fileName };
-            if (dialog.ShowDialog() != true)
-            {
-                if (savedSheets != null)
-                    _current.ExcelSheets = savedSheets;
-                return;
-            }
-
-            string error = BudgetWorkbookExcel.Save(dialog.FileName, results, r => Year.ToString(CultureInfo.InvariantCulture));
+            string path = ExcelWrite.Prepare(fileName);
+            string error = BudgetWorkbookExcel.Save(path, results, r => Year.ToString(CultureInfo.InvariantCulture));
             if (savedSheets != null)
                 _current.ExcelSheets = savedSheets;
             if (error != null)
@@ -324,38 +317,37 @@ namespace BudgetManagementModule.PresentationModels
                 Warn(error);
                 return;
             }
-            if (Confirm(Text("Excel dosyası oluşturuldu. Açılsın mı?")) && File.Exists(dialog.FileName))
-                Process.Start(new ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
+            ExcelWrite.Show(path);
         }
     }
 
-    public sealed class AntGrupBudgetScreenPM : AntBudgetScreenPM
+    public sealed class AntGroupBudgetScreenPM : AntBudgetScreenPM
     {
-        public AntGrupBudgetScreenPM(IContainerExtension container)
+        public AntGroupBudgetScreenPM(IContainerExtension container)
             : base(container, AntBudgetKind.Grup)
         {
         }
     }
 
-    public sealed class AntYonetimBudgetScreenPM : AntBudgetScreenPM
+    public sealed class AntManagementBudgetScreenPM : AntBudgetScreenPM
     {
-        public AntYonetimBudgetScreenPM(IContainerExtension container)
+        public AntManagementBudgetScreenPM(IContainerExtension container)
             : base(container, AntBudgetKind.Yonetim)
         {
         }
     }
 
-    public sealed class AntHizmet740BudgetScreenPM : AntBudgetScreenPM
+    public sealed class AntService740BudgetScreenPM : AntBudgetScreenPM
     {
-        public AntHizmet740BudgetScreenPM(IContainerExtension container)
+        public AntService740BudgetScreenPM(IContainerExtension container)
             : base(container, AntBudgetKind.Hizmet740)
         {
         }
     }
 
-    public sealed class AntSatisBudgetScreenPM : AntBudgetScreenPM
+    public sealed class AntSalesBudgetScreenPM : AntBudgetScreenPM
     {
-        public AntSatisBudgetScreenPM(IContainerExtension container)
+        public AntSalesBudgetScreenPM(IContainerExtension container)
             : base(container, AntBudgetKind.Satis)
         {
         }

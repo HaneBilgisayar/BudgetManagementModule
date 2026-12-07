@@ -48,8 +48,8 @@ namespace BudgetManagementModule.Services.Workbook
             new ExpensePage(ExpenseView.Account),
             new IncomePage(),
             new PlacePage(),
-            new TonajPage(false),
-            new TonajPage(true),
+            new TonnagePage(false),
+            new TonnagePage(true),
             new MainGroupPage(),
             new ComparePage()
         };

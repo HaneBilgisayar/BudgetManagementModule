@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 using BudgetManagementModule.Common;
+using BudgetManagementModule.Services;
 using LiveCore.Desktop.UI.Controls;
 using Prism.Ioc;
 using Sentez.Common.Commands;
@@ -23,7 +24,7 @@ namespace BudgetManagementModule.PresentationModels
 
         public List<int> YearList { get; } = new List<int>();
 
-        int _year = DateTime.Today.Year;
+        int _year = BudgetSettings.WorkingYear;
         public int Year
         {
             get { return _year; }
@@ -42,6 +43,18 @@ namespace BudgetManagementModule.PresentationModels
         {
         }
 
+        public bool CanUpdateArchive => BudgetRights.CanUpdateArchive;
+
+        public bool CanUpdateActual => BudgetRights.CanUpdateActual;
+
+        public override void _view_Loaded(object sender, System.Windows.RoutedEventArgs e)
+        {
+            base._view_Loaded(sender, e);
+            OnPropertyChanged(nameof(CanUpdateArchive));
+            OnPropertyChanged(nameof(CanUpdateActual));
+            BudgetOptionChrome.ApplyLater(sender);
+        }
+
         public override void Init()
         {
             base.Init();
@@ -49,12 +62,25 @@ namespace BudgetManagementModule.PresentationModels
             BudgetLookups.Ensure(Lists);
 
             YearList.Clear();
-            for (int y = DateTime.Today.Year + 1; y >= DateTime.Today.Year - 5; y--)
+            for (int y = BudgetSettings.YearHigh(1); y >= BudgetSettings.YearLow(DateTime.Today.Year - 5); y--)
                 YearList.Add(y);
+            Year = BudgetSettings.WorkingYear;
         }
 
         protected virtual void OnYearChanged()
         {
+        }
+
+        /// <summary>Fiili ekranı açılmadan küme var mı bakar. Hayırda hesaplama yapılmaz.</summary>
+        protected bool PrepareActuals()
+        {
+            ActualSnapshot.ResetAsk();
+            return ActualSnapshot.Ensure(BudgetDb.CompanyId, Year);
+        }
+
+        protected static string ReadFailure(Exception ex)
+        {
+            return Text("Veri okunamadı.") + " " + ex.Message;
         }
 
         protected void Warn(string message)
@@ -75,6 +101,12 @@ namespace BudgetManagementModule.PresentationModels
         protected void RefreshGrid(string gridName)
         {
             FCtrl<LiveGridControl>(gridName)?.RefreshData();
+        }
+
+        /// <summary>Sayı biçimi, satır tonu ve kolon başlığı. Veri bağlandıktan sonra çağrılır.</summary>
+        protected void DressGrid(string gridName)
+        {
+            BudgetScreenGrid.Apply(FCtrl<LiveGridControl>(gridName));
         }
 
         protected DataRow CurrentGridRow(string gridName)

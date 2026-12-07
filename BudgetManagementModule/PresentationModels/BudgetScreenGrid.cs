@@ -26,6 +26,12 @@ namespace BudgetManagementModule.PresentationModels
 
         public static void Apply(GridControl grid)
         {
+            Apply(grid, true);
+        }
+
+        /// <param name="paintHeaders">Yanlışsa kolon başlığı Live öndeğerinde kalır.</param>
+        public static void Apply(GridControl grid, bool paintHeaders)
+        {
             if (grid == null)
                 return;
             Hooked.GetValue(grid, g =>
@@ -53,15 +59,30 @@ namespace BudgetManagementModule.PresentationModels
                 string field = column.FieldName ?? string.Empty;
                 string back = HeaderBack(field);
                 string fore = "#1F2937";
-                string caption = column.Header as string;
-                if (string.IsNullOrEmpty(caption))
-                    caption = field;
-                try
+                if (!paintHeaders)
                 {
-                    column.HeaderTemplate = HeaderTemplate(caption, back, fore);
+                    try
+                    {
+                        column.HeaderTemplate = null;
+                    }
+                    catch
+                    {
+                    }
+                    if (!IsNumeric(field))
+                        continue;
                 }
-                catch
+                else
                 {
+                    string caption = column.Header as string;
+                    if (string.IsNullOrEmpty(caption))
+                        caption = field;
+                    try
+                    {
+                        column.HeaderTemplate = HeaderTemplate(caption, back, fore);
+                    }
+                    catch
+                    {
+                    }
                 }
                 if (!IsNumeric(field))
                     continue;

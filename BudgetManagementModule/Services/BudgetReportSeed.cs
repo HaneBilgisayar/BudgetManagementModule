@@ -394,9 +394,7 @@ ORDER BY BudgetGroupCode, RecId", BudgetDb.Args("CompanyId", companyId));
                     Name = BudgetDb.Str(r["Name"]).Trim()
                 })
                 .Where(g => g.Code.Length > 0)
-                .Where(g => (Starts(g.Code, "GD") || Starts(g.Code, "GÇ") || Starts(g.Code, "GC"))
-                    && !g.Code.Equals("GD04", StringComparison.OrdinalIgnoreCase)
-                    && !g.Code.Equals("GD06", StringComparison.OrdinalIgnoreCase))
+                .Where(g => Starts(g.Code, "GD") || Starts(g.Code, "GÇ") || Starts(g.Code, "GC"))
                 .OrderBy(g => Starts(g.Code, "GD") ? 0 : 1)
                 .ThenBy(g => g.Code, StringComparer.OrdinalIgnoreCase)
                 .ToList();

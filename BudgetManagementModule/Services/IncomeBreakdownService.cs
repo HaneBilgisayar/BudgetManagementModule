@@ -38,8 +38,8 @@ SELECT StartDate, EndDate FROM Erp_FinancialTable WITH (NOLOCK) WHERE RecId = @T
             if (header.Rows.Count == 0)
                 return result;
 
-            DateTime start = header.Rows[0]["StartDate"] == DBNull.Value ? new DateTime(DateTime.Today.Year, 1, 1) : Convert.ToDateTime(header.Rows[0]["StartDate"], CultureInfo.InvariantCulture);
-            DateTime end = header.Rows[0]["EndDate"] == DBNull.Value ? new DateTime(DateTime.Today.Year, 12, 31) : Convert.ToDateTime(header.Rows[0]["EndDate"], CultureInfo.InvariantCulture);
+            DateTime start = header.Rows[0]["StartDate"] == DBNull.Value ? new DateTime(BudgetSettings.WorkingYear, 1, 1) : Convert.ToDateTime(header.Rows[0]["StartDate"], CultureInfo.InvariantCulture);
+            DateTime end = header.Rows[0]["EndDate"] == DBNull.Value ? new DateTime(BudgetSettings.WorkingYear, 12, 31) : Convert.ToDateTime(header.Rows[0]["EndDate"], CultureInfo.InvariantCulture);
 
             DataTable items = BudgetDb.Query("IncomeItems", @"
 SELECT i.RecId, ISNULL(i.ParentItemId, 0) AS ParentItemId, ISNULL(i.ItemOrderNo, 0) AS ItemOrderNo,
@@ -158,10 +158,12 @@ ORDER BY i.ItemOrderNo, i.RecId", BudgetDb.Args("TableId", tableId));
             DataTable table = BudgetDb.Query("IncomeBalances", @"
 SELECT a.AccountCode, ISNULL(a.AccountName, N'') AS AccountName,
        SUM(ISNULL(gi.Debit, 0)) AS Debit, SUM(ISNULL(gi.Credit, 0)) AS Credit
-FROM Erp_GLReceiptItem gi WITH (NOLOCK)
-INNER JOIN Erp_GLReceipt g WITH (NOLOCK) ON g.RecId = gi.GLReceiptId
+FROM " + BudgetSql.ApprovedActual + @" gi
+INNER JOIN (SELECT a.RecId, a.CompanyId, ISNULL(a.BudgetNo, N'') AS ReceiptNo, CAST(N'' AS nvarchar(50)) AS DocumentNo, CAST(1 AS smallint) AS ReceiptType, ISNULL(a.SpecialCode, N'') AS SpecialCode, CAST(1 AS tinyint) AS IsApproved, CAST(0 AS tinyint) AS IsDeleted, CAST(0 AS tinyint) AS IsCancelled, DATEFROMPARTS(a.FiscalYear, 1, 1) AS ReceiptDate FROM Erp_BudgetActual a WITH (NOLOCK) WHERE ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1) g ON g.RecId = gi.GLReceiptId
 INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gi.AccountId
+LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = NULLIF(gi.ProjectId, 0)
 WHERE g.CompanyId = @CompanyId
+  AND ISNULL(p.ProjectCode, N'') <> N'" + BudgetManagementConsts.CanteenProjectCode + @"'
   AND gi.ReceiptDate >= @StartDate AND gi.ReceiptDate < DATEADD(DAY, 1, @EndDate)" + BudgetActualService.ReceiptFilter + @"
 GROUP BY a.AccountCode, ISNULL(a.AccountName, N'')",
                 BudgetDb.Args("CompanyId", BudgetDb.CompanyId, "StartDate", start.Date, "EndDate", end.Date));

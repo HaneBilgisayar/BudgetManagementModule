@@ -1,0 +1,34 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:UtilCore="clr-namespace:Sentez.Common.Utilities;assembly=LiveCore"
+    xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    x:Name="ArchiveGroupReceiptView"
+    Tag="ArchiveGroupReceiptViewW">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <live:LiveGridControl x:Name="gridArchiveGroupReceipt" Grid.Row="0" Margin="5,5,5,0" ShowBorder="False"
+                              SelectionMode="Row" AllowNewRow="False" AllowDeleteRow="False" EnableSaveLayout="True"
+                              TableName="ArchiveGroupReceipt" ItemsSource="{Binding LineView}">
+            <live:LiveGridControl.View>
+                <live:ReceiptView AllowEditing="False" ShowGroupPanel="False" NavigationStyle="Row" AutoWidth="False"/>
+            </live:LiveGridControl.View>
+            <live:LiveGridControl.ColumnDefinitions>
+                <UtilCore:ReceiptColumn ColumnName="Durum" Caption="Durum" Width="110" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Ay" Caption="Ay" Width="50" EditorType="ReadOnlyTextEditor" UdtType="UdtInt32"/>
+                <UtilCore:ReceiptColumn ColumnName="Tarih" Caption="Tarih" Width="100" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Hesap" Caption="Hesap Kodu" Width="110" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="HesapAdi" Caption="Hesap Adı" Width="220" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="FisNo" Caption="Fiş No" Width="120" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Masraf" Caption="Masraf Merkezi" Width="110" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Guncel" Caption="Güncel Fiili" Width="120" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="Kapanmis" Caption="Kapanmış Fiili" Width="130" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="Fark" Caption="Fark" Width="120" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+            </live:LiveGridControl.ColumnDefinitions>
+        </live:LiveGridControl>
+        <TextBlock Grid.Row="1" Margin="6,4,6,6" TextWrapping="Wrap" Text="{Binding StatusText}"/>
+    </Grid>
+</UserControl>

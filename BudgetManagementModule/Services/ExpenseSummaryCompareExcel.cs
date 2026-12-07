@@ -11,9 +11,6 @@ namespace BudgetManagementModule.Services
 {
     public static class ExpenseSummaryCompareExcel
     {
-        const string MoneyFormat = "#,##0.00 \"₺\"";
-        const string PercentFormat = "0%";
-
         public static string Save(string path, string workbookTitle, IList<KeyValuePair<string, DataTable>> sheets)
         {
             try
@@ -105,18 +102,12 @@ namespace BudgetManagementModule.Services
 
         static void WriteMoney(IXLCell cell, object value, bool has)
         {
-            cell.Style.NumberFormat.Format = MoneyFormat;
-            if (!has || value == null || value == DBNull.Value)
-                return;
-            cell.Value = Convert.ToDecimal(value);
+            ExcelWrite.Cell(cell, has ? value : DBNull.Value, ExcelNumberKind.Money);
         }
 
         static void WritePct(IXLCell cell, object value, bool has)
         {
-            cell.Style.NumberFormat.Format = PercentFormat;
-            if (!has || value == null || value == DBNull.Value)
-                return;
-            cell.Value = Convert.ToDecimal(value) / 100m;
+            ExcelWrite.Cell(cell, has ? value : DBNull.Value, ExcelNumberKind.PercentPoints);
         }
 
         static string SheetName(string title, HashSet<string> used)

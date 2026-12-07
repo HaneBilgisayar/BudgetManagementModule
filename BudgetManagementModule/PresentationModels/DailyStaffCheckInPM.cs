@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using BudgetManagementModule.Common;
 using BudgetManagementModule.Services;
+using ClosedXML.Excel;
 using LiveCore.Desktop.UI.Controls;
 using Prism.Ioc;
 using Sentez.Common.Commands;
@@ -12,7 +13,7 @@ using Sentez.Common.Commands;
 namespace BudgetManagementModule.PresentationModels
 {
     /// <summary>
-    /// Günlük Personel Çizelgesi: departman × gün ızgarası, tek gün girişi ve ay sonu fiili kişi aktarımı.
+    /// Günlük puantaj: departman × gün kişi sayısı, tek gün girişi ve ay sonu fiili kişi aktarımı.
     /// </summary>
     public class DailyStaffCheckInPM : BudgetPMBase
     {
@@ -38,6 +39,7 @@ namespace BudgetManagementModule.PresentationModels
                 _month = value;
                 OnPropertyChanged(nameof(Month));
                 LoadSheet();
+                RefreshTransfer();
             }
         }
 
@@ -76,6 +78,7 @@ namespace BudgetManagementModule.PresentationModels
             base.LoadCommands();
             CmdList.AddCmd(3721, "StaffRefreshCommand", Text("Yenile"), p => LoadSheet(), null);
             CmdList.AddCmd(3722, "StaffSaveSheetCommand", Text("Çizelge kaydet"), p => SaveSheet(), null);
+            CmdList.AddCmd(3726, "StaffExcelCommand", Text("Excel'e aktar"), p => ExportExcel(), null);
             CmdList.AddCmd(3723, "StaffSaveDayCommand", Text("Kaydet"), p => SaveDay(), null);
             CmdList.AddCmd(3724, "StaffPreviewTransferCommand", Text("Ay Sonu Önizleme"), p => PreviewTransfer(), null);
             CmdList.AddCmd(3725, "StaffTransferCommand", Text("Fiili Kişiyi Aktar"), p => Transfer(), null);
@@ -84,7 +87,7 @@ namespace BudgetManagementModule.PresentationModels
         public override void _view_Loaded(object sender, RoutedEventArgs e)
         {
             base._view_Loaded(sender, e);
-            PmTitle = Text("Günlük Personel Çizelgesi");
+            PmTitle = Text("Günlük Puantaj");
             FCtrl<LiveGridControl>(SheetGrid)?.Restore_Layout();
             FCtrl<LiveGridControl>(DayGrid)?.Restore_Layout();
             FCtrl<LiveGridControl>(TransferGrid)?.Restore_Layout();
@@ -95,6 +98,7 @@ namespace BudgetManagementModule.PresentationModels
         protected override void OnYearChanged()
         {
             LoadSheet();
+            RefreshTransfer();
         }
 
         void LoadSheet()
@@ -115,6 +119,8 @@ namespace BudgetManagementModule.PresentationModels
             int daysInMonth = DateTime.DaysInMonth(Year, Month);
             foreach (DataRow department in BudgetLookupData.Departments().Rows)
             {
+                if (IsSummaryDepartment(department))
+                    continue;
                 int departmentId = ToInt(department["RecId"]);
                 int projectId = ToInt(department["ProjectId"]);
                 DataRow row = table.NewRow();
@@ -184,6 +190,106 @@ namespace BudgetManagementModule.PresentationModels
             LoadSheet();
         }
 
+        void ExportExcel()
+        {
+            if (_sheet == null || LiveRows(_sheet).Count == 0)
+            {
+                Warn(Text("Aktarılacak satır yok."));
+                return;
+            }
+            FCtrl<LiveGridControl>(SheetGrid)?.View?.CommitEditing();
+
+            int days = DateTime.DaysInMonth(Year, Month);
+            int[] totals = new int[days];
+            Dictionary<string, int[]> byProject = new Dictionary<string, int[]>(StringComparer.CurrentCultureIgnoreCase);
+            List<string> projectOrder = new List<string>();
+            using (XLWorkbook book = new XLWorkbook())
+            {
+                IXLWorksheet sheet = book.Worksheets.Add("Puantaj");
+                int totalColumn = days + 2;
+                const int headerRow = 2;
+
+                IXLCell title = sheet.Cell(1, 1);
+                title.Value = Text("Günlük Puantaj");
+                title.Style.Font.Bold = true;
+                title.Style.Font.FontSize = 14;
+                IXLCell period = sheet.Cell(1, 2);
+                period.Value = Year.ToString(System.Globalization.CultureInfo.InvariantCulture) + " " + BudgetManagementConsts.MonthName(Month);
+                period.Style.Font.Bold = true;
+                IXLCell stamp = sheet.Cell(1, totalColumn);
+                stamp.Value = DateTime.Now.ToString("dd.MM.yyyy HH:mm", BudgetManagementConsts.Turkish);
+                stamp.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
+
+                ExcelWrite.Header(sheet.Cell(headerRow, 1), Text("Departman"));
+                for (int d = 1; d <= days; d++)
+                    ExcelWrite.Header(sheet.Cell(headerRow, d + 1), d.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                ExcelWrite.Header(sheet.Cell(headerRow, totalColumn), Text("TOPLAM"));
+
+                int rowIndex = headerRow + 1;
+                foreach (DataRow row in LiveRows(_sheet))
+                {
+                    sheet.Cell(rowIndex, 1).Value = BudgetDb.Str(row["DepartmentName"]);
+                    string project = BudgetDb.Str(row["ProjectName"]);
+                    if (!byProject.TryGetValue(project, out int[] projectDays))
+                    {
+                        projectDays = new int[days];
+                        byProject[project] = projectDays;
+                        projectOrder.Add(project);
+                    }
+                    int rowTotal = 0;
+                    for (int d = 1; d <= days; d++)
+                    {
+                        int value = ToInt(row[StaffCheckInService.DayColumn(d)]);
+                        WriteCount(sheet.Cell(rowIndex, d + 1), value);
+                        totals[d - 1] += value;
+                        projectDays[d - 1] += value;
+                        rowTotal += value;
+                    }
+                    WriteCount(sheet.Cell(rowIndex, totalColumn), rowTotal);
+                    rowIndex++;
+                }
+
+                ExcelWrite.Header(sheet.Cell(rowIndex, 1), Text("TOPLAM"));
+                int grand = 0;
+                for (int d = 1; d <= days; d++)
+                {
+                    WriteCount(sheet.Cell(rowIndex, d + 1), totals[d - 1]);
+                    grand += totals[d - 1];
+                }
+                WriteCount(sheet.Cell(rowIndex, totalColumn), grand);
+                sheet.Range(rowIndex, 1, rowIndex, totalColumn).Style.Font.Bold = true;
+
+                rowIndex += 2;
+                ExcelWrite.Header(sheet.Cell(rowIndex, 1), Text("Proje"));
+                rowIndex++;
+                foreach (string project in projectOrder)
+                {
+                    sheet.Cell(rowIndex, 1).Value = project;
+                    int[] projectDays = byProject[project];
+                    int projectTotal = 0;
+                    for (int d = 1; d <= days; d++)
+                    {
+                        WriteCount(sheet.Cell(rowIndex, d + 1), projectDays[d - 1]);
+                        projectTotal += projectDays[d - 1];
+                    }
+                    WriteCount(sheet.Cell(rowIndex, totalColumn), projectTotal);
+                    sheet.Range(rowIndex, 1, rowIndex, totalColumn).Style.Font.Bold = true;
+                    rowIndex++;
+                }
+
+                sheet.SheetView.FreezeRows(headerRow);
+                sheet.SheetView.FreezeColumns(1);
+                sheet.Columns().AdjustToContents();
+                ExcelWrite.Open(book, "Günlük Puantaj " + Year + " " + BudgetManagementConsts.MonthName(Month));
+            }
+        }
+
+        static void WriteCount(IXLCell cell, int value)
+        {
+            cell.Value = value;
+            cell.Style.NumberFormat.Format = "#,##0";
+        }
+
         void LoadDay(bool warnIfExists)
         {
             DataTable table = new DataTable("StaffDay");
@@ -200,6 +306,8 @@ namespace BudgetManagementModule.PresentationModels
             int existingTotal = 0;
             foreach (DataRow department in BudgetLookupData.Departments().Rows)
             {
+                if (IsSummaryDepartment(department))
+                    continue;
                 int departmentId = ToInt(department["RecId"]);
                 int pax = saved.TryGetValue(departmentId, out DataRow values) ? ToInt(values[column]) : 0;
                 if (pax > 0)
@@ -250,6 +358,12 @@ namespace BudgetManagementModule.PresentationModels
                 LoadSheet();
         }
 
+        void RefreshTransfer()
+        {
+            if (_transfer != null)
+                PreviewTransfer();
+        }
+
         void PreviewTransfer()
         {
             _transferLines = StaffCheckInService.Preview(Year, Month);
@@ -290,6 +404,15 @@ namespace BudgetManagementModule.PresentationModels
                 return;
             }
             Info(Text("Fiili kişi sayıları aktarıldı."));
+        }
+
+        /// <summary>Çizelgedeki turuncu TOPLAM satırı sütun toplamıdır; kişi sayısı olarak girilmez.</summary>
+        static bool IsSummaryDepartment(DataRow department)
+        {
+            string code = BudgetDb.Str(department["DepartmentCode"]);
+            string name = BudgetDb.Str(department["DepartmentName"]);
+            return string.Equals(code, "DEP.019", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(name, "TOPLAM", StringComparison.OrdinalIgnoreCase);
         }
     }
 }

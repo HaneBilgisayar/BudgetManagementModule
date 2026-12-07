@@ -61,14 +61,14 @@ namespace BudgetManagementModule.Services
                 lines.Add(line);
             }
 
-            Add(Meta("TONAJ", SLanguage.GetString("AYLIK TONAJ"), CoverSourceKinds.Tonaj, CoverFormats.Qty, CoverYearRules.Sum));
+            Add(Meta("TONAJ", SLanguage.GetString("Aylık Yıkama KG"), CoverSourceKinds.Tonaj, CoverFormats.Qty, CoverYearRules.Sum));
             Add(Meta("KUR", SLanguage.GetString("KUR"), CoverSourceKinds.Kur, CoverFormats.Rate, CoverYearRules.AverageNonZero));
             Add(Header("GELIR_HDR", SLanguage.GetString("GELİRLER"), CoverSections.Gelir));
 
             foreach ((string code, string label, string group) in IcmalIncome)
             {
                 string role = group == "GL13" ? CoverRoles.DigerFaaliyet : CoverRoles.Yok;
-                Add(Group(code, label, CoverSections.Gelir, group, CoverBudgetSides.GelirButcesi, role, CoverTemplateKinds.Detail));
+                Add(Group(code, label, CoverSections.Gelir, group, CoverBudgetSides.RevenueBudgetComparesi, role, CoverTemplateKinds.Detail));
             }
 
             Add(Formula("GELIR_TOP", SLanguage.GetString("GELİRLER TOPLAMI"), CoverSections.Gelir, CoverTemplateKinds.Total, CoverFormats.Money, "GELIR", null, CoverYearRules.Sum));
@@ -85,19 +85,18 @@ namespace BudgetManagementModule.Services
             {
                 string role = RoleForExpense(group.Code, group.Name);
                 string kind = role == CoverRoles.Iade || role == CoverRoles.Iskonto ? CoverTemplateKinds.Accent : CoverTemplateKinds.Detail;
-                string side = role == CoverRoles.Iade || role == CoverRoles.Iskonto ? CoverBudgetSides.GelirButcesi : CoverBudgetSides.GiderButcesi;
+                string side = role == CoverRoles.Iade || role == CoverRoles.Iskonto ? CoverBudgetSides.RevenueBudgetComparesi : CoverBudgetSides.ExpenseBudgetReviewsi;
                 Add(Group("G" + group.Code.Replace("Ç", "C").Replace("ç", "c"), group.Name, CoverSections.Gider, group.Code, side, role, kind));
             }
 
-            Add(AntHizmetLine("ANT_HIZMET", SLanguage.GetString("ANT-HİZMET MALİYET TOPLAMI")));
+            Add(AntServiceLine("ANT_HIZMET", SLanguage.GetString("ANT-HİZMET MALİYET TOPLAMI")));
             Add(Formula("GIDER_TOP", SLanguage.GetString("GİDERLER TOPLAMI"), CoverSections.Gider, CoverTemplateKinds.Total, CoverFormats.Money, "GIDER", null, CoverYearRules.Sum));
             Add(Formula("GIDER_KG", SLanguage.GetString("Kg Başına Genel Maliyet"), CoverSections.Alt, CoverTemplateKinds.Ratio, CoverFormats.PerKg, "DIV(GIDER, TONAJ)", "DIV(Y(GIDER_TOP), Y(TONAJ))", CoverYearRules.Formula));
             Add(Formula("AMORT_HARIC_KG", SLanguage.GetString("Amortisman Hariç Kg Mal."), CoverSections.Alt, CoverTemplateKinds.Ratio, CoverFormats.PerKg, "DIV(GIDER - AMORT, TONAJ)", "DIV(Y(GIDER_TOP) - AMORT, Y(TONAJ))", CoverYearRules.Formula));
-            // İcmal: E Bitda kg = Amortisman Hariç Kg
-            Add(Formula("EBITDA_KG", SLanguage.GetString("E Bitda Kg Maliyet"), CoverSections.Alt, CoverTemplateKinds.Ratio, CoverFormats.PerKg, "DIV(GIDER - AMORT, TONAJ)", "DIV(Y(GIDER_TOP) - AMORT, Y(TONAJ))", CoverYearRules.Formula));
+            Add(Formula("EBITDA_KG", SLanguage.GetString("E Bitda Kg Maliyet"), CoverSections.Alt, CoverTemplateKinds.Ratio, CoverFormats.PerKg, "DIV(GIDER - AMORT - FINANS, TONAJ)", "DIV(Y(GIDER_TOP) - AMORT - FINANS, Y(TONAJ))", CoverYearRules.Formula));
             Add(Formula("KAR", SLanguage.GetString("KAR/ZARAR"), CoverSections.Alt, CoverTemplateKinds.Result, CoverFormats.Money, "GELIR - GIDER", null, CoverYearRules.Sum));
             Add(Formula("KAR_AMORT", SLanguage.GetString("Amor. Hariç Kar-Zarar"), CoverSections.Alt, CoverTemplateKinds.Result, CoverFormats.Money, "KAR + AMORT", null, CoverYearRules.Sum));
-            Add(Formula("EBITDA", SLanguage.GetString("E Bitda"), CoverSections.Alt, CoverTemplateKinds.Result, CoverFormats.Money, "KAR + AMORT - FINANS", null, CoverYearRules.Sum));
+            Add(Formula("EBITDA", SLanguage.GetString("E Bitda"), CoverSections.Alt, CoverTemplateKinds.Result, CoverFormats.Money, "KAR + AMORT + FINANS", null, CoverYearRules.Sum));
             Add(Formula("EBITDA_EUR", SLanguage.GetString("E Bitda Euro"), CoverSections.Alt, CoverTemplateKinds.Ratio, CoverFormats.Fx, "DIV(EBITDA, KUR)", "DIV(Y(EBITDA), Y(KUR))", CoverYearRules.Formula));
             Add(Formula("EBITDA_PCT", SLanguage.GetString("E Bitda %"), CoverSections.Alt, CoverTemplateKinds.Ratio, CoverFormats.Rate,
                 "PCT(EBITDA, GELIR - DIGER - ABS(IADE) - ABS(ISKONTO))",
@@ -119,7 +118,7 @@ namespace BudgetManagementModule.Services
 
             List<GroupInfo> groups = LoadAllGroups(companyId);
             HashSet<string> incomeCodes = IncomeCodesFromBudget(companyId);
-            Add(Meta("TONAJ", SLanguage.GetString("AYLIK TONAJ"), CoverSourceKinds.Tonaj, CoverFormats.Qty, CoverYearRules.Sum));
+            Add(Meta("TONAJ", SLanguage.GetString("Aylık Yıkama KG"), CoverSourceKinds.Tonaj, CoverFormats.Qty, CoverYearRules.Sum));
             Add(Meta("KUR", SLanguage.GetString("KUR"), CoverSourceKinds.Kur, CoverFormats.Rate, CoverYearRules.AverageNonZero));
             Add(Header("GELIR_HDR", SLanguage.GetString("GELİRLER"), CoverSections.Gelir));
 
@@ -255,7 +254,7 @@ namespace BudgetManagementModule.Services
             };
         }
 
-        public static CoverTemplateLine AntHizmetLine(string code, string label)
+        public static CoverTemplateLine AntServiceLine(string code, string label)
         {
             return new CoverTemplateLine
             {
@@ -264,8 +263,8 @@ namespace BudgetManagementModule.Services
                 Section = CoverSections.Gider,
                 Kind = CoverTemplateKinds.Detail,
                 Format = CoverFormats.Money,
-                SourceKind = CoverSourceKinds.AntHizmet,
-                BudgetSide = CoverBudgetSides.GiderButcesi,
+                SourceKind = CoverSourceKinds.AntService,
+                BudgetSide = CoverBudgetSides.ExpenseBudgetReviewsi,
                 Role = CoverRoles.Yok,
                 YearRule = CoverYearRules.Sum,
                 InUse = true
@@ -331,7 +330,7 @@ ORDER BY BudgetGroupCode, RecId", BudgetDb.Args("CompanyId", companyId));
             try
             {
                 return new HashSet<string>(
-                    BudgetCoverService.ReadBudget(companyId, DateTime.Today.Year).Groups
+                    BudgetCoverService.ReadBudget(companyId, BudgetSettings.WorkingYear).Groups
                         .Where(g => g.Bucket == CoverBucket.Income).Select(g => g.Code),
                     StringComparer.OrdinalIgnoreCase);
             }
@@ -346,7 +345,7 @@ ORDER BY BudgetGroupCode, RecId", BudgetDb.Args("CompanyId", companyId));
             try
             {
                 return new HashSet<string>(
-                    BudgetCoverService.ReadBudget(companyId, DateTime.Today.Year).Groups
+                    BudgetCoverService.ReadBudget(companyId, BudgetSettings.WorkingYear).Groups
                         .Where(g => g.Bucket == CoverBucket.Expense).Select(g => g.Code),
                     StringComparer.OrdinalIgnoreCase);
             }
@@ -368,7 +367,7 @@ ORDER BY BudgetGroupCode, RecId", BudgetDb.Args("CompanyId", companyId));
         {
             try
             {
-                CoverData data = BudgetCoverService.ReadBudget(companyId, DateTime.Today.Year);
+                CoverData data = BudgetCoverService.ReadBudget(companyId, BudgetSettings.WorkingYear);
                 HashSet<string> codes = new HashSet<string>(
                     data.Groups.Where(g => g.Bucket == CoverBucket.Discount).Select(g => g.Code),
                     StringComparer.OrdinalIgnoreCase);

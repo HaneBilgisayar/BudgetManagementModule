@@ -9,6 +9,8 @@
     <Grid Margin="5">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="150"/>
+            <ColumnDefinition Width="120"/>
+            <ColumnDefinition Width="32"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
@@ -18,8 +20,10 @@
         </Grid.RowDefinitions>
 
         <live:LiveLabel Grid.Row="0" Grid.Column="0" HorizontalAlignment="Right" HorizontalContentAlignment="Right" Padding="2" VerticalContentAlignment="Center" Width="140" Content="{lange:TranslateExtension Bütçe Grubu}"/>
-        <live:LiveComboBoxEdit Grid.Row="0" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="280" ItemsSource="{sye:SBinding Path=Lists[BudgetMainGroupList]}" DisplayMember="BudgetGroupName" ValueMember="RecId" EditValue="{sye:SBinding Field=Erp_GLAccount.BudgetGroupId}"/>
+        <live:LiveTextEdit Name="BudgetGroupCodeEdit" Grid.Row="0" Grid.Column="1" Margin="2,1,1,0" HorizontalAlignment="Left" Width="110" VerticalContentAlignment="Center"/>
+        <live:LiveButton Name="BudgetGroupPickButton" Grid.Row="0" Grid.Column="2" Margin="1,1,1,0" Width="28" MinWidth="28" Content="..." ToolTip="{lange:TranslateExtension Bütçe Ana Grupları}"/>
+        <live:LiveLabel Name="BudgetGroupNameLabel" Grid.Row="0" Grid.Column="3" Margin="5,1,1,0" HorizontalAlignment="Left" VerticalContentAlignment="Center"/>
 
-        <TextBlock Grid.Row="1" Grid.Column="1" Margin="4,6,0,0" TextWrapping="Wrap" Foreground="Gray" Text="{lange:TranslateExtension 6 ile başlayan hesaplara gelir; 7 ile başlayan hesaplara gider tipindeki bütçe grubu seçilebilir.}"/>
+        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="4,6,0,0" TextWrapping="Wrap" Foreground="Gray" Text="{lange:TranslateExtension 6 ile başlayan hesaplara gelir; 7 ile başlayan hesaplara gider tipindeki bütçe grubu seçilebilir.}"/>
     </Grid>
 </UserControl>

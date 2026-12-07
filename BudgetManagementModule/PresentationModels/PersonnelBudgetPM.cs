@@ -187,6 +187,8 @@ GROUP BY ISNULL(i.ProjectId, 0), MONTH(b.StartDate)";
         protected override Dictionary<string, decimal[]> ReadActualMap()
         {
             Dictionary<string, decimal[]> map = new Dictionary<string, decimal[]>();
+            if (!ActualSnapshot.Ensure(BudgetDb.CompanyId, Year))
+                return map;
             foreach (DataRow row in BudgetActualService.ReadByDimension(Year, AccountFilter).Rows)
             {
                 int month = ToInt(row["Mon"]);

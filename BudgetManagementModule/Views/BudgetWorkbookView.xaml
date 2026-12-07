@@ -97,32 +97,32 @@
             <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Yıl}"/>
             <live:LiveComboBoxEdit Width="80" Margin="0,0,12,0" ItemsSource="{Binding YearList}" EditValue="{Binding Year, Mode=TwoWay}"/>
             <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Dönem}"/>
-            <ComboBox Width="100" Margin="0,0,12,0" VerticalAlignment="Center" ItemsSource="{Binding SpanList}" SelectedIndex="{Binding SpanIndex, Mode=TwoWay}"/>
+            <live:LiveComboBoxEdit Width="100" Height="23" Margin="0,0,12,0" VerticalAlignment="Center" ItemsSource="{Binding SpanList}" SelectedIndex="{Binding SpanIndex, Mode=TwoWay}"/>
             <StackPanel Orientation="Horizontal" Visibility="{Binding HasLayout, Converter={StaticResource BoolToVisibility}}">
                 <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Veri gösterim şekli}"/>
-                <ComboBox Width="90" Margin="0,0,12,0" VerticalAlignment="Center" ItemsSource="{Binding LayoutList}" SelectedIndex="{Binding LayoutIndex, Mode=TwoWay}"/>
+                <live:LiveComboBoxEdit Width="90" Height="23" Margin="0,0,12,0" VerticalAlignment="Center" ItemsSource="{Binding LayoutList}" SelectedIndex="{Binding LayoutIndex, Mode=TwoWay}"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Visibility="{Binding HasCompareType, Converter={StaticResource BoolToVisibility}}">
                 <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Bütçe tipi}"/>
-                <ComboBox Width="250" Margin="0,0,12,0" VerticalAlignment="Center" ItemsSource="{Binding CompareTypeList}" SelectedIndex="{Binding CompareTypeIndex, Mode=TwoWay}"/>
+                <live:LiveComboBoxEdit Width="250" Height="23" Margin="0,0,12,0" VerticalAlignment="Center" ItemsSource="{Binding CompareTypeList}" SelectedIndex="{Binding CompareTypeIndex, Mode=TwoWay}"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Visibility="{Binding HasRowFilters, Converter={StaticResource BoolToVisibility}}">
-                <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Bütçe 0 gelmeyecek}" IsChecked="{Binding HideZeroBudget, Mode=TwoWay}"/>
-                <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Fiili 0 gelmeyecek}" IsChecked="{Binding HideZeroActual, Mode=TwoWay}"/>
-                <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Hareketsizler Gelmesin}" IsChecked="{Binding HideIdle, Mode=TwoWay}"/>
+                <live:LiveCheckEdit VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Bütçe 0 gelmeyecek}" IsChecked="{Binding HideZeroBudget, Mode=TwoWay}"/>
+                <live:LiveCheckEdit VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Fiili 0 gelmeyecek}" IsChecked="{Binding HideZeroActual, Mode=TwoWay}"/>
+                <live:LiveCheckEdit VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Hareketsizler Gelmesin}" IsChecked="{Binding HideIdle, Mode=TwoWay}"/>
             </StackPanel>
-            <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Sıfır bakiyeler gelmesin}" IsChecked="{Binding HideZeroBalance, Mode=TwoWay}"
+            <live:LiveCheckEdit VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Sıfır bakiyeler gelmesin}" IsChecked="{Binding HideZeroBalance, Mode=TwoWay}"
                       Visibility="{Binding HasBalanceFilter, Converter={StaticResource BoolToVisibility}}"/>
             <StackPanel Orientation="Horizontal" Visibility="{Binding HasAccountToggles, Converter={StaticResource BoolToVisibility}}">
-                <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Ana grup}" IsChecked="{Binding ShowMainGroup, Mode=TwoWay}"/>
-                <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Masraf yeri}" IsChecked="{Binding ShowCostCenter, Mode=TwoWay}"/>
+                <live:LiveCheckEdit VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Ana grup}" IsChecked="{Binding ShowMainGroup, Mode=TwoWay}"/>
+                <live:LiveCheckEdit VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Masraf yeri}" IsChecked="{Binding ShowCostCenter, Mode=TwoWay}"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Visibility="{Binding HasMeasures, Converter={StaticResource BoolToVisibility}}">
-                <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Tutar}" IsChecked="{Binding ShowAmount, Mode=TwoWay}"/>
-                <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Tonaj}" IsChecked="{Binding ShowQuantity, Mode=TwoWay}"/>
-                <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Fiyat}" IsChecked="{Binding ShowPrice, Mode=TwoWay}"/>
+                <live:LiveCheckEdit VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Tutar}" IsChecked="{Binding ShowAmount, Mode=TwoWay}"/>
+                <live:LiveCheckEdit VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Yıkama KG}" IsChecked="{Binding ShowQuantity, Mode=TwoWay}"/>
+                <live:LiveCheckEdit VerticalAlignment="Center" Margin="0,0,10,0" Content="{lange:TranslateExtension Fiyat}" IsChecked="{Binding ShowPrice, Mode=TwoWay}"/>
             </StackPanel>
-            <live:LiveButton MinWidth="110" Margin="6,0,6,0" Content="{lange:TranslateExtension 'Veri alma (Fiili)'}" Command="{Binding CmdList[WorkbookActualCommand]}"
+            <live:LiveButton MinWidth="110" Margin="6,0,6,0" Content="{lange:TranslateExtension 'Veri alma (Fiili)'}" IsEnabled="{Binding CanUpdateActual}" Command="{Binding CmdList[WorkbookActualCommand]}"
                              Visibility="{Binding HasActualButton, Converter={StaticResource BoolToVisibility}}"/>
             <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Yenile}" Command="{Binding CmdList[WorkbookRefreshCommand]}"/>
             <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Önizleme}" Command="{Binding CmdList[WorkbookPreviewCommand]}"/>
@@ -136,7 +136,7 @@
         </WrapPanel>
 
         <WrapPanel Grid.Row="1" Margin="5,0,5,4" Orientation="Horizontal" Visibility="{Binding IsSeasonal, Converter={StaticResource BoolToVisibility}}">
-            <CheckBox Margin="0,0,14,0" FontWeight="SemiBold" Content="{lange:TranslateExtension Tüm aylar}" IsChecked="{Binding AllMonths, Mode=TwoWay}"/>
+            <live:LiveCheckEdit Margin="0,0,14,0" VerticalAlignment="Center" Content="{lange:TranslateExtension Tüm aylar}" IsChecked="{Binding AllMonths, Mode=TwoWay}"/>
             <ItemsControl ItemsSource="{Binding MonthChoices}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -145,7 +145,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <CheckBox Margin="0,0,10,0" Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+                        <live:LiveCheckEdit Margin="0,0,10,0" VerticalAlignment="Center" Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -178,20 +178,19 @@
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <dxg:GridControl Grid.Row="3" x:Name="gridWorkbook" Margin="5,0,5,0" SelectionMode="Cell">
-            <dxg:GridControl.View>
-                <dxg:TableView AllowEditing="False"
-                               ShowGroupPanel="False"
-                               ShowIndicator="False"
-                               AllowSorting="False"
-                               AllowGrouping="False"
-                               AllowColumnFiltering="False"
-                               AutoWidth="False"
-                               NavigationStyle="Cell"
-                               ShowHorizontalLines="True"
-                               ShowVerticalLines="True"/>
-            </dxg:GridControl.View>
-        </dxg:GridControl>
+        <live:LiveGridControl Grid.Row="3" x:Name="gridWorkbook" Margin="5,0,5,0" SelectionMode="Cell"
+                              EnableSaveLayout="False" AllowNewRow="False" AllowDeleteRow="False">
+            <live:LiveGridControl.View>
+                <live:ReceiptView AllowEditing="False"
+                                  ShowGroupPanel="False"
+                                  ShowIndicator="False"
+                                  AutoWidth="False"
+                                  NavigationStyle="Cell"
+                                  UseEvenRowBackground="False"
+                                  ShowHorizontalLines="True"
+                                  ShowVerticalLines="True"/>
+            </live:LiveGridControl.View>
+        </live:LiveGridControl>
 
         <ItemsControl Grid.Row="4" Margin="5,4,5,0" ItemsSource="{Binding FooterLines}"
                       Visibility="{Binding HasFooter, Converter={StaticResource BoolToVisibility}}">

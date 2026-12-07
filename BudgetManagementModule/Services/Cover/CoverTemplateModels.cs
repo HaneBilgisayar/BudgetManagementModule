@@ -36,13 +36,13 @@ namespace BudgetManagementModule.Services
         public const string SalesAmount = "SalesAmount";
         public const string Formula = "Formula";
         /// <summary>Kapak İcmal hizmet satırı: ANT-HİZMET 740 aylık toplamı (6800 dahil değil).</summary>
-        public const string AntHizmet = "AntHizmet";
+        public const string AntService = "AntService";
     }
 
     public static class CoverBudgetSides
     {
-        public const string GelirButcesi = "GelirButcesi";
-        public const string GiderButcesi = "GiderButcesi";
+        public const string RevenueBudgetComparesi = "RevenueBudgetComparesi";
+        public const string ExpenseBudgetReviewsi = "ExpenseBudgetReviewsi";
         public const string HerIkisi = "HerIkisi";
         public const string Yok = "Yok";
     }

@@ -10,8 +10,10 @@ namespace BudgetManagementModule.Services
 {
     /// <summary>
     /// Bütçe Detay Raporu. Üç şekil aynı satır iskeletini kullanır.
-    /// GDTOP ve GÇTOP, parametredeki toplam formüllerinden gelir. GD04 ve GD06 yazılmaz.
+    /// GDTOP ve GÇTOP, parametredeki toplam formüllerinden gelir.
+    /// Kullanımdaki her GL, GD ve GÇ kartı satırdır. İşlem yoksa tutar sıfır yazılır.
     /// GL ve GD yalnız 6 ile başlayan hesaplardan gelir. GÇ yalnız 7 ile başlayan hesaplardan gelir.
+    /// Fiili GÇ ve GD, borç eksi alacaktır. Eksi net eksi yazılır. Mutlak değer alınmaz.
     /// 6800 Yemekhane şirket toplamına girmez. Seçili proje sekmesi kendi satırını okur.
     /// E Bitda Kg, (GÇTOP − GÇ32 − GÇ33) / Aylık Yıkama KG. Finansman GÇ33, kur farkı GÇ34'tür.
     /// </summary>
@@ -47,6 +49,7 @@ namespace BudgetManagementModule.Services
             public int CompanyId;
             public int Year;
             public bool ActualReady;
+            public bool SignedGc;
             public string Projects;
             public Book Book;
         }
@@ -57,6 +60,7 @@ namespace BudgetManagementModule.Services
             public int CompanyId;
             public int Year;
             public bool ActualReady;
+            public bool Signed;
             public Book Core;
         }
 
@@ -83,6 +87,7 @@ namespace BudgetManagementModule.Services
             public double Width;
             public bool Amount;
             public bool Sapma;
+            public bool Frozen;
         }
 
         public sealed class CalcRow
@@ -154,7 +159,13 @@ namespace BudgetManagementModule.Services
 
         public static Book Load(int companyId, int year, bool actualReady)
         {
-            return Load(companyId, year, actualReady, null);
+            return Load(companyId, year, actualReady, null, false);
+        }
+
+        /// <summary>Bütçe Detay Raporu. Fiili GÇ tutarı borç eksi alacaktır, eksi net durur.</summary>
+        public static Book LoadDetail(int companyId, int year, bool actualReady)
+        {
+            return Load(companyId, year, actualReady, null, true);
         }
 
         /// <summary>Bu şirket ve yılın bütün kitaplarını düşürür. Yenile ve Veri Al bunu çağırır.</summary>
@@ -231,8 +242,8 @@ namespace BudgetManagementModule.Services
             ReadTonaj(created, companyId, year, true, closeId);
             ReadKur(created, companyId, year, true, closeId);
             ReadIncome(created, companyId, year, true, closeId);
-            ReadExpense(created, companyId, year, false, null);
-            ReadExpense(created, companyId, year, true, null, closeId);
+            ReadExpense(created, companyId, year, false, null, false);
+            ReadExpense(created, companyId, year, true, null, false, closeId);
             return created;
         }
 
@@ -266,7 +277,7 @@ SELECT DISTINCT Code FROM (
             return codes.ToArray();
         }
 
-        static Book Load(int companyId, int year, bool actualReady, IReadOnlyCollection<string> expenseProjects)
+        static Book Load(int companyId, int year, bool actualReady, IReadOnlyCollection<string> expenseProjects, bool signedGc = false)
         {
             if (companyId <= 0 || year <= 0)
                 return new Book { Year = year, ActualReady = actualReady };
@@ -274,25 +285,25 @@ SELECT DISTINCT Code FROM (
             int stamp;
             lock (BookGate)
             {
-                Book hit = FindBook(companyId, year, actualReady, projects);
+                Book hit = FindBook(companyId, year, actualReady, projects, signedGc);
                 if (hit != null)
                     return hit;
                 stamp = BookStamp;
             }
-            Book created = Assemble(companyId, year, actualReady, expenseProjects, projects, stamp);
+            Book created = Assemble(companyId, year, actualReady, expenseProjects, projects, stamp, signedGc);
             lock (BookGate)
             {
                 if (stamp != BookStamp)
                     return created;
-                Book hit = FindBook(companyId, year, actualReady, projects);
+                Book hit = FindBook(companyId, year, actualReady, projects, signedGc);
                 if (hit != null)
                     return hit;
-                Hold(companyId, year, actualReady, projects, created);
+                Hold(companyId, year, actualReady, projects, signedGc, created);
                 return created;
             }
         }
 
-        static Book Assemble(int companyId, int year, bool actualReady, IReadOnlyCollection<string> expenseProjects, string projects, int stamp)
+        static Book Assemble(int companyId, int year, bool actualReady, IReadOnlyCollection<string> expenseProjects, string projects, int stamp, bool signedGc)
         {
             Book budgetSeed = null;
             Book coreSeed = null;
@@ -301,18 +312,18 @@ SELECT DISTINCT Code FROM (
             {
                 if (actualReady)
                 {
-                    Book budget = FindBook(companyId, year, false, projects);
+                    Book budget = FindBook(companyId, year, false, projects, false);
                     if (budget != null)
                         budgetSeed = CopyBook(budget);
                 }
                 if (budgetSeed == null)
                 {
-                    Book core = FindCore(companyId, year, actualReady);
+                    Book core = FindCore(companyId, year, actualReady, signedGc);
                     if (core != null)
                         coreSeed = CopyBook(core);
                     else if (actualReady)
                     {
-                        Book prior = FindCore(companyId, year, false);
+                        Book prior = FindCore(companyId, year, false, false);
                         if (prior != null)
                         {
                             coreSeed = CopyBook(prior);
@@ -324,15 +335,15 @@ SELECT DISTINCT Code FROM (
             if (budgetSeed != null)
             {
                 budgetSeed.ActualReady = true;
-                ReadActual(budgetSeed, companyId, year, expenseProjects);
-                StoreCore(companyId, year, true, budgetSeed, stamp);
+                ReadActual(budgetSeed, companyId, year, expenseProjects, signedGc);
+                StoreCore(companyId, year, true, budgetSeed, stamp, signedGc);
                 return budgetSeed;
             }
             if (coreSeed != null && !budgetCore)
             {
-                ReadExpense(coreSeed, companyId, year, false, expenseProjects);
+                ReadExpense(coreSeed, companyId, year, false, expenseProjects, false);
                 if (actualReady)
-                    ReadExpense(coreSeed, companyId, year, true, expenseProjects);
+                    ReadExpense(coreSeed, companyId, year, true, expenseProjects, signedGc);
                 return coreSeed;
             }
             if (coreSeed != null)
@@ -340,11 +351,11 @@ SELECT DISTINCT Code FROM (
                 coreSeed.ActualReady = true;
                 ReadTonaj(coreSeed, companyId, year, true);
                 ReadKur(coreSeed, companyId, year, true);
-                ReadIncome(coreSeed, companyId, year, true);
-                StoreCore(companyId, year, true, coreSeed, stamp);
-                ReadExpense(coreSeed, companyId, year, false, expenseProjects);
+                ReadIncome(coreSeed, companyId, year, true, 0, signedGc);
+                StoreCore(companyId, year, true, coreSeed, stamp, signedGc);
+                ReadExpense(coreSeed, companyId, year, false, expenseProjects, false);
                 if (actualReady)
-                    ReadExpense(coreSeed, companyId, year, true, expenseProjects);
+                    ReadExpense(coreSeed, companyId, year, true, expenseProjects, signedGc);
                 return coreSeed;
             }
             Book created = new Book { Year = year, ActualReady = actualReady };
@@ -356,42 +367,44 @@ SELECT DISTINCT Code FROM (
             {
                 ReadTonaj(created, companyId, year, true);
                 ReadKur(created, companyId, year, true);
-                ReadIncome(created, companyId, year, true);
+                ReadIncome(created, companyId, year, true, 0, signedGc);
             }
-            StoreCore(companyId, year, actualReady, created, stamp);
-            ReadExpense(created, companyId, year, false, expenseProjects);
+            StoreCore(companyId, year, actualReady, created, stamp, signedGc);
+            ReadExpense(created, companyId, year, false, expenseProjects, false);
             if (actualReady)
-                ReadExpense(created, companyId, year, true, expenseProjects);
+                ReadExpense(created, companyId, year, true, expenseProjects, signedGc);
             return created;
         }
 
-        static void ReadActual(Book book, int companyId, int year, IReadOnlyCollection<string> expenseProjects)
+        static void ReadActual(Book book, int companyId, int year, IReadOnlyCollection<string> expenseProjects, bool signedGc)
         {
             ReadTonaj(book, companyId, year, true);
             ReadKur(book, companyId, year, true);
-            ReadIncome(book, companyId, year, true);
-            ReadExpense(book, companyId, year, true, expenseProjects);
+            ReadIncome(book, companyId, year, true, 0, signedGc);
+            ReadExpense(book, companyId, year, true, expenseProjects, signedGc);
         }
 
-        static Book FindBook(int companyId, int year, bool actualReady, string projects)
+        static Book FindBook(int companyId, int year, bool actualReady, string projects, bool signedGc)
         {
             foreach (HeldBook held in HeldBooks)
             {
-                if (held.CompanyId == companyId && held.Year == year && held.ActualReady == actualReady && held.Projects == projects)
+                if (held.CompanyId == companyId && held.Year == year && held.ActualReady == actualReady && held.Projects == projects
+                    && (!actualReady || held.SignedGc == signedGc))
                     return held.Book;
             }
             return null;
         }
 
-        static void Hold(int companyId, int year, bool actualReady, string projects, Book book)
+        static void Hold(int companyId, int year, bool actualReady, string projects, bool signedGc, Book book)
         {
-            if (FindBook(companyId, year, actualReady, projects) != null)
+            if (FindBook(companyId, year, actualReady, projects, signedGc) != null)
                 return;
             HeldBooks.Add(new HeldBook
             {
                 CompanyId = companyId,
                 Year = year,
                 ActualReady = actualReady,
+                SignedGc = signedGc,
                 Projects = projects,
                 Book = book
             });
@@ -406,29 +419,31 @@ SELECT DISTINCT Code FROM (
             }
         }
 
-        static Book FindCore(int companyId, int year, bool actualReady)
+        static Book FindCore(int companyId, int year, bool actualReady, bool signed)
         {
             foreach (CompanyCore core in HeldCores)
             {
-                if (core.CompanyId == companyId && core.Year == year && core.ActualReady == actualReady)
+                if (core.CompanyId == companyId && core.Year == year && core.ActualReady == actualReady
+                    && (!actualReady || core.Signed == signed))
                     return core.Core;
             }
             return null;
         }
 
-        static void StoreCore(int companyId, int year, bool actualReady, Book source, int stamp)
+        static void StoreCore(int companyId, int year, bool actualReady, Book source, int stamp, bool signed)
         {
             Book copy = CopyBook(source);
             copy.Expense = new List<Fact>();
             lock (BookGate)
             {
-                if (stamp != BookStamp || FindCore(companyId, year, actualReady) != null)
+                if (stamp != BookStamp || FindCore(companyId, year, actualReady, signed) != null)
                     return;
                 HeldCores.Add(new CompanyCore
                 {
                     CompanyId = companyId,
                     Year = year,
                     ActualReady = actualReady,
+                    Signed = actualReady && signed,
                     Core = copy
                 });
                 while (HeldCores.Count > BookCap)
@@ -712,7 +727,7 @@ SELECT DISTINCT Code FROM (
                 codes.Add(Norm(code));
             foreach (string code in book.GdActual.Keys)
                 codes.Add(Norm(code));
-            List<string> ordered = codes.Where(code => code.StartsWith("GD", StringComparison.OrdinalIgnoreCase) && !IsRetiredGd(code)).ToList();
+            List<string> ordered = codes.Where(code => code.StartsWith("GD", StringComparison.OrdinalIgnoreCase)).ToList();
             ordered.Sort((left, right) => string.Compare(NumberKey(left), NumberKey(right), StringComparison.Ordinal));
             foreach (string code in ordered)
             {
@@ -1220,40 +1235,41 @@ SELECT DISTINCT Code FROM (
         {
             List<Column> list = new List<Column>();
             if (shape != ShapeGroup)
-                list.Add(new Column { Field = "Marker", Caption = "Satır", Width = 120 });
-            list.Add(new Column { Field = "Code", Caption = "Kod", Width = 120 });
-            list.Add(new Column { Field = "Name", Caption = "Kalem", Width = 240 });
+                list.Add(new Column { Field = "Marker", Caption = "Satır", Width = 120, Frozen = true });
+            list.Add(new Column { Field = "Code", Caption = "Kod", Width = 120, Frozen = true });
+            list.Add(new Column { Field = "Name", Caption = "Kalem", Width = 240, Frozen = true });
             if (shape == ShapeAccount)
-                list.Add(new Column { Field = "Account", Caption = "Hesap", Width = 120 });
+                list.Add(new Column { Field = "Account", Caption = "Hesap", Width = 120, Frozen = true });
             bool both = options.ValueMode == ViewBoth;
+            string side = options.ValueMode == ViewBudget ? "Bütçe" : "Fiili";
             if (columns.Length == 0)
             {
-                AddValueColumns(list, "Total", "Toplam", both);
+                AddValueColumns(list, "Total", "Toplam", both, side);
                 return list;
             }
             foreach (int month in columns)
             {
                 string name = MonthNames[month];
                 if (both)
-                    AddValueColumns(list, "M" + month.ToString(CultureInfo.InvariantCulture), name, true);
+                    AddValueColumns(list, "M" + month.ToString(CultureInfo.InvariantCulture), name, true, side);
                 else
                     list.Add(new Column
                     {
                         Field = "M" + month.ToString(CultureInfo.InvariantCulture),
-                        Caption = name,
+                        Caption = name + "\n" + side,
                         Width = 110,
                         Amount = true
                     });
             }
-            AddValueColumns(list, "Total", "Toplam", both);
+            AddValueColumns(list, "Total", "Toplam", both, side);
             return list;
         }
 
-        static void AddValueColumns(List<Column> list, string field, string caption, bool both)
+        static void AddValueColumns(List<Column> list, string field, string caption, bool both, string side)
         {
             if (!both)
             {
-                list.Add(new Column { Field = field, Caption = caption, Width = 120, Amount = true });
+                list.Add(new Column { Field = field, Caption = caption + "\n" + side, Width = 120, Amount = true });
                 return;
             }
             string suffix = field == "Total" ? "" : field.Substring(1);
@@ -1261,10 +1277,10 @@ SELECT DISTINCT Code FROM (
             string actualField = field == "Total" ? "ActualTotal" : "A" + suffix;
             string diffField = field == "Total" ? "DiffTotal" : "D" + suffix;
             string rateField = field == "Total" ? "SapmaPct" : "S" + suffix + "Pct";
-            list.Add(new Column { Field = budgetField, Caption = caption + " Bütçe", Width = 120, Amount = true });
-            list.Add(new Column { Field = actualField, Caption = caption + " Fiili", Width = 120, Amount = true });
-            list.Add(new Column { Field = diffField, Caption = caption + " Fark", Width = 110, Amount = true });
-            list.Add(new Column { Field = rateField, Caption = caption + " Sapma", Width = 90, Amount = true, Sapma = true });
+            list.Add(new Column { Field = budgetField, Caption = caption + "\nBütçe", Width = 120, Amount = true });
+            list.Add(new Column { Field = actualField, Caption = caption + "\nFiili", Width = 120, Amount = true });
+            list.Add(new Column { Field = diffField, Caption = caption + "\nFark", Width = 110, Amount = true });
+            list.Add(new Column { Field = rateField, Caption = caption + "\nSapma", Width = 90, Amount = true, Sapma = true });
         }
 
         static DataTable Grid(List<Line> lines, List<Column> columns, Options options, int[] months, int[] window)
@@ -1555,7 +1571,7 @@ WHERE b.CompanyId = @C AND b.BudgetType = @T
             }
         }
 
-        static void ReadIncome(Book book, int companyId, int year, bool actual, long closeId = 0)
+        static void ReadIncome(Book book, int companyId, int year, bool actual, long closeId = 0, bool signedGd = false)
         {
             string sql = actual
                 ? @"
@@ -1599,10 +1615,10 @@ GROUP BY ISNULL(g.BudgetGroupCode, N''), ISNULL(g.BudgetGroupName, N''),
             DataTable table = BudgetDb.Query(actual ? (closeId > 0 ? "DetailIncomeC" : "DetailIncomeA") : "DetailIncomeB", sql,
                 ActualArgs(companyId, year, (int)BudgetManagementConsts.GLAccountBudgetType, actual ? closeId : 0));
             foreach (DataRow row in table.Rows)
-                AbsorbIncome(book, row, actual);
+                AbsorbIncome(book, row, actual, signedGd);
         }
 
-        static void AbsorbIncome(Book book, DataRow row, bool actual)
+        static void AbsorbIncome(Book book, DataRow row, bool actual, bool signedGd)
         {
             int month = BudgetDb.Int(row["Ay"]);
             if (month < 1 || month > 12)
@@ -1618,7 +1634,8 @@ GROUP BY ISNULL(g.BudgetGroupCode, N''), ISNULL(g.BudgetGroupName, N''),
                 return;
             if (group.StartsWith("GD", StringComparison.OrdinalIgnoreCase) && BudgetCdTypeRules.Digits(account).StartsWith("6", StringComparison.Ordinal))
             {
-                AddBag(book, group, groupName, month, Math.Abs(amount), actual);
+                decimal gd = actual ? -amount : amount;
+                AddBag(book, group, groupName, month, gd, actual);
                 if (!KeepIncome(account))
                     return;
             }
@@ -1655,7 +1672,7 @@ GROUP BY ISNULL(g.BudgetGroupCode, N''), ISNULL(g.BudgetGroupName, N''),
             return code + " AS GroupCode, " + name + " AS GroupName";
         }
 
-        static void ReadExpense(Book book, int companyId, int year, bool actual, IReadOnlyCollection<string> expenseProjects, long closeId = 0)
+        static void ReadExpense(Book book, int companyId, int year, bool actual, IReadOnlyCollection<string> expenseProjects, bool signedGc, long closeId = 0)
         {
             string actualGroup = ExpenseGroupSql("ag.BudgetGroupCode", "ag.BudgetGroupName", "i.BudgetGroupCode", "i.BudgetGroupName", true);
             string actualGroupBy = ExpenseGroupSql("ag.BudgetGroupCode", "ag.BudgetGroupName", "i.BudgetGroupCode", "i.BudgetGroupName", false);
@@ -1718,18 +1735,16 @@ GROUP BY ISNULL(c.CostCenterCode, N''), ISNULL(c.CostCenterName, N''),
                 args["CloseId"] = closeId;
             DataTable table = BudgetDb.Query(actual ? (closeId > 0 ? "DetailExpenseC" : "DetailExpenseA") : "DetailExpenseB", sql, args);
             foreach (DataRow row in table.Rows)
-                AbsorbExpense(book, row, actual);
+                AbsorbExpense(book, row, actual, signedGc);
         }
 
-        static void AbsorbExpense(Book book, DataRow row, bool actual)
+        static void AbsorbExpense(Book book, DataRow row, bool actual, bool signedGc)
         {
             int month = BudgetDb.Int(row["Ay"]);
             if (month < 1 || month > 12)
                 return;
             string group = Norm(BudgetDb.Str(row["GroupCode"]));
-            decimal amount = Math.Abs(BudgetDb.Dec(row["Amt"]));
-            if (IsRetiredGd(group))
-                return;
+            decimal amount = BudgetDb.Dec(row["Amt"]);
             PlaceExpenseGroup(
                 book,
                 group,
@@ -2105,11 +2120,6 @@ GROUP BY ISNULL(c.CostCenterCode, N''), ISNULL(c.CostCenterName, N''),
             return code.StartsWith("GL", StringComparison.OrdinalIgnoreCase) || code.StartsWith("GD", StringComparison.OrdinalIgnoreCase);
         }
 
-        static bool IsRetiredGd(string code)
-        {
-            return code.Equals("GD04", StringComparison.OrdinalIgnoreCase) || code.Equals("GD06", StringComparison.OrdinalIgnoreCase);
-        }
-
         static string IncomeKey(string code)
         {
             code = Norm(code);
@@ -2229,6 +2239,18 @@ GROUP BY ISNULL(c.CostCenterCode, N''), ISNULL(c.CostCenterName, N''),
         }
 
         /// <summary>
+        /// Fiili İcmal ana grup gideri. GÇ satırları ve giderler toplamı,
+        /// Bütçe Detay Raporunun imzalı fiili tutarıdır.
+        /// </summary>
+        public static List<BudgetReportResultRow> ExpenseGroupRows(int companyId, int year, bool actualReady)
+        {
+            Book book = LoadDetail(companyId, year, actualReady);
+            List<Line> lines = BuildLines(book, ShapeGroup);
+            ApplyFormulas(lines);
+            return Publish(lines, SelectExpenseGroups(lines));
+        }
+
+        /// <summary>
         /// Fiili İcmal başı. İlk iki satır yıkama kg ve kurdur.
         /// Ardından GL grupları, gelir toplamı, GD grupları ve GD toplamı gelir.
         /// </summary>
@@ -2289,6 +2311,14 @@ GROUP BY ISNULL(c.CostCenterCode, N''), ISNULL(c.CostCenterName, N''),
             Take(list, rows, "EBITDA");
             Take(list, rows, "EBITDA_EUR");
             Take(list, rows, "EBITDA_PCT");
+            return list;
+        }
+
+        static List<Line> SelectExpenseGroups(List<Line> rows)
+        {
+            List<Line> list = new List<Line>();
+            AddPrefixed(list, rows, "G:");
+            Take(list, rows, "GIDER_TOP_ALT");
             return list;
         }
 

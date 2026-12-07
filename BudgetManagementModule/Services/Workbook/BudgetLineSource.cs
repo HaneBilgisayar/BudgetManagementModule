@@ -34,8 +34,8 @@ namespace BudgetManagementModule.Services.Workbook
 
     /// <summary>
     /// Rapor kitabı gider/gelir kaynağı. Bütçe: tip 2, yıl aralığı, onaylı satır, hesap COALESCE(ItemId, AccountId).
-    /// Gider: hesap kodu 6 ile başlamayanlar; fiili borç − alacak ve yalnız bütçede karşılığı olan anahtara yazılır.
-    /// Gelir: 6 ile başlayan hesaplar; fiili alacak − borç; bütçesi olmayan fişli hesaplar masraf yeri ve proje boş olarak eklenir.
+    /// Gider (GÇ): yalnız 7’li hesap; fiili borç − alacak ve yalnız bütçede karşılığı olan anahtara yazılır.
+    /// Gelir (GD): yalnız 6’lı hesap; fiili alacak − borç; bütçesi olmayan fişli hesaplar masraf yeri ve proje boş olarak eklenir.
     /// Bütçe satırları anahtar başına toplandığı için fiili her anahtarda bir kez sayılır.
     /// </summary>
     public static class BudgetLineSource
@@ -54,8 +54,7 @@ namespace BudgetManagementModule.Services.Workbook
         {
             string accountFilter = income
                 ? " AND a.AccountCode >= N'6' AND a.AccountCode < N'7'"
-                : " AND (a.AccountCode < N'6' OR a.AccountCode >= N'7')";
-            byte cdType = income ? BudgetManagementConsts.CDTypeIncome : BudgetManagementConsts.CDTypeExpense;
+                : " AND a.AccountCode >= N'7' AND a.AccountCode < N'8'";
             string orderColumn = BudgetGroupOrder.Column(income);
             string unbudgeted = income ? @"
   UNION ALL
@@ -84,15 +83,16 @@ namespace BudgetManagementModule.Services.Workbook
     AND i.StartDate >= DATEFROMPARTS(@Year, 1, 1) AND i.StartDate < DATEFROMPARTS(@Year + 1, 1, 1)" + BudgetWriter.ActiveBudgetFilter + BudgetSettings.PersonnelLikeSql("a", true) + @"
   GROUP BY MONTH(i.StartDate), COALESCE(NULLIF(i.ItemId, 0), i.AccountId), ISNULL(i.ProjectId, 0)") + @"
 ), Act AS (
-  SELECT MONTH(i.StartDate) AS Mon, COALESCE(NULLIF(i.ItemId, 0), i.AccountId) AS AccountId,
-         ISNULL(i.CostCenterId, 0) AS CostCenterId, ISNULL(i.ProjectId, 0) AS ProjectId, SUM(ISNULL(i.Amount, 0)) AS Amount
-  FROM Erp_BudgetItem i WITH (NOLOCK)
-  INNER JOIN Erp_Budget b WITH (NOLOCK) ON b.RecId = i.BudgetId
-  INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = COALESCE(NULLIF(i.ItemId, 0), i.AccountId)
-  WHERE b.CompanyId = @CompanyId AND b.BudgetType = @ActualType AND i.Pax IS NULL
-    AND ISNULL(i.CDType, @CDType) = @CDType
-    AND i.StartDate >= DATEFROMPARTS(@Year, 1, 1) AND i.StartDate < DATEFROMPARTS(@Year + 1, 1, 1)" + BudgetWriter.ActiveBudgetFilter + accountFilter + @"
-  GROUP BY MONTH(i.StartDate), COALESCE(NULLIF(i.ItemId, 0), i.AccountId), ISNULL(i.CostCenterId, 0), ISNULL(i.ProjectId, 0)
+  SELECT i.FiscalMonth AS Mon, i.AccountId,
+         ISNULL(i.CostCenterId, 0) AS CostCenterId, ISNULL(i.ProjectId, 0) AS ProjectId,
+         SUM(CASE WHEN i.ItemType = " + BudgetManagementConsts.ActualItemExpense + @" THEN ISNULL(i.Debit, 0) - ISNULL(i.Credit, 0) ELSE ISNULL(i.Credit, 0) - ISNULL(i.Debit, 0) END) AS Amount
+  FROM Erp_BudgetActualItem i WITH (NOLOCK)
+  INNER JOIN Erp_BudgetActual h WITH (NOLOCK) ON h.RecId = i.BudgetActualId
+  INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = i.AccountId
+  WHERE h.CompanyId = @CompanyId AND h.FiscalYear = @Year
+    AND ISNULL(h.IsDeleted, 0) = 0 AND ISNULL(h.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0
+    AND i.ItemType = @ItemType AND i.FiscalMonth BETWEEN 1 AND 12" + accountFilter + @"
+  GROUP BY i.FiscalMonth, i.AccountId, ISNULL(i.CostCenterId, 0), ISNULL(i.ProjectId, 0)
 ), Keys AS (
   SELECT b.Mon, b.AccountId, b.CostCenterId, b.ProjectId, CAST(b.Amount AS DECIMAL(28,8)) AS Budget, CAST(ISNULL(x.Amount, 0) AS DECIMAL(28,8)) AS Actual, CAST(1 AS BIT) AS HasBudget
   FROM Bud b
@@ -114,8 +114,7 @@ WHERE k.Mon BETWEEN 1 AND 12";
                 "CompanyId", companyId, "Year", year,
                 "BudgetType", BudgetManagementConsts.GLAccountBudgetType,
                 "PersonnelType", BudgetManagementConsts.PersonnelBudgetType,
-                "ActualType", BudgetManagementConsts.ActualBudgetType,
-                "CDType", cdType));
+                "ItemType", income ? 2 : 3));
             return table.Rows.Cast<DataRow>().Select(r => new BudgetLine
             {
                 Month = BudgetDb.Int(r["Mon"]),

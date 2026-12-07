@@ -147,7 +147,7 @@ namespace BudgetManagementModule.Services
                     tokens.Add(text.Substring(start, i - start));
                     continue;
                 }
-                throw new InvalidOperationException("Geçersiz karakter: " + c);
+                throw new InvalidOperationException("Geçersiz karakter: " + SheetFormula.Describe(c));
             }
             return tokens;
         }

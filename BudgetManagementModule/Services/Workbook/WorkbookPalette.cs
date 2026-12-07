@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using BudgetManagementModule.Services;
 
 namespace BudgetManagementModule.Services.Workbook
 {
@@ -126,10 +127,29 @@ namespace BudgetManagementModule.Services.Workbook
         /// <summary>Satırın görünümü: tip rengi varsa o, yoksa ton rengi; ikisi de yoksa null.</summary>
         public static RowLook Look(WorkbookTheme theme, string kind, string tone)
         {
-            if (!string.IsNullOrEmpty(kind) && Kinds(theme).TryGetValue(kind, out RowLook look))
+            RowLook variance = VarianceLook(tone);
+            if (variance != null)
+                return variance;
+            ReportSectionPaint.Section section = ReportSectionPaint.Color(tone, BudgetManagementModule.Common.BudgetDb.CompanyId);
+            if (section != null)
+                return new RowLook(section.Back, section.Fore, section.Bold ? "Bold" : null);
+            if (!string.IsNullOrEmpty(tone) && Tones(theme).TryGetValue(tone, out RowLook look))
                 return look;
-            if (!string.IsNullOrEmpty(tone) && Tones(theme).TryGetValue(tone, out look))
+            if (!string.IsNullOrEmpty(kind) && Kinds(theme).TryGetValue(kind, out look))
                 return look;
+            return null;
+        }
+
+        static RowLook VarianceLook(string tone)
+        {
+            if (tone == WorkbookTones.Over)
+                return new RowLook("#FECACA");
+            if (tone == WorkbookTones.Under)
+                return new RowLook("#BBF7D0");
+            if (tone == WorkbookTones.Unbudgeted)
+                return new RowLook("#FDE68A");
+            if (tone == WorkbookTones.Zero)
+                return new RowLook("#E2E8F0");
             return null;
         }
 
