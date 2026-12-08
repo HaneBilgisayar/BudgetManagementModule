@@ -2,6 +2,8 @@ using System;
 using System.Data;
 using System.Globalization;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using BudgetManagementModule.Common;
 using BudgetManagementModule.Services;
 using Sentez.BudgetManagementModule;
@@ -18,6 +20,7 @@ namespace BudgetManagementModule.PresentationModels
     public class BudgetGroupMovementPM : BudgetPMBase
     {
         const string GridName = "gridBudgetGroupMovement";
+        const string VoucherGridName = "gridBudgetGroupVoucher";
         static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
         static int _year;
         static int _month;
@@ -27,7 +30,17 @@ namespace BudgetManagementModule.PresentationModels
         static BudgetGroupMovementPM _open;
 
         DataTable _lines;
+        DataTable _voucher;
+        bool _voucherHook;
         public DataView LineView => _lines?.DefaultView;
+        public DataView VoucherView => _voucher?.DefaultView;
+
+        string _voucherCaption = SLanguage.GetString("Hareket Detayı");
+        public string VoucherCaption
+        {
+            get { return _voucherCaption; }
+            set { _voucherCaption = value; OnPropertyChanged(nameof(VoucherCaption)); }
+        }
 
         string _statusText;
         public string StatusText
@@ -107,19 +120,33 @@ namespace BudgetManagementModule.PresentationModels
         {
             base._view_Loaded(sender, e);
             _open = this;
-            LiveGridControl grid = FCtrl<LiveGridControl>(GridName);
-            if (grid?.View is TableView view)
+            PrepareGrid(GridName);
+            PrepareGrid(VoucherGridName);
+            AttachExtreMenu();
+            if (!_voucherHook)
             {
-                view.AllowSorting = true;
-                view.AllowColumnFiltering = true;
-                view.AllowGrouping = true;
-                view.AllowColumnMoving = true;
-                view.AllowResizing = true;
-                view.IsColumnMenuEnabled = true;
-                view.AllowConditionalFormattingMenu = true;
-                view.ShowGroupPanel = false;
+                LiveGridControl grid = FCtrl<LiveGridControl>(GridName);
+                if (grid != null)
+                {
+                    _voucherHook = true;
+                    grid.CurrentItemChanged += (s, args) => ShowVoucher();
+                }
             }
             LoadCurrent();
+        }
+
+        void PrepareGrid(string name)
+        {
+            if (!(FCtrl<LiveGridControl>(name)?.View is TableView view))
+                return;
+            view.AllowSorting = true;
+            view.AllowColumnFiltering = true;
+            view.AllowGrouping = true;
+            view.AllowColumnMoving = true;
+            view.AllowResizing = true;
+            view.IsColumnMenuEnabled = true;
+            view.AllowConditionalFormattingMenu = true;
+            view.ShowGroupPanel = false;
         }
 
         void LoadCurrent()
@@ -131,6 +158,7 @@ namespace BudgetManagementModule.PresentationModels
                 _lines = new DataTable();
                 OnPropertyChanged(nameof(LineView));
                 StatusText = SLanguage.GetString("Hareket açılamadı.");
+                ClearVoucher(SLanguage.GetString("Hareket Detayı"));
                 return;
             }
             try
@@ -142,6 +170,7 @@ namespace BudgetManagementModule.PresentationModels
                 _lines = new DataTable();
                 OnPropertyChanged(nameof(LineView));
                 StatusText = ex.Message;
+                ClearVoucher(SLanguage.GetString("Hareket Detayı"));
                 return;
             }
             OnPropertyChanged(nameof(LineView));
@@ -155,6 +184,123 @@ namespace BudgetManagementModule.PresentationModels
             string side = _actual ? SLanguage.GetString("Fiili") : SLanguage.GetString("Bütçe");
             StatusText = string.Format(Tr, SLanguage.GetString("{0} hareket. {1} toplamı {2:N2}. Tutar, rapordaki ay hücresine giren işarettir."), count, side, sum);
             RefreshGrid(GridName);
+            LiveGridControl grid = FCtrl<LiveGridControl>(GridName);
+            if (grid != null && _lines != null && _lines.Rows.Count > 0)
+            {
+                try
+                {
+                    grid.CurrentItem = _lines.DefaultView[0];
+                }
+                catch (InvalidOperationException)
+                {
+                }
+            }
+            ShowVoucher();
+        }
+
+        void ShowVoucher()
+        {
+            if (!_actual)
+            {
+                ClearVoucher(SLanguage.GetString("Hareket Detayı — bütçe satırının muhasebe fişi yoktur."));
+                return;
+            }
+            DataRow row = CurrentGridRow(GridName);
+            if (row == null)
+            {
+                ClearVoucher(SLanguage.GetString("Hareket Detayı"));
+                return;
+            }
+            string no = BudgetDb.Str(row.Table.Columns.Contains("FisNo") ? row["FisNo"] : null).Trim();
+            string dateText = BudgetDb.Str(row.Table.Columns.Contains("Tarih") ? row["Tarih"] : null).Trim();
+            string account = BudgetDb.Str(row.Table.Columns.Contains("Hesap") ? row["Hesap"] : null).Trim();
+            if (no.Length == 0 || !DateTime.TryParseExact(dateText, "dd.MM.yyyy", Tr, DateTimeStyles.None, out DateTime date))
+            {
+                ClearVoucher(SLanguage.GetString("Hareket Detayı"));
+                return;
+            }
+            try
+            {
+                _voucher = BudgetGroupMovement.Voucher(BudgetDb.CompanyId, no, date, account);
+            }
+            catch (Exception ex)
+            {
+                ClearVoucher(SLanguage.GetString("Hareket Detayı"));
+                StatusText = ex.Message;
+                return;
+            }
+            int lines = _voucher?.Rows.Count ?? 0;
+            VoucherCaption = lines == 0
+                ? string.Format(Tr, SLanguage.GetString("Hareket Detayı — {0} {1}  muhasebe fişi yok"), no, dateText)
+                : string.Format(Tr, SLanguage.GetString("Hareket Detayı — {0} {1}  {2} fiş satırı"), no, dateText, lines);
+            OnPropertyChanged(nameof(VoucherView));
+            RefreshGrid(VoucherGridName);
+            DressGrid(VoucherGridName);
+        }
+
+        void AttachExtreMenu()
+        {
+            LiveGridControl grid = FCtrl<LiveGridControl>(GridName);
+            if (grid == null || grid.ContextMenu != null)
+                return;
+            grid.PreviewMouseRightButtonDown += FocusClickedRow;
+            MenuItem extre = new MenuItem { Header = SLanguage.GetString("Hesap ekstresi") };
+            extre.Click += (s, e) => OpenExtre();
+            grid.ContextMenu = new ContextMenu { Items = { extre } };
+        }
+
+        static void FocusClickedRow(object sender, MouseButtonEventArgs e)
+        {
+            if (!(sender is GridControl grid) || !(grid.View is TableView view))
+                return;
+            TableViewHitInfo hit = view.CalcHitInfo(e.OriginalSource as DependencyObject);
+            if (hit != null && hit.InRow)
+                view.FocusedRowHandle = hit.RowHandle;
+        }
+
+        void OpenExtre()
+        {
+            DataRow row = CurrentGridRow(GridName);
+            int accountId = row != null && row.Table.Columns.Contains("AccountId") ? BudgetDb.Int(row["AccountId"]) : 0;
+            if (accountId <= 0 && row != null)
+                accountId = AccountByCode(BudgetDb.Str(row.Table.Columns.Contains("Hesap") ? row["Hesap"] : null));
+            if (accountId <= 0)
+            {
+                StatusText = SLanguage.GetString("Hesap ekstresi için hesap satırı seçin.");
+                return;
+            }
+            try
+            {
+                SysMng.Instance.SysCmdList["GLAccountExtreDetailCommand"].Execute(new SysCommandParam { itemID = accountId });
+            }
+            catch (Exception ex)
+            {
+                Warn(ex.Message);
+            }
+        }
+
+        static int AccountByCode(string code)
+        {
+            string account = (code ?? "").Trim();
+            if (account.Length == 0)
+                return 0;
+            object id = BudgetDb.Scalar(@"
+SELECT TOP 1 RecId
+FROM Erp_GLAccount WITH (NOLOCK)
+WHERE ISNULL(IsDeleted, 0) = 0
+  AND LTRIM(RTRIM(ISNULL(AccountCode, N''))) = @Code
+  AND (CompanyId = @C OR CompanyId IS NULL)
+ORDER BY CASE WHEN CompanyId = @C THEN 0 ELSE 1 END",
+                BudgetDb.Args("Code", account, "C", BudgetDb.CompanyId));
+            return BudgetDb.Int(id);
+        }
+
+        void ClearVoucher(string caption)
+        {
+            _voucher = new DataTable();
+            VoucherCaption = caption;
+            OnPropertyChanged(nameof(VoucherView));
+            RefreshGrid(VoucherGridName);
         }
     }
 }

@@ -2252,7 +2252,7 @@ GROUP BY ISNULL(c.CostCenterCode, N''), ISNULL(c.CostCenterName, N''),
 
         /// <summary>
         /// Fiili İcmal başı. İlk iki satır yıkama kg ve kurdur.
-        /// Ardından GL grupları, gelir toplamı, GD grupları ve GD toplamı gelir.
+        /// Ardından GL grupları, gelir toplamı, kg ve döviz gelir satırları, GD grupları ve GD toplamı gelir.
         /// </summary>
         public static List<BudgetReportResultRow> GlGdRows(int companyId, int year, bool actualReady)
         {
@@ -2266,6 +2266,14 @@ GROUP BY ISNULL(c.CostCenterCode, N''), ISNULL(c.CostCenterName, N''),
                     row.Label = "Yıkama KG";
                 else if (row.LineCode.Equals("KUR", StringComparison.OrdinalIgnoreCase))
                     row.Label = "Kur";
+                else if (row.LineCode.Equals("BRUT_KG", StringComparison.OrdinalIgnoreCase))
+                    row.Label = "Brüt Gelir/Kg";
+                else if (row.LineCode.Equals("SATIS_KG", StringComparison.OrdinalIgnoreCase))
+                    row.Label = "Satış Gelir / Kg";
+                else if (row.LineCode.Equals("NET_KG", StringComparison.OrdinalIgnoreCase))
+                    row.Label = "Net Satış Gelir / Kg";
+                else if (row.LineCode.Equals("FX_GELIR", StringComparison.OrdinalIgnoreCase))
+                    row.Label = "Döviz Gelir/Kg Baş.";
             }
             return rows;
         }
@@ -2302,6 +2310,25 @@ GROUP BY ISNULL(c.CostCenterCode, N''), ISNULL(c.CostCenterName, N''),
                     list.Add(row);
             }
             Take(list, rows, "GIDER_TOP_ALT");
+            list.AddRange(SelectFooter(rows));
+            return list;
+        }
+
+        /// <summary>
+        /// Bütçe Raporunun sonundaki alt toplamlar.
+        /// Kg başına maliyetten E Bitda orana kadar. Tutar, Bütçe Raporu ile aynı formüldür.
+        /// </summary>
+        public static List<BudgetReportResultRow> FooterRows(int companyId, int year, bool actualReady)
+        {
+            Book book = Load(companyId, year, actualReady);
+            List<Line> lines = BuildLines(book, ShapeGroup);
+            ApplyFormulas(lines);
+            return Publish(lines, SelectFooter(lines));
+        }
+
+        static List<Line> SelectFooter(List<Line> rows)
+        {
+            List<Line> list = new List<Line>();
             Take(list, rows, "GIDER_KG");
             Take(list, rows, "AMORT_HARIC_KG");
             Take(list, rows, "EBITDA_KG");
@@ -2330,6 +2357,10 @@ GROUP BY ISNULL(c.CostCenterCode, N''), ISNULL(c.CostCenterName, N''),
             Take(list, rows, "GELIR_HDR");
             AddGlGroups(list, rows);
             Take(list, rows, "GELIR_TOP");
+            Take(list, rows, "BRUT_KG");
+            Take(list, rows, "SATIS_KG");
+            Take(list, rows, "NET_KG");
+            Take(list, rows, "FX_GELIR");
             Take(list, rows, "GIDER_HDR");
             AddPrefixed(list, rows, "GD:");
             Take(list, rows, "GIDER_TOP");

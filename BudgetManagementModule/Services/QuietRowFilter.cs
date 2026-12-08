@@ -41,12 +41,22 @@ namespace BudgetManagementModule.Services
 
         static bool MarkedHeader(DataRow row)
         {
+            if (LookIs(row, "Total") || LookIs(row, "Grand"))
+                return true;
             if (Marker(row, "Look") || Marker(row, "LineKind") || Marker(row, "Kind") || Marker(row, "Tone"))
                 return true;
             if (!row.Table.Columns.Contains("Bold"))
                 return false;
             object bold = row["Bold"];
             return bold is bool flag && flag && !HasWrittenAmount(row);
+        }
+
+        static bool LookIs(DataRow row, string look)
+        {
+            if (!row.Table.Columns.Contains("Look") || row["Look"] == DBNull.Value)
+                return false;
+            string text = (Convert.ToString(row["Look"]) ?? string.Empty).Trim();
+            return text.Equals(look, StringComparison.OrdinalIgnoreCase);
         }
 
         static bool Marker(DataRow row, string column)

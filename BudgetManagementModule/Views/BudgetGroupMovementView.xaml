@@ -7,7 +7,10 @@
     Tag="BudgetGroupMovementViewW">
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="*"/>
+            <RowDefinition Height="2*" MinHeight="120"/>
+            <RowDefinition Height="6"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*" MinHeight="120"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <live:LiveGridControl x:Name="gridBudgetGroupMovement" Grid.Row="0" Margin="5,5,5,0" ShowBorder="False"
@@ -29,6 +32,29 @@
                 <UtilCore:ReceiptColumn ColumnName="Tutar" Caption="Tutar" Width="120" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
             </live:LiveGridControl.ColumnDefinitions>
         </live:LiveGridControl>
-        <TextBlock Grid.Row="1" Margin="6,4,6,6" TextWrapping="Wrap" Text="{Binding StatusText}"/>
+        <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#CBD5E1" ResizeDirection="Rows"/>
+        <Border Grid.Row="2" Margin="5,0,5,0" Background="#E5E7EB" Padding="8,4">
+            <TextBlock FontWeight="SemiBold" Text="{Binding VoucherCaption}"/>
+        </Border>
+        <live:LiveGridControl x:Name="gridBudgetGroupVoucher" Grid.Row="3" Margin="5,0,5,0" ShowBorder="False"
+                              SelectionMode="Row" AllowNewRow="False" AllowDeleteRow="False" EnableSaveLayout="True"
+                              TableName="BudgetGroupVoucher" ItemsSource="{Binding VoucherView}">
+            <live:LiveGridControl.View>
+                <live:ReceiptView AllowEditing="False" ShowGroupPanel="False" NavigationStyle="Row" AutoWidth="False"/>
+            </live:LiveGridControl.View>
+            <live:LiveGridControl.ColumnDefinitions>
+                <UtilCore:ReceiptColumn ColumnName="HesapKodu" Caption="Hesap Kodu" Width="140" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="HesapAdi" Caption="Hesap Adı" Width="220" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="MasrafKodu" Caption="Masraf Yeri K." Width="110" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="MasrafAdi" Caption="Masraf Yeri Adı" Width="160" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="ProjeKodu" Caption="Proje Kodu" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="ProjeAdi" Caption="Proje Adı" Width="140" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Aciklama" Caption="Açıklama" Width="220" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="OzelKod" Caption="Özel Kod" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Borc" Caption="Borç" Width="120" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+                <UtilCore:ReceiptColumn ColumnName="Alacak" Caption="Alacak" Width="120" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
+            </live:LiveGridControl.ColumnDefinitions>
+        </live:LiveGridControl>
+        <TextBlock Grid.Row="4" Margin="6,4,6,6" TextWrapping="Wrap" Text="{Binding StatusText}"/>
     </Grid>
 </UserControl>

@@ -103,10 +103,12 @@ namespace BudgetManagementModule.PresentationModels
             int[] months = Options == null ? Enumerable.Range(1, 12).ToArray() : Options.ReadMonths();
             _page = IncomeAccountTrialEngine.Present(_source, period, months, balance);
             InfoText = _page.Note ?? "";
-            int accounts = _page.Lines.Count(line => line.Look == "Line");
+            int accounts = _page.Lines.Count(line => line.Look == "Line" || line.Look == "Loose");
+            int loose = _page.Lines.Count(line => line.Look == "Loose");
             StatusText = accounts == 0 && !string.IsNullOrWhiteSpace(InfoText)
                 ? InfoText
-                : accounts.ToString(CultureInfo.InvariantCulture) + " hesap";
+                : accounts.ToString(CultureInfo.InvariantCulture) + " hesap"
+                    + (loose == 0 ? "" : " · " + loose.ToString(CultureInfo.InvariantCulture) + " ana grupsuz");
             OnPropertyChanged(nameof(InfoText));
             OnPropertyChanged(nameof(StatusText));
             Bind();
@@ -147,6 +149,7 @@ namespace BudgetManagementModule.PresentationModels
                     view.NavigationStyle = GridViewNavigationStyle.Row;
                     view.AutoWidth = false;
                     view.IsColumnMenuEnabled = true;
+                    view.RowStyle = RowLook();
                 }
                 foreach (IncomeAccountTrialEngine.Column column in _page.Columns)
                 {
@@ -210,7 +213,25 @@ namespace BudgetManagementModule.PresentationModels
             {
                 style.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, column.Amount ? HorizontalAlignment.Right : HorizontalAlignment.Left));
             }
+            DataTrigger loose = new DataTrigger { Binding = new Binding("RowData.Row.Look"), Value = "Loose" };
+            loose.Setters.Add(new Setter(Control.BackgroundProperty, Brush("#FFEDD5")));
+            loose.Setters.Add(new Setter(Control.ForegroundProperty, Brush("#9A3412")));
+            style.Triggers.Add(loose);
             DataTrigger total = new DataTrigger { Binding = new Binding("RowData.Row.Look"), Value = "Total" };
+            total.Setters.Add(new Setter(Control.BackgroundProperty, Brush("#FDE047")));
+            total.Setters.Add(new Setter(Control.FontWeightProperty, FontWeights.Bold));
+            style.Triggers.Add(total);
+            return style;
+        }
+
+        static Style RowLook()
+        {
+            Style style = new Style(typeof(RowControl));
+            DataTrigger loose = new DataTrigger { Binding = new Binding("Row.Look"), Value = "Loose" };
+            loose.Setters.Add(new Setter(Control.BackgroundProperty, Brush("#FFEDD5")));
+            loose.Setters.Add(new Setter(Control.ForegroundProperty, Brush("#9A3412")));
+            style.Triggers.Add(loose);
+            DataTrigger total = new DataTrigger { Binding = new Binding("Row.Look"), Value = "Total" };
             total.Setters.Add(new Setter(Control.BackgroundProperty, Brush("#FDE047")));
             total.Setters.Add(new Setter(Control.FontWeightProperty, FontWeights.Bold));
             style.Triggers.Add(total);
@@ -252,7 +273,7 @@ namespace BudgetManagementModule.PresentationModels
                 int rowNo = 3;
                 foreach (IncomeAccountTrialEngine.Line line in _page.Lines)
                 {
-                    string fill = line.Look == "Total" ? "#FDE047" : "#E8F4FC";
+                    string fill = line.Look == "Total" ? "#FDE047" : line.Look == "Loose" ? "#FFEDD5" : "#E8F4FC";
                     bool bold = line.Look == "Total";
                     for (int c = 0; c < _page.Columns.Count; c++)
                     {
@@ -295,7 +316,7 @@ namespace BudgetManagementModule.PresentationModels
                         FontSize = 14,
                         Text =
                             (string.IsNullOrWhiteSpace(InfoText) ? "" : InfoText.Trim() + "\r\n\r\n") +
-                            "Giriş. Satır, " + ReportScope.AccountBand + " ile başlayan bir hesaptır. Hesap kodunun solunda bütçe ana grubunun kodu ve adı durur. Grubu boş hesapta bu iki kolon boş kalır. Her ay iki kolondur: Borç ve Alacak. Tutar, o ayın onaylı muhasebe fişindeki borç ve alacak toplamıdır. Listenin son satırı Toplamdır.\r\n\r\n" +
+                            "Giriş. Satır, " + ReportScope.AccountBand + " ile başlayan bir hesaptır. Hesap kodunun solunda bütçe ana grubunun kodu ve adı durur. Grubu boş hesapta bu iki kolon boş kalır ve satır turuncu boyanır. Her ay iki kolondur: Borç ve Alacak. Tutar, o ayın onaylı muhasebe fişindeki borç ve alacak toplamıdır. Listenin son satırı Rapor Toplamı’dır. Sarı satır, görünen her borç ve alacak kolonunun toplamıdır. Bakiye açıksa tür, bu toplamdan yazılır.\r\n\r\n" +
                             "Sıra. Önce GL grupları, gelir sıra numarasına göre. Sonra GL ve GD dışında kalan gruplar. En sonda GD grupları, gider sıra numarasına göre. Numarası boş ya da sıfır olan grup kendi tarafının sonunda, koduna göre durur. Aynı grupta hesaplar kod sırasındadır.\r\n\r\n" +
                             "Dönem. Aylık on iki ayı açar. Yıllık yalnız toplam borç ve toplam alacağı bırakır. Dönemsel, seçilen ayları açar. Toplam, Ocak’tan işaretli son aya kadardır.\r\n\r\n" +
                             "Bakiye. Üç değer vardır. Bakiye Hesaplanmasın kolonu açmaz. Toplam Bakiye yalnız toplamdan yazar. Aylık Bakiye her ayın bakiyesini ve toplam bakiyeyi yazar. Borç büyükse BB, alacak büyükse AB. Eşitse tutar sıfır, tür boştur.\r\n\r\n" +

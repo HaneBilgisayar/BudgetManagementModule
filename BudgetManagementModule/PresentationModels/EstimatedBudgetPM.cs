@@ -106,8 +106,8 @@ namespace BudgetManagementModule.PresentationModels
 
     /// <summary>
     /// Bütçe Raporu gider kalemleri. Yıkama deterjandan kur farkına kadar olan satırlar ve gider toplamı.
-    /// Gider toplamı bu satırların bakiyesidir. Başta yıkama kg ve kur, ardından GL grupları, gelir toplamı, GD grupları ve GD toplamı durur.
-    /// Kolonlar gerçekleşen aydır.
+    /// Gider toplamı bu satırların bakiyesidir. Başta yıkama kg ve kur, ardından GL grupları, gelir toplamı, kg ve döviz gelir satırları, GD grupları ve GD toplamı durur.
+    /// Listenin sonunda Bütçe Raporunun alt toplamları durur. Kolonlar gerçekleşen aydır.
     /// </summary>
     public class ActualIcmalPM : BudgetReportRunPM
     {
@@ -144,8 +144,8 @@ namespace BudgetManagementModule.PresentationModels
         protected override string GridLayoutVersion => "FiiliHeader1";
 
         protected override string ExtraStatus => GroupReport
-            ? "Gider grupları ve giderler toplamı, Bütçe Detay Raporu fiili tutarıdır."
-            : null;
+            ? "Gider grupları ve giderler toplamı, Bütçe Detay Raporu fiili tutarıdır. Alt toplamlar, Bütçe Raporunun son satırlarıdır."
+            : "Alt toplamlar, Bütçe Raporunun son satırlarıdır.";
 
         bool GroupReport => string.Equals(
             _policy?.ReadString(BudgetReportRunPolicy.ReportShapeOption, BudgetReportRunPolicy.ShapeItems),
@@ -185,6 +185,7 @@ namespace BudgetManagementModule.PresentationModels
                 }
             }
             FootExpenseTotal(rows);
+            rows.AddRange(BudgetDetailEngine.FooterRows(BudgetDb.CompanyId, Year, true));
             result.Rows.Clear();
             int sira = 0;
             foreach (BudgetReportResultRow row in rows)
@@ -201,6 +202,7 @@ namespace BudgetManagementModule.PresentationModels
         {
             List<BudgetReportResultRow> rows = BudgetDetailEngine.GlGdRows(BudgetDb.CompanyId, Year, true);
             rows.AddRange(BudgetDetailEngine.ExpenseGroupRows(BudgetDb.CompanyId, Year, true));
+            rows.AddRange(BudgetDetailEngine.FooterRows(BudgetDb.CompanyId, Year, true));
             result.Rows.Clear();
             int sira = 0;
             foreach (BudgetReportResultRow row in rows)

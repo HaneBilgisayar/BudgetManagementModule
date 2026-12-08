@@ -34,6 +34,50 @@ namespace BudgetManagementModule.Services
             return BudgetDb.Query("GroupMovement", sql, BudgetDb.Args("C", companyId, "Y", year, "M", month, "G", folded, "T", (int)BudgetManagementConsts.GLAccountBudgetType));
         }
 
+        /// <summary>
+        /// Fiili hareket satırının muhasebe fişi. Fiş no ve fiş tarihi ile bulunur.
+        /// Düzen, hesap ekstresindeki Hareket Detayıdır: fişin bütün satırları.
+        /// </summary>
+        public static DataTable Voucher(int companyId, string receiptNo, DateTime date, string accountCode)
+        {
+            string no = (receiptNo ?? "").Trim();
+            string account = (accountCode ?? "").Trim();
+            if (companyId <= 0 || no.Length == 0 || date.Year < 1900)
+                return new DataTable();
+            string sql = @"
+SELECT ISNULL(a.AccountCode, N'') AS HesapKodu,
+       ISNULL(a.AccountName, N'') AS HesapAdi,
+       ISNULL(c.CostCenterCode, N'') AS MasrafKodu,
+       ISNULL(c.CostCenterName, N'') AS MasrafAdi,
+       ISNULL(p.ProjectCode, N'') AS ProjeKodu,
+       ISNULL(p.ProjectName, N'') AS ProjeAdi,
+       ISNULL(gi.Explanation, N'') AS Aciklama,
+       ISNULL(gi.SpecialCode, N'') AS OzelKod,
+       CAST(ISNULL(gi.Debit, 0) AS decimal(18, 2)) AS Borc,
+       CAST(ISNULL(gi.Credit, 0) AS decimal(18, 2)) AS Alacak
+FROM Erp_GLReceipt g WITH (NOLOCK)
+INNER JOIN Erp_GLReceiptItem gi WITH (NOLOCK) ON gi.GLReceiptId = g.RecId
+INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gi.AccountId
+LEFT JOIN Erp_CostCenter c WITH (NOLOCK) ON c.RecId = NULLIF(gi.CostCenterId, 0)
+LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = NULLIF(gi.ProjectId, 0)
+WHERE g.CompanyId = @C
+  AND LTRIM(RTRIM(ISNULL(g.ReceiptNo, N''))) = @No
+  AND g.ReceiptType IN (1, 2, 3)
+  AND ISNULL(g.TfrsUfrsType, 0) <> 6
+  AND ISNULL(g.IsApproved, 0) = 1 AND ISNULL(g.IsDeleted, 0) = 0 AND ISNULL(g.IsCancelled, 0) = 0
+  AND ISNULL(gi.IsApproved, 0) = 1 AND ISNULL(gi.IsDeleted, 0) = 0
+  AND EXISTS (
+        SELECT 1
+        FROM Erp_GLReceiptItem d WITH (NOLOCK)
+        INNER JOIN Erp_GLAccount da WITH (NOLOCK) ON da.RecId = d.AccountId
+        WHERE d.GLReceiptId = g.RecId
+          AND CAST(d.ReceiptDate AS date) = @Date
+          AND ISNULL(d.IsDeleted, 0) = 0
+          AND (@Account = N'' OR LTRIM(RTRIM(ISNULL(da.AccountCode, N''))) = @Account))
+ORDER BY gi.RecId";
+            return BudgetDb.Query("GroupMovementVoucher", sql, BudgetDb.Args("C", companyId, "No", no, "Date", date.Date, "Account", account));
+        }
+
         static string ActualIncome(bool gd)
         {
             string account = Account("i", "a");
@@ -63,7 +107,7 @@ ORDER BY Hesap, Tarih, FisNo";
         {
             string account = "ISNULL(a.AccountCode, N'')";
             string group = "ISNULL(g.BudgetGroupCode, N'')";
-            return Select(account, "ISNULL(a.AccountName, N'')", "ISNULL(i.Amount, 0)", "ISNULL(c.CostCenterCode, N'')", "ISNULL(p.ProjectCode, N'')", "ISNULL(b.BudgetNo, N'')", "CAST(0 AS decimal(18, 2))", "CAST(0 AS decimal(18, 2))") + @"
+            return Select(account, "ISNULL(a.AccountName, N'')", "ISNULL(i.Amount, 0)", "ISNULL(c.CostCenterCode, N'')", "ISNULL(p.ProjectCode, N'')", "ISNULL(b.BudgetNo, N'')", "CAST(0 AS decimal(18, 2))", "CAST(0 AS decimal(18, 2))", "ISNULL(a.RecId, 0)") + @"
 FROM Erp_Budget b WITH (NOLOCK)
 INNER JOIN Erp_BudgetItem i WITH (NOLOCK) ON i.BudgetId = b.RecId
 INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = COALESCE(NULLIF(i.AccountId, 0), NULLIF(i.ItemId, 0))
@@ -110,7 +154,7 @@ ORDER BY Hesap, Tarih, FisNo";
             string account = "ISNULL(a.AccountCode, N'')";
             string wins = FoldSql("ag.BudgetGroupCode") + " IN (N'GC33', N'GC34')";
             string group = "CASE WHEN " + wins + " THEN ISNULL(ag.BudgetGroupCode, N'') ELSE ISNULL(g.BudgetGroupCode, N'') END";
-            return Select(account, "ISNULL(a.AccountName, N'')", "ISNULL(i.Amount, 0)", "ISNULL(c.CostCenterCode, N'')", "ISNULL(p.ProjectCode, N'')", "ISNULL(b.BudgetNo, N'')", "CAST(0 AS decimal(18, 2))", "CAST(0 AS decimal(18, 2))") + @"
+            return Select(account, "ISNULL(a.AccountName, N'')", "ISNULL(i.Amount, 0)", "ISNULL(c.CostCenterCode, N'')", "ISNULL(p.ProjectCode, N'')", "ISNULL(b.BudgetNo, N'')", "CAST(0 AS decimal(18, 2))", "CAST(0 AS decimal(18, 2))", "ISNULL(a.RecId, 0)") + @"
 FROM Erp_Budget b WITH (NOLOCK)
 INNER JOIN Erp_BudgetItem i WITH (NOLOCK) ON i.BudgetId = b.RecId
 INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = COALESCE(NULLIF(i.AccountId, 0), NULLIF(i.ItemId, 0))
@@ -131,10 +175,10 @@ ORDER BY Hesap, Tarih, FisNo";
 
         static string Select(string account, string accountName, string amount)
         {
-            return Select(account, accountName, amount, "ISNULL(i.CostCenterCode, N'')", "ISNULL(i.ProjectCode, N'')", "ISNULL(i.ReceiptNo, N'')", "ISNULL(i.Debit, 0)", "ISNULL(i.Credit, 0)");
+            return Select(account, accountName, amount, "ISNULL(i.CostCenterCode, N'')", "ISNULL(i.ProjectCode, N'')", "ISNULL(i.ReceiptNo, N'')", "ISNULL(i.Debit, 0)", "ISNULL(i.Credit, 0)", "ISNULL(i.AccountId, 0)");
         }
 
-        static string Select(string account, string accountName, string amount, string cost, string project, string receipt, string debit, string credit)
+        static string Select(string account, string accountName, string amount, string cost, string project, string receipt, string debit, string credit, string accountId)
         {
             return @"
 SELECT CONVERT(nvarchar(10), i.StartDate, 104) AS Tarih,
@@ -146,7 +190,8 @@ SELECT CONVERT(nvarchar(10), i.StartDate, 104) AS Tarih,
        ISNULL(i.Explanation, N'') AS Aciklama,
        " + debit + @" AS Borc,
        " + credit + @" AS Alacak,
-       " + amount + @" AS Tutar";
+       " + amount + @" AS Tutar,
+       " + accountId + @" AS AccountId";
         }
 
         static string KeepIncome(string account)

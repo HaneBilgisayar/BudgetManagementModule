@@ -248,9 +248,10 @@ GROUP BY LTRIM(RTRIM(ISNULL(g.BudgetGroupCode, N''))),
             {
                 Add(debit, fact.Debit);
                 Add(credit, fact.Credit);
-                page.Lines.Add(Make("Line", fact.GroupCode, fact.GroupName, fact.AccountCode, fact.AccountName, fact.Debit, fact.Credit, window, page.Columns));
+                string look = string.IsNullOrWhiteSpace(fact.GroupCode) ? "Loose" : "Line";
+                page.Lines.Add(Make(look, fact.GroupCode, fact.GroupName, fact.AccountCode, fact.AccountName, fact.Debit, fact.Credit, window, page.Columns));
             }
-            page.Lines.Add(Make("Total", "", "", "", "Toplam", debit, credit, window, page.Columns));
+            page.Lines.Add(Make("Total", "", "", "", "Rapor Toplamı", debit, credit, window, page.Columns));
 
             string balance = "";
             if (balanceMode == "Toplam Bakiye")
