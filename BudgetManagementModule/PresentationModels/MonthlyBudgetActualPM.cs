@@ -309,9 +309,8 @@ namespace BudgetManagementModule.PresentationModels
             string key = SheetKey(tab?.Key ?? "", shape);
             if (_sheets.TryGetValue(key, out BudgetReportRunResult found))
                 return found;
-            if (tab == null || tab.Codes == null)
-                return null;
-            BudgetReportRunResult built = DetailSheet(tab.Codes, shape);
+            // Grup sekmesinin proje kodu yoktur. Satır düzeni değişince önbellekte yoksa şirket sayfası burada kurulur.
+            BudgetReportRunResult built = DetailSheet(tab?.Codes, shape);
             _sheets[key] = built;
             return built;
         }
