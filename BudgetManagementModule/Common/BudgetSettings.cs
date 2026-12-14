@@ -76,6 +76,12 @@ namespace BudgetManagementModule.Common
             }
         }
 
+        /// <summary>Puantaj bütçe girişi proje satırıyla açılır. Parametre 2 ise departman satırı kullanılır.</summary>
+        public static bool PersonnelEntryByProject
+        {
+            get { return (Parameters?.PersonnelBudgetEntryMode ?? 1) != 2; }
+        }
+
         /// <summary>Bütçe çalışma yılı. Parametre boşsa veya 2000-2100 dışında ise bugünün yılı.</summary>
         public static int WorkingYear
         {

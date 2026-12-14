@@ -61,6 +61,7 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                                 <RowDefinition Height="6" />
                             </Grid.RowDefinitions>
                             <live:LiveLabel Grid.Row="0" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Gider Bütçe Hesap Önekleri}"/>
@@ -89,6 +90,9 @@
 
                             <live:LiveLabel Grid.Row="8" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Çalışma Yılı}"/>
                             <live:LiveTextEdit x:Name="WorkingYearEdit" Grid.Row="8" Grid.Column="1" Margin="5,0,0,0" HorizontalAlignment="Left" Width="230" MaskType="RegEx" Mask="\d{0,4}" MaskUseAsDisplayFormat="True" EditValue="{sye:SBinding Path=BudgetManagementParameters.WorkingYear}" ToolTip="{lange:TranslateExtension 'Ekranlar ve raporlar bu yıl ile açılır. 0 ise bugünün yılı'}"/>
+
+                            <live:LiveLabel Grid.Row="9" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="{lange:TranslateExtension Puantaj Bütçe Girişi}"/>
+                            <live:LiveComboBoxEdit Grid.Row="9" Grid.Column="1" Margin="5,0,0,0" HorizontalAlignment="Left" Width="230" ItemsSource="{sye:SBinding Path=Lists[PersonnelEntryModeList]}" DisplayMember="Display" ValueMember="Value" EditValue="{sye:SBinding Path=BudgetManagementParameters.PersonnelBudgetEntryMode}" ToolTip="{lange:TranslateExtension 'Personel bütçe giriş satırları. Varsayılan proje bazındadır.'}"/>
                         </Grid>
                     </ScrollViewer>
                 </live:LiveTabItem>

@@ -2698,6 +2698,19 @@ BEGIN CATCH
 END CATCH
     </Script>
   </Updates>
+  <Updates>
+    <Version>
+      <Build>23</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      IF NOT EXISTS (SELECT 1 FROM Erp_Parameter WHERE PrmGroup = 3035 AND PrmId = 27 AND CompanyId IS NULL AND WorkplaceId IS NULL AND ISNULL(IsDeleted, 0) = 0)
+      INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt) VALUES (3035, 27, NULL, NULL, N'1', N'Puantaj Bütçe Girişi', 0, GETDATE())
+      GO
+    </Script>
+  </Updates>
   <CreateScript>
     <DbVersion>
       <Build>1</Build>

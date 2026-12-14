@@ -225,6 +225,7 @@ namespace BudgetManagementModule.PresentationModels
             base.Init();
             Lists = ActiveSession.LookupList.GetChild(UtilityFunctions.GetConnection(ActiveSession.dbInfo.DBProvider, ActiveSession.dbInfo.ConnectionString));
             EnsureYearRuleList();
+            EnsurePersonnelEntryModeList();
             EnsureRowRefs();
 
             InsertContextMenu(AddToMenu(new MenuItemPM(SLanguage.GetString("Kaydet"), "SaveParametersCommand") { ShortcutKey = System.Windows.Input.Key.F5, ShortcutKeyModifier = System.Windows.Input.ModifierKeys.None }, null));
@@ -242,6 +243,7 @@ namespace BudgetManagementModule.PresentationModels
         }
 
         const string YearRuleListName = "BudgetYearRuleList";
+        const string PersonnelEntryModeListName = "PersonnelEntryModeList";
         const string RowRefListName = "BudgetRowRefList";
 
         static readonly string[][] FixedRowRefs =
@@ -532,6 +534,16 @@ ORDER BY BudgetGroupCode", BudgetDb.Args("C", companyId));
                 new object[] { "Sum", "Recompute", "AverageNonZero" });
         }
 
+        void EnsurePersonnelEntryModeList()
+        {
+            if (Lists == null || Lists.Contains(PersonnelEntryModeListName))
+                return;
+            Lists.AddLookupList(PersonnelEntryModeListName, "Display", typeof(string),
+                new object[] { SLanguage.GetString("Proje Bazında"), SLanguage.GetString("Departman Bazında") },
+                "Value", typeof(int),
+                new object[] { 1, 2 });
+        }
+
         int _yearRuleTries;
 
         void LockYearRules()
@@ -633,6 +645,8 @@ ORDER BY BudgetGroupCode", BudgetDb.Args("C", companyId));
             _hooked.PropertyChanged += OnParameterChanged;
             if (parameters.WorkingYear < 2000 || parameters.WorkingYear > 2100)
                 parameters.WorkingYear = DateTime.Today.Year;
+            if (parameters.PersonnelBudgetEntryMode != 1 && parameters.PersonnelBudgetEntryMode != 2)
+                parameters.PersonnelBudgetEntryMode = 1;
             BudgetManagementParameters = parameters;
             LoadActualTonnageUnits();
             LoadSectionColors();
@@ -737,6 +751,9 @@ ORDER BY s.ServiceCode", BudgetDb.Args("CompanyId", companyId));
                 SysMng.ActWndMng.ShowMsg(formulaError, ConstantStr.Warning);
                 return;
             }
+
+            if (BudgetManagementParameters.PersonnelBudgetEntryMode != 1 && BudgetManagementParameters.PersonnelBudgetEntryMode != 2)
+                BudgetManagementParameters.PersonnelBudgetEntryMode = 1;
 
             foreach (ReceiptSeriesRow row in ReceiptSeries)
             {
@@ -1408,7 +1425,7 @@ UPDATE Erp_BudgetReportTotal SET IsDeleted=1, DeletedAt=GETDATE(), DeletedBy=@Us
             StringBuilder sql = new StringBuilder();
             sql.AppendLine("UPDATE Erp_Parameter");
             sql.AppendLine("SET Explanation = CASE PrmId");
-            for (int id = 1; id <= 26; id++)
+            for (int id = 1; id <= 27; id++)
             {
                 string label = BudgetManagementParameters.FieldLabel(id);
                 if (label == null)

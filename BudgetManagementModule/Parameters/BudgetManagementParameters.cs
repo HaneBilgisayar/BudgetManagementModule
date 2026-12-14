@@ -20,6 +20,7 @@ namespace BudgetManagementModule.Parameters
         private string _incomeBudgetSeries = "GL00#####";
         private string _expenseBudgetSeries = "GD00####";
         private int _workingYear;
+        private int _personnelBudgetEntryMode = 1;
 
         [ParameterId(1), DefaultValue(false)]
         public bool IsBudgetControlActive { get { return _isBudgetControlActive; } set { _isBudgetControlActive = value; OnPropertyChanged("IsBudgetControlActive"); } }
@@ -65,6 +66,10 @@ namespace BudgetManagementModule.Parameters
         [ParameterId(26), DefaultValue(0)]
         public int WorkingYear { get { return _workingYear; } set { _workingYear = value; OnPropertyChanged("WorkingYear"); } }
 
+        /// <summary>Puantaj bütçe girişi. 1 proje bazında, 2 departman bazında.</summary>
+        [ParameterId(27), DefaultValue(1)]
+        public int PersonnelBudgetEntryMode { get { return _personnelBudgetEntryMode; } set { _personnelBudgetEntryMode = value; OnPropertyChanged("PersonnelBudgetEntryMode"); } }
+
         public BudgetManagementParameters() : base()
         {
             ModuleId = (int)Modules.ExternalModule37;
@@ -92,6 +97,7 @@ namespace BudgetManagementModule.Parameters
                 case 12: return "Fiili Tonaj Hizmet Kodu";
                 case 13: return "Öndeğer Birim";
                 case 26: return "Çalışma Yılı";
+                case 27: return "Puantaj Bütçe Girişi";
                 default: return null;
             }
         }
