@@ -1,0 +1,44 @@
+﻿Kod   Tarih       İşlem  Belge
+0001  2026-10-07  Bütçe yönetimi modülünün ilk sürümü  docs/changes/0001-butce-yonetimi-modulunun-ilk-surumu.doc
+0002  2026-10-08  Gelir ve gider raporlarında ana grup sıra no  docs/changes/0002-gelir-ve-gider-raporlarinda-ana-grup-sira-no.doc
+0003  2026-10-08  Bütçe Rapor Kitabı ve sıra no kolonu  docs/changes/0003-butce-rapor-kitabi-ve-sira-no-kolonu.doc
+0004  2026-10-08  Bütçe Rapor Kitabı şartname sekmeleri  docs/changes/0004-butce-rapor-kitabi-sartname-sekmeleri.doc
+0005  2026-10-16  ANT bütçe sayfaları ve kapak satır şablonu  docs/changes/0005-ant-butce-sayfalari-ve-kapak-satir-sablonu.doc
+0006  2026-10-28  Bütçe raporu fiş kümesi ve ay çiftleri  docs/changes/0006-butce-raporu-fis-kumesi-ve-ay-ciftleri.doc
+0007  2026-11-28  Arşiv bütçe raporunda güncel ve kapanmış fiili  docs/changes/0007-arsiv-butce-raporunda-guncel-ve-kapanmis-fiili.doc
+0008  2026-12-07  Bütçe rapor ve fiili ekranlarının tamamlanması  docs/changes/0008-butce-rapor-ve-fiili-ekranlarinin-tamamlanmasi.doc
+0009  2026-12-07  Günlük puantaj Excel dönemi  docs/changes/0009-gunluk-puantaj-excel-donemi.doc
+0010  2026-12-07  Günlük puantaj Excel başlığı  docs/changes/0010-gunluk-puantaj-excel-basligi.doc
+0011  2026-12-08  Fiili icmal gelir kg formülü  docs/changes/0011-fiili-icmal-gelir-kg-formulu.doc
+0012  2026-12-08  Aylık karşılaştırmada grup sekmesi  docs/changes/0012-aylik-karsilastirmada-grup-sekmesi.doc
+0013  2026-12-14  Puantaj bütçe girişi proje bazında  docs/changes/0013-puantaj-butce-girisi-proje-bazinda.doc
+0014  2026-12-14  Personel bütçe Excel proje eşleştirme  docs/changes/0014-personel-butce-excel-proje-eslestirme.doc
+0015  2026-12-14  Fiili kişi sayısını fiili tablosuna yazma  docs/changes/0015-fiili-kisi-sayisini-fiili-tablosuna-yazma.doc
+0016  2026-12-14  Personel bütçe karşılaştırma  docs/changes/0016-personel-butce-karsilastirma.doc
+0017  2026-12-14  Değişiklik kaydı altyapısı  docs/changes/0017-degisiklik-kaydi-altyapisi.doc
+0018  2026-12-14  Kayıt belgelerini doc olarak hazırlama  docs/changes/0018-kayit-belgelerini-doc-olarak-hazirlama.doc
+0019  2026-12-14  Açılışta güncelleme betiği okuması  docs/changes/0019-acilista-guncelleme-betigi-okumasi.doc
+0020  2026-12-14  Bütçe güncelleme günlüğü yalnız sürüm ilerlemesinde  docs/changes/0020-butce-guncelleme-gunlugu-yalniz-surum-ilerlemesi.doc
+0021  2026-12-14  Personel Bütçe alt menüsü  docs/changes/0021-personel-butce-alt-menusu.doc
+0022  2026-12-14  Günlük puantajı personel bütçe menüsüne alma  docs/changes/0022-gunluk-puantaji-personel-butce-menusune-alma.doc
+0023  2026-12-14  Excel Transfer menüsü  docs/changes/0023-excel-transfer-menusu.doc
+0024  2026-12-14  Personel Excel aktarımında yıl listesi  docs/changes/0024-personel-excel-aktariminda-yil-listesi.doc
+0025  2026-12-15  Rapor adını tek satır ve kelime başı büyük yapma  docs/changes/0025-rapor-adini-tek-satir-ve-kelime-basi-buyuk-yapma.doc
+0026  2026-12-15  Rapor adını tek satırda gösterme  docs/changes/0026-rapor-adini-tek-satirda-gosterme.doc
+0027  2026-12-15  Gelir bütçe raporunda GD fiili işaretini ters çevirme  docs/changes/0027-gelir-butce-raporunda-gd-fiili-isaretini-ters-ce.doc
+0028  2026-12-15  Bakiyeli seçenekte hareketsiz grup satırı  docs/changes/0028-bakiyeli-secenekte-hareketsiz-grup-satiri.doc
+0029  2026-12-15  Cari hesap bütçe tonaj transfer adı  docs/changes/0029-cari-hesap-butce-tonaj-transfer-adi.doc
+0030  2026-12-15  Muhasebe Gelir Hesap Excel Transfer  docs/changes/0030-muhasebe-gelir-hesap-excel-transfer.doc
+0031  2026-12-15  Gelir Excel aktarımında satır bazlı güncelleme  docs/changes/0031-gelir-excel-aktariminda-satir-bazli-guncelleme.doc
+0032  2026-12-15  Gelir Excel aktarımına yıl listesi  docs/changes/0032-gelir-excel-aktarimina-yil-listesi.doc
+0033  2026-12-15  Gelir Excel aktarımında standart başlık  docs/changes/0033-gelir-excel-aktariminda-standart-baslik.doc
+0034  2026-12-15  Gider Excel transfer ekranının hizalanması  docs/changes/0034-gider-excel-transfer-ekraninin-hizalanmasi.doc
+0035  2026-12-15  Gider Excel dosyasında yıl başlığı  docs/changes/0035-gider-excel-dosyasinda-yil-basligi.doc
+0036  2026-12-15  Gider Excel transfer menü sırası  docs/changes/0036-gider-excel-transfer-menu-sirasi.doc
+0037  2026-12-15  Bütçe Tonaj Excel Eşleştirme kaldırıldı  docs/changes/0037-butce-tonaj-excel-eslestirme-kaldirildi.doc
+0038  2026-12-15  Cari tonaj transferinde standart başlık  docs/changes/0038-cari-tonaj-transferinde-standart-baslik.doc
+0039  2026-12-15  Bütçe raporunda bakiyeli süzme  docs/changes/0039-butce-raporunda-bakiyeli-suzme.doc
+0040  2026-12-15  Bütçe raporlarında fiili kapatıldı  docs/changes/0040-butce-raporlarinda-fiili-kapatildi.doc
+0041  2026-12-15  Bütçe raporlarında kalan fiili kodu temizlendi  docs/changes/0041-butce-raporlarinda-kalan-fiili-kodu-temizlendi.doc
+0042  2026-12-15  Bütçe detay motorunu partial dosyalara bölme  docs/changes/0042-butce-detay-motorunu-partial-dosyalara-bolme.doc
+0043  2026-12-15  Bütçe detay önbelleği ve okuyucusunu ayırma  docs/changes/0043-butce-detay-onbellegi-ve-okuyucusunu-ayirma.doc
