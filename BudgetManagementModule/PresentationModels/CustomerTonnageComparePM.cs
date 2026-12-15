@@ -306,7 +306,7 @@ namespace BudgetManagementModule.PresentationModels
         void RefreshBanner()
         {
             int prior = Year - 1;
-            Banner = CustomerTonnageCompareEngine.Menu + " " + Year.ToString(CultureInfo.InvariantCulture) + " - " + prior.ToString(CultureInfo.InvariantCulture);
+            Banner = BudgetTitle.Words(CustomerTonnageCompareEngine.Menu + " " + Year.ToString(CultureInfo.InvariantCulture) + " - " + prior.ToString(CultureInfo.InvariantCulture));
             OnPropertyChanged(nameof(Banner));
         }
 

@@ -12,7 +12,8 @@ using Prism.Ioc;
 namespace BudgetManagementModule.PresentationModels
 {
     /// <summary>
-    /// Gider Bütçe Excel Aktarımı: dosya seçimi, önizleme, "Aktar" (seçilen projeyi silip yaz) ve "Satır ekle" (güncelle/ekle).
+    /// Muhasebe Gider Bütçe Excel Transfer: dosya seçimi, yıl listesi, önizleme, "Aktar" ve "Satır ekle".
+    /// Kayıt yılı listedeki yıldır. Dosya yılı farklıysa o yılın satırları durur, seçilen yıl için yeni başlık ve detay açılır.
     /// </summary>
     public class ExpenseExcelImportPM : BudgetPMBase
     {
@@ -68,7 +69,7 @@ namespace BudgetManagementModule.PresentationModels
         public override void _view_Loaded(object sender, RoutedEventArgs e)
         {
             base._view_Loaded(sender, e);
-            PmTitle = Text("Gider Bütçe Excel Aktarımı");
+            PmTitle = Text("Muhasebe Gider Bütçe Excel Transfer");
             FCtrl<LiveGridControl>(GridName)?.Restore_Layout();
         }
 
@@ -90,7 +91,29 @@ namespace BudgetManagementModule.PresentationModels
                 return;
             }
 
+            if (_result.Year >= 2000)
+            {
+                KeepYear(_result.Year);
+                Year = _result.Year;
+            }
             BuildPreview();
+        }
+
+        void KeepYear(int year)
+        {
+            if (year < 2000 || year > 2100 || YearList.Contains(year))
+                return;
+            int index = 0;
+            while (index < YearList.Count && YearList[index] > year)
+                index++;
+            YearList.Insert(index, year);
+            OnPropertyChanged(nameof(YearList));
+        }
+
+        protected override void OnYearChanged()
+        {
+            if (_result != null && _preview != null)
+                WriteStatus();
         }
 
         void BuildPreview()
@@ -137,11 +160,23 @@ namespace BudgetManagementModule.PresentationModels
 
             OnPropertyChanged(nameof(PreviewView));
             RefreshGrid(GridName);
-            DressGrid(GridName);
+            BudgetScreenGrid.Apply(FCtrl<LiveGridControl>(GridName), false);
+            WriteStatus();
+        }
 
+        void WriteStatus()
+        {
+            if (_result == null)
+            {
+                StatusText = string.Empty;
+                return;
+            }
             int broken = _result.Lines.Count(l => !l.Matched);
-            StatusText = string.Format(Text("{0} yılı, {1} satır, {2} satır eşleşmedi, {3} satır hesap kodu boş olduğu için atlandı."),
-                _result.Year, _result.Lines.Count, broken, _result.SkippedRows);
+            string lead = _result.Year >= 2000 && Year != _result.Year
+                ? string.Format(Text("{0} yılına yazılacak. Dosya yılı {1}"), Year, _result.Year)
+                : string.Format(Text("{0} yılı"), Year);
+            StatusText = string.Format(Text("{0}, {1} satır, {2} satır eşleşmedi, {3} satır hesap kodu boş olduğu için atlandı."),
+                lead, _result.Lines.Count, broken, _result.SkippedRows);
         }
 
         void ApplyFilter()
@@ -169,15 +204,13 @@ namespace BudgetManagementModule.PresentationModels
                 return;
             }
 
-            List<int> projects = lines.Select(l => l.ProjectId).Where(id => id > 0).Distinct().ToList();
-            string scope = string.Join(", ", lines.Select(l => l.ProjectCode).Distinct(StringComparer.OrdinalIgnoreCase));
             string question = replace
-                ? string.Format(Text("{0} yılı için {1} projelerinin gider bütçe satırları silinip Excel'deki {2} satır yazılacak. Devam edilsin mi?"), _result.Year, scope, lines.Count)
-                : string.Format(Text("{0} yılı için Excel'deki {1} satır güncellenecek veya eklenecek. Devam edilsin mi?"), _result.Year, lines.Count);
+                ? string.Format(Text("{0} yılı için Excel'deki {1} hesap satırı yazılacak. Bu yılda aynı satır varsa silinip yeniden yazılır, yoksa yeni bütçe başlığı ve detayı açılır. Diğer yılların satırları durur. Devam edilsin mi?"), Year, lines.Count)
+                : string.Format(Text("{0} yılı için Excel'deki {1} satır güncellenecek veya eklenecek. Diğer yılların satırları durur. Devam edilsin mi?"), Year, lines.Count);
             if (!Confirm(question))
                 return;
 
-            string error = ExpenseExcelImportService.Write(_result, lines, replace ? projects : null);
+            string error = ExpenseExcelImportService.Write(_result, lines, Year, replace);
             if (error != null)
             {
                 Warn(error);

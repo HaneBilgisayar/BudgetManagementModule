@@ -74,14 +74,30 @@ namespace BudgetManagementModule.Services
             return "";
         }
 
+        public static bool TableExists()
+        {
+            object exists = BudgetDb.Scalar("SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetReportTotalFormula', N'U') IS NULL THEN 0 ELSE 1 END");
+            return BudgetDb.Int(exists) == 1;
+        }
+
+        public static int Count(int companyId)
+        {
+            if (companyId <= 0 || !TableExists())
+                return 0;
+            object count = BudgetDb.Scalar(@"
+SELECT COUNT(1)
+FROM Erp_BudgetReportTotalFormula WITH (NOLOCK)
+WHERE CompanyId = @C AND ISNULL(IsDeleted, 0) = 0", BudgetDb.Args("C", companyId));
+            return BudgetDb.Int(count);
+        }
+
         public static List<Spec> Load(int companyId)
         {
             FormulaSet set = new FormulaSet();
             List<Spec> list = set.Specs;
             if (companyId <= 0)
                 return list;
-            object exists = BudgetDb.Scalar("SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetReportTotalFormula', N'U') IS NULL THEN 0 ELSE 1 END");
-            if (BudgetDb.Int(exists) == 0)
+            if (!TableExists())
             {
                 lock (Gate)
                     ByCompany[companyId] = set;

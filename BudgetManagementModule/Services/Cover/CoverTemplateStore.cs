@@ -189,7 +189,7 @@ WHERE CompanyId = @CompanyId AND ReportCode = @ReportCode AND ISNULL(IsDeleted, 
 
         static string SqlStr(string value)
         {
-            return "N'" + (value ?? string.Empty).Replace("'", "''") + "'";
+            return BudgetSql.Literal(value);
         }
     }
 }

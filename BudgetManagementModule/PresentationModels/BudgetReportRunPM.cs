@@ -591,9 +591,10 @@ WHERE CompanyId=@C AND ReportCode=@Code AND ISNULL(IsDeleted,0)=0",
                     ? (cover ? "BÜTÇE KAPAK" : "BÜTÇE RAPORU")
                     : BannerHeading;
                 string company = CompanyLabel();
-                return string.IsNullOrEmpty(company)
+                string line = string.IsNullOrEmpty(company)
                     ? Year + " " + heading
                     : Year + " " + company + " " + heading;
+                return BudgetTitle.Words(line);
             }
         }
 

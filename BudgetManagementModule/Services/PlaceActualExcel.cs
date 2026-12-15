@@ -45,7 +45,7 @@ namespace BudgetManagementModule.Services
 
         static void WriteSheet(IXLWorksheet sheet, string title, DataTable table, int year, int month)
         {
-            sheet.Cell(1, 1).Value = title ?? string.Empty;
+            sheet.Cell(1, 1).Value = BudgetTitle.Words(title ?? string.Empty);
             sheet.Cell(1, 1).Style.Font.Bold = true;
             sheet.Cell(1, 1).Style.Font.FontSize = 14;
 

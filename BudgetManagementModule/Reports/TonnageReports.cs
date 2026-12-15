@@ -48,7 +48,6 @@ namespace BudgetManagementModule.Reports
         protected string FactSql(int lastMonth = 12)
         {
             string tradingGroup = BudgetSettings.InvoiceTonnageTradingGroupId.ToString(CultureInfo.InvariantCulture);
-            string special = BudgetSettings.SalesServiceSpecialCode.Replace("'", "''");
             string end = lastMonth >= 12 ? YearEnd : "DATEFROMPARTS(" + Year.ToString(CultureInfo.InvariantCulture) + ", " + (lastMonth + 1) + ", 1)";
 
             StringBuilder sb = new StringBuilder();
@@ -60,7 +59,7 @@ namespace BudgetManagementModule.Reports
                 sb.AppendLine("SELECT i.CurrentAccountId, s.RecId, MONTH(i.StartDate), SUM(ISNULL(i.Quantity, 0)), SUM(ISNULL(i.Amount, 0)), 0, 0");
                 sb.AppendLine("FROM Erp_BudgetItem i WITH (NOLOCK)");
                 sb.AppendLine("INNER JOIN Erp_Budget b WITH (NOLOCK) ON b.RecId = i.BudgetId");
-                sb.AppendLine("INNER JOIN Erp_Service s WITH (NOLOCK) ON s.RecId = i.ServiceCardId AND ISNULL(s.IsDeleted, 0) = 0 AND s.SpecialCode = N'" + special + "'");
+                sb.AppendLine("INNER JOIN Erp_Service s WITH (NOLOCK) ON s.RecId = i.ServiceCardId AND ISNULL(s.IsDeleted, 0) = 0 AND s.SpecialCode = " + BudgetSql.Literal(BudgetSettings.SalesServiceSpecialCode));
                 sb.AppendLine("WHERE b.CompanyId = " + CompanySql + " AND b.BudgetType = " + BudgetManagementConsts.SalesBudgetType);
                 sb.AppendLine("  AND ISNULL(b.IsDeleted, 0) = 0 AND ISNULL(b.IsApproved, 0) = 1 AND ISNULL(b.IsCancelled, 0) = 0");
                 sb.AppendLine("  AND ISNULL(i.IsDeleted, 0) = 0 AND ISNULL(i.IsApproved, 0) = 1 AND ISNULL(i.IsCancelled, 0) = 0");

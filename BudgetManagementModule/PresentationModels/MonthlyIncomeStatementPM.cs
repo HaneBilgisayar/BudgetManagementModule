@@ -26,7 +26,7 @@ namespace BudgetManagementModule.PresentationModels
         MonthlyIncomeStatementPolicy Options => Policy as MonthlyIncomeStatementPolicy;
         protected override string YearOptionName => MonthlyIncomeStatementPolicy.YearOption;
 
-        public string Banner { get; private set; } = MonthlyIncomeStatementEngine.BannerTitle;
+        public string Banner { get; private set; } = BudgetTitle.Words(MonthlyIncomeStatementEngine.BannerTitle);
 
         string _statusText = "";
         public string StatusText
@@ -260,7 +260,7 @@ namespace BudgetManagementModule.PresentationModels
 
         protected override void RefreshBanner()
         {
-            Banner = MonthlyIncomeStatementEngine.BannerTitle + " " + Year.ToString(CultureInfo.InvariantCulture);
+            Banner = BudgetTitle.Words(MonthlyIncomeStatementEngine.BannerTitle + " " + Year.ToString(CultureInfo.InvariantCulture));
             OnPropertyChanged(nameof(Banner));
         }
 

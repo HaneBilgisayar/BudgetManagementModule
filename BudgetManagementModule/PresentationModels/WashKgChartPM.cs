@@ -603,7 +603,7 @@ namespace BudgetManagementModule.PresentationModels
             using (XLWorkbook book = new XLWorkbook())
             {
                 IXLWorksheet sheet = book.Worksheets.Add(sheetName);
-                sheet.Cell(1, 1).Value = ChartTitle;
+                sheet.Cell(1, 1).Value = BudgetTitle.Words(ChartTitle);
                 sheet.Cell(1, 1).Style.Font.Bold = true;
                 sheet.Cell(1, 1).Style.Font.FontSize = 14;
                 sheet.Cell(2, 1).Value = "Dönem";

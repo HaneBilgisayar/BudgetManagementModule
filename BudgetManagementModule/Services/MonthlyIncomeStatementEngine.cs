@@ -628,8 +628,8 @@ SELECT LTRIM(RTRIM(ISNULL(g.BudgetGroupCode, N''))) Kod,
                   OR ISNULL(g.CDType, 0) = 1
                 THEN ISNULL(gli.Debit, 0) - ISNULL(gli.Credit, 0)
                 ELSE ISNULL(gli.Credit, 0) - ISNULL(gli.Debit, 0) END) Tutar
-FROM " + BudgetSql.ApprovedActual + @" gli
-INNER JOIN (SELECT a.RecId, a.CompanyId, ISNULL(a.BudgetNo, N'') AS ReceiptNo, CAST(N'' AS nvarchar(50)) AS DocumentNo, CAST(1 AS smallint) AS ReceiptType, ISNULL(a.SpecialCode, N'') AS SpecialCode, CAST(1 AS tinyint) AS IsApproved, CAST(0 AS tinyint) AS IsDeleted, CAST(0 AS tinyint) AS IsCancelled, DATEFROMPARTS(a.FiscalYear, 1, 1) AS ReceiptDate FROM Erp_BudgetActual a WITH (NOLOCK) WHERE ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1) gl ON gl.RecId = gli.GLReceiptId
+FROM " + BudgetSql.ActualLines("C", "YEAR(@S)") + @" gli
+INNER JOIN " + BudgetSql.HeaderLines("C", "YEAR(@S)") + @" gl ON gl.RecId = gli.GLReceiptId
 INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gli.AccountId
 LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = gli.ProjectId
 LEFT JOIN Erp_CostCenter cc WITH (NOLOCK) ON cc.RecId = gli.CostCenterId
@@ -682,8 +682,8 @@ GROUP BY MONTH(i.StartDate)";
         {
             return @"
 SELECT MONTH(gli.ReceiptDate) Ay, SUM(ISNULL(gli.Debit, 0) - ISNULL(gli.Credit, 0)) Tutar
-FROM " + BudgetSql.ApprovedActual + @" gli
-INNER JOIN (SELECT a.RecId, a.CompanyId, ISNULL(a.BudgetNo, N'') AS ReceiptNo, CAST(N'' AS nvarchar(50)) AS DocumentNo, CAST(1 AS smallint) AS ReceiptType, ISNULL(a.SpecialCode, N'') AS SpecialCode, CAST(1 AS tinyint) AS IsApproved, CAST(0 AS tinyint) AS IsDeleted, CAST(0 AS tinyint) AS IsCancelled, DATEFROMPARTS(a.FiscalYear, 1, 1) AS ReceiptDate FROM Erp_BudgetActual a WITH (NOLOCK) WHERE ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1) gl ON gl.RecId = gli.GLReceiptId
+FROM " + BudgetSql.ActualLines("C", "YEAR(@S)") + @" gli
+INNER JOIN " + BudgetSql.HeaderLines("C", "YEAR(@S)") + @" gl ON gl.RecId = gli.GLReceiptId
 INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gli.AccountId
 LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = gli.ProjectId
 WHERE gl.CompanyId = @C AND a.CompanyId = @C
@@ -756,8 +756,8 @@ GROUP BY LTRIM(RTRIM(ISNULL(a.AccountCode, N''))), MONTH(i.StartDate)", YearArgs
             string list = BudgetSql.Codes(args, projects, "Pc");
             DataTable table = BudgetDb.Query(queryName, @"
 SELECT MONTH(gli.ReceiptDate) Ay, SUM(ISNULL(gli.Debit, 0) - ISNULL(gli.Credit, 0)) Tutar
-FROM " + BudgetSql.ApprovedActual + @" gli
-INNER JOIN (SELECT a.RecId, a.CompanyId, ISNULL(a.BudgetNo, N'') AS ReceiptNo, CAST(N'' AS nvarchar(50)) AS DocumentNo, CAST(1 AS smallint) AS ReceiptType, ISNULL(a.SpecialCode, N'') AS SpecialCode, CAST(1 AS tinyint) AS IsApproved, CAST(0 AS tinyint) AS IsDeleted, CAST(0 AS tinyint) AS IsCancelled, DATEFROMPARTS(a.FiscalYear, 1, 1) AS ReceiptDate FROM Erp_BudgetActual a WITH (NOLOCK) WHERE ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1) gl ON gl.RecId = gli.GLReceiptId
+FROM " + BudgetSql.ActualLines("C", "YEAR(@S)") + @" gli
+INNER JOIN " + BudgetSql.HeaderLines("C", "YEAR(@S)") + @" gl ON gl.RecId = gli.GLReceiptId
 INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gli.AccountId
 LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = gli.ProjectId
 WHERE gl.CompanyId = @C

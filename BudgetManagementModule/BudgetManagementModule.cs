@@ -84,7 +84,7 @@ namespace Sentez.BudgetManagementModule
             LookupList lists = BudgetDb.Session?.LookupList;
             if (lists != null)
                 BudgetLookups.Ensure(lists);
-            BudgetUpdateLog.Write();
+            BudgetUpdateLog.WriteIfVersionChanged();
             WarnMissingColumns();
 
             try
@@ -116,18 +116,21 @@ namespace Sentez.BudgetManagementModule
 SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
             WHEN COL_LENGTH(N'Erp_BudgetMainGroup', N'IncomeOrderNo') IS NULL OR COL_LENGTH(N'Erp_BudgetMainGroup', N'ExpenseOrderNo') IS NULL THEN 1
             ELSE 0 END");
-                if (BudgetDb.Int(missing) == 1)
+                bool orderMissing = BudgetDb.Int(missing) == 1;
+                bool coverMissing = BudgetDb.Int(BudgetDb.Scalar("SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetCoverLine', N'U') IS NULL THEN 1 ELSE 0 END")) == 1;
+                bool reportMissing = BudgetDb.Int(BudgetDb.Scalar("SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetReport', N'U') IS NULL THEN 1 ELSE 0 END")) == 1;
+                bool formulaMissing = !BudgetReportFormulas.TableExists();
+                bool sideMissing = !LedgerBudgetSideSeed.ColumnExists();
+
+                if (orderMissing)
                     ShowMessage(SLanguage.GetString("Bütçe modülü veritabanı güncellemesi yapılmamış; \"Gelir Sıra No\" ve \"Gider Sıra No\" alanları eksik. Uygulama yeniden açılıp veritabanı güncellemesi çalıştırılmalı.") + BudgetUpdateLog.DialogSuffix(), ConstantStr.Warning);
-
-                object coverMissing = BudgetDb.Scalar("SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetCoverLine', N'U') IS NULL THEN 1 ELSE 0 END");
-                if (BudgetDb.Int(coverMissing) == 1)
+                if (coverMissing)
                     ShowMessage(SLanguage.GetString("Bütçe modülü veritabanı güncellemesi yapılmamış; kapak satır şablonu tablosu (Erp_BudgetCoverLine) eksik. Uygulama yeniden açılıp veritabanı güncellemesi çalıştırılmalı.") + BudgetUpdateLog.DialogSuffix(), ConstantStr.Warning);
-
-                object reportMissing = BudgetDb.Scalar("SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetReport', N'U') IS NULL THEN 1 ELSE 0 END");
-                if (BudgetDb.Int(reportMissing) == 1)
+                if (reportMissing)
                     ShowMessage(SLanguage.GetString("Bütçe modülü veritabanı güncellemesi yapılmamış; bütçe rapor tanım tabloları (Erp_BudgetReport) eksik. Uygulama yeniden açılıp veritabanı güncellemesi çalıştırılmalı.") + BudgetUpdateLog.DialogSuffix(), ConstantStr.Warning);
-
-                if (!LedgerBudgetSideSeed.ColumnExists())
+                if (formulaMissing)
+                    ShowMessage(SLanguage.GetString("Bütçe modülü veritabanı güncellemesi yapılmamış; hesaplama formül tablosu (Erp_BudgetReportTotalFormula) eksik. Uygulama yeniden açılıp veritabanı güncellemesi çalıştırılmalı.") + BudgetUpdateLog.DialogSuffix(), ConstantStr.Warning);
+                if (sideMissing)
                     ShowMessage(LedgerBudgetSideSeed.MissingColumnMessage() + BudgetUpdateLog.DialogSuffix(), ConstantStr.Warning);
             }
             catch (Exception ex)
@@ -162,8 +165,12 @@ SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
             AddView("ExpenseBudgetViewW", "ExpenseBudgetView");
             AddView("IncomeBudgetViewW", "IncomeBudgetView");
             AddView("PersonnelBudgetViewW", "PersonnelBudgetView");
+            AddView("PersonnelBudgetEntryViewW", "PersonnelBudgetEntryView");
+            AddView("PersonnelBudgetExcelViewW", "PersonnelBudgetExcelView");
+            AddView("PersonnelBudgetCompareViewW", "PersonnelBudgetCompareView");
             AddView("DailyStaffCheckInViewW", "DailyStaffCheckInView");
             AddView("ForexBudgetViewW", "ForexBudgetView");
+            AddView("IncomeExcelImportViewW", "IncomeExcelImportView");
             AddView("ExpenseExcelImportViewW", "ExpenseExcelImportView");
             AddView("SalesBudgetImportViewW", "SalesBudgetImportView");
             AddView("BudgetGLAccountTabViewW", "BudgetGLAccountTabView");
@@ -204,7 +211,6 @@ SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
             AddView("ControlReportViewW", "ControlReportView");
             AddView("FixedAssetBudgetViewW", "FixedAssetBudgetView");
             AddView("FixedAssetBudgetReportViewW", "FixedAssetBudgetReportView");
-            AddView("TonnageExcelMatchViewW", "TonnageExcelMatchView");
             AddView("BudgetArchiveViewW", "BudgetArchiveView");
             AddView("PeriodCloseViewW", "PeriodCloseView");
             AddView("ActualArchiveCompareViewW", "ActualArchiveCompareView");
@@ -234,8 +240,12 @@ SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
             _container.Register<IPMBase, ExpenseBudgetPM>("ExpenseBudgetPM");
             _container.Register<IPMBase, IncomeBudgetPM>("IncomeBudgetPM");
             _container.Register<IPMBase, PersonnelBudgetPM>("PersonnelBudgetPM");
+            _container.Register<IPMBase, PersonnelBudgetEntryPM>("PersonnelBudgetEntryPM");
+            _container.Register<IPMBase, PersonnelBudgetExcelPM>("PersonnelBudgetExcelPM");
+            _container.Register<IPMBase, PersonnelBudgetComparePM>("PersonnelBudgetComparePM");
             _container.Register<IPMBase, DailyStaffCheckInPM>("DailyStaffCheckInPM");
             _container.Register<IPMBase, ForexBudgetPM>("ForexBudgetPM");
+            _container.Register<IPMBase, IncomeExcelImportPM>("IncomeExcelImportPM");
             _container.Register<IPMBase, ExpenseExcelImportPM>("ExpenseExcelImportPM");
             _container.Register<IPMBase, SalesBudgetImportPM>("SalesBudgetImportPM");
             _container.Register<IPMBase, BudgetManagementParameterPM>("BudgetManagementParameterPM");
@@ -306,7 +316,6 @@ SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
             _container.Register<IPMBase, Control6900PM>("Control6900PM");
             _container.Register<IPMBase, FixedAssetBudgetPM>("FixedAssetBudgetPM");
             _container.Register<IPMBase, FixedAssetBudgetReportPM>("FixedAssetBudgetReportPM");
-            _container.Register<IPMBase, TonnageExcelMatchPM>("TonnageExcelMatchPM");
             _container.Register<IPMBase, BudgetArchivePM>("BudgetArchivePM");
             _container.Register<IPMBase, PeriodClosePM>("PeriodClosePM");
             _container.Register<IPMBase, ActualArchiveComparePM>("ActualArchiveComparePM");

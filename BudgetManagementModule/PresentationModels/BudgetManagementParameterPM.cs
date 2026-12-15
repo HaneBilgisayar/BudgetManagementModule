@@ -951,13 +951,13 @@ ORDER BY s.ServiceCode", BudgetDb.Args("CompanyId", companyId));
             _formulas.Columns["InUse"].DefaultValue = true;
             _formulas.Columns["Locked"].DefaultValue = false;
             _formulas.ColumnChanged += OnFormulaChanged;
-            string ready = EnsureFormulaTable();
-            if (!string.IsNullOrEmpty(ready))
-                SysMng.ActWndMng.ShowMsg(ready, ConstantStr.Warning);
-            object exists = BudgetDb.Scalar("SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetReportTotalFormula', N'U') IS NULL THEN 0 ELSE 1 END");
-            if (BudgetDb.Int(exists) == 1 && companyId > 0)
+            if (!BudgetReportFormulas.TableExists())
+                SysMng.ActWndMng.ShowMsg(SLanguage.GetString("Bütçe modülü veritabanı güncellemesi yapılmamış; hesaplama formül tablosu (Erp_BudgetReportTotalFormula) eksik. Uygulama yeniden açılıp veritabanı güncellemesi çalıştırılmalı."), ConstantStr.Warning);
+            else if (companyId > 0)
             {
-                SeedDefaultFormulas(companyId);
+                string seeded = BudgetReportFormulaSeed.Apply(companyId, BudgetDb.UserId);
+                if (!string.IsNullOrEmpty(seeded))
+                    SysMng.ActWndMng.ShowMsg(seeded, ConstantStr.Warning);
                 DataTable loaded = BudgetDb.Query("ParameterFormulas", @"
 SELECT Code, Name, Description, Formula, YearRule, LineCode, Section, ISNULL(InUse, 1) AS InUse, ISNULL(Locked, 0) AS Locked, ISNULL(SortOrder, 0) AS SortOrder
 FROM Erp_BudgetReportTotalFormula WITH (NOLOCK)
@@ -993,149 +993,23 @@ ORDER BY SortOrder, Code", BudgetDb.Args("C", companyId));
             int companyId = ParameterCompanyId ?? BudgetDb.CompanyId;
             if (companyId <= 0)
                 return;
-            string ready = EnsureFormulaTable();
-            if (!string.IsNullOrEmpty(ready))
+            if (!BudgetReportFormulas.TableExists())
             {
-                SysMng.ActWndMng.ShowMsg(ready, ConstantStr.Warning);
+                SysMng.ActWndMng.ShowMsg(SLanguage.GetString("Bütçe modülü veritabanı güncellemesi yapılmamış; hesaplama formül tablosu (Erp_BudgetReportTotalFormula) eksik. Uygulama yeniden açılıp veritabanı güncellemesi çalıştırılmalı."), ConstantStr.Warning);
                 return;
             }
-            object exists = BudgetDb.Scalar("SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetReportTotalFormula', N'U') IS NULL THEN 0 ELSE 1 END");
-            if (BudgetDb.Int(exists) == 0)
-            {
-                SysMng.ActWndMng.ShowMsg(SLanguage.GetString("Formül tablosu yok."), ConstantStr.Warning);
-                return;
-            }
-            object count = BudgetDb.Scalar(@"
-SELECT COUNT(1)
-FROM Erp_BudgetReportTotalFormula WITH (NOLOCK)
-WHERE CompanyId = @C AND ISNULL(IsDeleted, 0) = 0", BudgetDb.Args("C", companyId));
-            if (BudgetDb.Int(count) > 0)
+            if (BudgetReportFormulas.Count(companyId) > 0)
             {
                 SysMng.ActWndMng.ShowMsg(SLanguage.GetString("Formül kayıtları duruyor. Varsayılan yüklenmedi."), ConstantStr.Warning);
                 return;
             }
-            SeedDefaultFormulas(companyId);
-            LoadFormulas();
-        }
-
-        /// <summary>
-        /// Şema 1.0.14 uygulanmamışsa formül tablolarını açar. Tablo duruyorsa dokunmaz.
-        /// CREATE ve ALTER ayrı derlenir. Aynı yığında tablo adı, tablo daha yokken geçersiz nesne hatası verir.
-        /// </summary>
-        static string EnsureFormulaTable()
-        {
-            return BudgetDb.Execute(@"
-IF OBJECT_ID(N'Erp_BudgetReportTotalFormula', N'U') IS NULL
-EXEC(N'CREATE TABLE Erp_BudgetReportTotalFormula (
-    RecId int IDENTITY(1,1) NOT NULL,
-    CompanyId int NOT NULL,
-    Code nvarchar(100) NOT NULL,
-    Name nvarchar(1000) NOT NULL,
-    Description nvarchar(1000) NOT NULL CONSTRAINT DF_Erp_BudgetReportTotalFormula_Description DEFAULT (N''''),
-    Formula nvarchar(max) NOT NULL,
-    YearRule nvarchar(100) NOT NULL CONSTRAINT DF_Erp_BudgetReportTotalFormula_YearRule DEFAULT (N''Sum''),
-    LineCode nvarchar(100) NOT NULL CONSTRAINT DF_Erp_BudgetReportTotalFormula_LineCode DEFAULT (N''''),
-    Section nvarchar(100) NOT NULL CONSTRAINT DF_Erp_BudgetReportTotalFormula_Section DEFAULT (N''''),
-    SortOrder int NOT NULL CONSTRAINT DF_Erp_BudgetReportTotalFormula_Sort DEFAULT (0),
-    InUse bit NOT NULL CONSTRAINT DF_Erp_BudgetReportTotalFormula_InUse DEFAULT (1),
-    Locked bit NOT NULL CONSTRAINT DF_Erp_BudgetReportTotalFormula_Locked DEFAULT (0),
-    InsertedAt datetime NULL,
-    InsertedBy int NULL,
-    UpdatedAt datetime NULL,
-    UpdatedBy int NULL,
-    IsDeleted bit NOT NULL CONSTRAINT DF_Erp_BudgetReportTotalFormula_IsDeleted DEFAULT (0),
-    DeletedAt datetime NULL,
-    DeletedBy int NULL,
-    CONSTRAINT PK_Erp_BudgetReportTotalFormula PRIMARY KEY CLUSTERED (RecId ASC))');
-IF OBJECT_ID(N'Erp_BudgetReportTotal', N'U') IS NULL
-EXEC(N'CREATE TABLE Erp_BudgetReportTotal (
-    RecId int IDENTITY(1,1) NOT NULL,
-    CompanyId int NOT NULL,
-    Code nvarchar(100) NOT NULL,
-    Name nvarchar(1000) NOT NULL,
-    Description nvarchar(1000) NOT NULL CONSTRAINT DF_Erp_BudgetReportTotal_Description DEFAULT (N''''),
-    Formula nvarchar(max) NOT NULL CONSTRAINT DF_Erp_BudgetReportTotal_Formula DEFAULT (N''''),
-    Step tinyint NOT NULL CONSTRAINT DF_Erp_BudgetReportTotal_Step DEFAULT (4),
-    ParentCode nvarchar(100) NOT NULL CONSTRAINT DF_Erp_BudgetReportTotal_Parent DEFAULT (N''''),
-    Section nvarchar(100) NOT NULL CONSTRAINT DF_Erp_BudgetReportTotal_Section DEFAULT (N''''),
-    SortOrder int NOT NULL CONSTRAINT DF_Erp_BudgetReportTotal_Sort DEFAULT (0),
-    ValueKind nvarchar(100) NOT NULL CONSTRAINT DF_Erp_BudgetReportTotal_ValueKind DEFAULT (N''''),
-    YearRule nvarchar(100) NOT NULL CONSTRAINT DF_Erp_BudgetReportTotal_YearRule DEFAULT (N''''),
-    LineCode nvarchar(100) NOT NULL CONSTRAINT DF_Erp_BudgetReportTotal_LineCode DEFAULT (N''''),
-    InUse bit NOT NULL CONSTRAINT DF_Erp_BudgetReportTotal_InUse DEFAULT (1),
-    InsertedAt datetime NULL,
-    InsertedBy int NULL,
-    UpdatedAt datetime NULL,
-    UpdatedBy int NULL,
-    IsDeleted bit NOT NULL CONSTRAINT DF_Erp_BudgetReportTotal_IsDeleted DEFAULT (0),
-    DeletedAt datetime NULL,
-    DeletedBy int NULL,
-    CONSTRAINT PK_Erp_BudgetReportTotal PRIMARY KEY CLUSTERED (RecId ASC))');
-IF OBJECT_ID(N'Erp_BudgetReportTotalFormula', N'U') IS NOT NULL
-   AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'Erp_BudgetReportTotalFormula') AND name = N'UX_Erp_BudgetReportTotalFormula_Code')
-EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX UX_Erp_BudgetReportTotalFormula_Code ON Erp_BudgetReportTotalFormula (CompanyId ASC, Code ASC) WHERE IsDeleted = 0');
-IF OBJECT_ID(N'Erp_BudgetReportTotal', N'U') IS NOT NULL
-   AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'Erp_BudgetReportTotal') AND name = N'UX_Erp_BudgetReportTotal_Code')
-EXEC(N'SET QUOTED_IDENTIFIER ON; CREATE UNIQUE INDEX UX_Erp_BudgetReportTotal_Code ON Erp_BudgetReportTotal (CompanyId ASC, Code ASC) WHERE IsDeleted = 0');
-IF OBJECT_ID(N'Erp_BudgetReportTotalFormula', N'U') IS NOT NULL AND COL_LENGTH(N'Erp_BudgetReportTotalFormula', N'Locked') IS NULL
-EXEC(N'ALTER TABLE Erp_BudgetReportTotalFormula ADD Locked bit NOT NULL CONSTRAINT DF_Erp_BudgetReportTotalFormula_Locked DEFAULT (0)');");
-        }
-
-        /// <summary>Şirketin formül tablosu boşsa kurulumdaki varsayılan satırları yazar. Kayıt varsa dokunmaz.</summary>
-        void SeedDefaultFormulas(int companyId)
-        {
-            object count = BudgetDb.Scalar(@"
-SELECT COUNT(1)
-FROM Erp_BudgetReportTotalFormula WITH (NOLOCK)
-WHERE CompanyId = @C AND ISNULL(IsDeleted, 0) = 0", BudgetDb.Args("C", companyId));
-            if (BudgetDb.Int(count) > 0)
+            string seeded = BudgetReportFormulaSeed.Apply(companyId, BudgetDb.UserId);
+            if (!string.IsNullOrEmpty(seeded))
+            {
+                SysMng.ActWndMng.ShowMsg(seeded, ConstantStr.Warning);
                 return;
-            string error = BudgetDb.Execute(@"
-IF EXISTS (
-    SELECT 1 FROM Erp_BudgetReportTotalFormula WITH (UPDLOCK, HOLDLOCK)
-    WHERE CompanyId = @C AND ISNULL(IsDeleted, 0) = 0)
-    RETURN;
-
-INSERT INTO Erp_BudgetReportTotalFormula (CompanyId, Code, Name, Description, Formula, YearRule, LineCode, Section, SortOrder, InUse, Locked, InsertedAt, InsertedBy, IsDeleted)
-SELECT @C, v.Code, v.Name, v.Description, v.Formula, v.YearRule, v.LineCode, v.Section, v.SortOrder, 1, 0, GETDATE(), @User, 0
-FROM (VALUES
-    (N'GGTOP', N'Gelirler Toplamı', N'', N'GLXX', N'Sum', N'GELIR_TOP', N'Formulas', 10),
-    (N'BRUT_KG', N'Brüt Kg', N'', N'GGTOP/TONAJ', N'Recompute', N'BRUT_KG', N'Formulas', 20),
-    (N'SATIS_KG', N'Satış Kg', N'', N'(GGTOP-GL13)/TONAJ', N'Recompute', N'SATIS_KG', N'Formulas', 30),
-    (N'NET_KG', N'Net Kg', N'', N'(GGTOP-GL13-GD01-GD02)/TONAJ', N'Recompute', N'NET_KG', N'Formulas', 40),
-    (N'FX_GELIR', N'Döviz Gelir', N'', N'SATIS_KG/KUR', N'AverageNonZero', N'FX_GELIR', N'Formulas', 50),
-    (N'GDTOP', N'GD Giderler Toplamı', N'', N'GDXX', N'Sum', N'GIDER_TOP', N'Formulas', 60),
-    (N'GÇTOP', N'Giderler Toplamı', N'', N'GÇXX+GD01+GD02+GD09+GD10+GD11+GD12+GD14', N'Sum', N'GIDER_TOP_ALT', N'Formulas', 70),
-    (N'GÇKG', N'Gider Kg', N'', N'GÇTOP/TONAJ', N'Recompute', N'GIDER_KG', N'Formulas', 80),
-    (N'AHKG', N'Amortisman Hariç Kg', N'', N'(GÇTOP-GÇ32)/TONAJ', N'Recompute', N'AMORT_HARIC_KG', N'Formulas', 90),
-    (N'EBKG', N'E Bitda Kg', N'', N'(GÇTOP-GÇ32-GÇ33)/TONAJ', N'Recompute', N'EBITDA_KG', N'Formulas', 100),
-    (N'DGKG', N'Döviz Gider/Kg Başına', N'', N'EBKG/KUR', N'AverageNonZero', N'FX_GIDER_KG', N'Formulas', 105),
-    (N'KAR', N'Kar', N'', N'GGTOP-GÇTOP', N'Sum', N'KAR', N'Formulas', 110),
-    (N'AHKAR', N'Amortisman Hariç Kar-Zarar', N'Gelirler toplamı eksi (Giderler toplamı eksi GÇ32)', N'GGTOP-(GÇTOP-GÇ32)', N'Sum', N'KAR_AMORT', N'Sonuç', 120),
-    (N'EBITDA', N'E Bitda', N'', N'AHKAR+GÇ33+GÇ34+GD03+GD09-GL13', N'Sum', N'EBITDA', N'Formulas', 130),
-    (N'EBDVZ', N'E Bitda Döviz', N'', N'EBITDA/KUR', N'AverageNonZero', N'EBITDA_EUR', N'Formulas', 140),
-    (N'EBORAN', N'E Bitda Oran', N'', N'EBITDA/GGTOP*100', N'Recompute', N'EBITDA_PCT', N'Formulas', 150)
-) v(Code, Name, Description, Formula, YearRule, LineCode, Section, SortOrder);
-
-IF OBJECT_ID(N'Erp_BudgetReportTotal', N'U') IS NOT NULL
-EXEC sp_executesql N'INSERT INTO Erp_BudgetReportTotal (CompanyId, Code, Name, Description, Formula, Step, ParentCode, Section, ValueKind, SortOrder, YearRule, LineCode, InUse, InsertedAt, InsertedBy, IsDeleted)
-SELECT f.CompanyId, f.Code, f.Name, f.Description, f.Formula, 4, N'''', f.Section,
-    CASE
-        WHEN f.Code IN (N''FX_GELIR'', N''EBDVZ'', N''DGKG'') THEN N''ForexRate''
-        WHEN f.Code = N''EBORAN'' THEN N''Rate''
-        WHEN f.LineCode LIKE N''%[_]KG'' THEN N''Quantity''
-        ELSE N''Amount''
-    END,
-    f.SortOrder, f.YearRule, f.LineCode, 1, GETDATE(), @User, 0
-FROM Erp_BudgetReportTotalFormula f
-WHERE f.CompanyId = @C AND ISNULL(f.IsDeleted, 0) = 0
-  AND NOT EXISTS (
-      SELECT 1 FROM Erp_BudgetReportTotal t
-      WHERE t.CompanyId = f.CompanyId AND t.Code = f.Code AND ISNULL(t.IsDeleted, 0) = 0);',
-N'@C int, @User int', @C, @User;",
-                BudgetDb.Args("C", companyId, "User", BudgetDb.UserId));
-            if (!string.IsNullOrEmpty(error))
-                SysMng.ActWndMng.ShowMsg(error, ConstantStr.Warning);
+            }
+            LoadFormulas();
         }
 
         string ValidateFormulas()
@@ -1179,8 +1053,7 @@ N'@C int, @User int', @C, @User;",
             int companyId = ParameterCompanyId ?? BudgetDb.CompanyId;
             if (companyId <= 0)
                 return true;
-            object exists = BudgetDb.Scalar("SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetReportTotalFormula', N'U') IS NULL THEN 0 ELSE 1 END");
-            if (BudgetDb.Int(exists) == 0)
+            if (!BudgetReportFormulas.TableExists())
                 return true;
 
             HashSet<string> kept = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

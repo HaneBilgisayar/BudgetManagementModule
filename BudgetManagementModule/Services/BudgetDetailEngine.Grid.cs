@@ -10,7 +10,7 @@ namespace BudgetManagementModule.Services
 {
     public static partial class BudgetDetailEngine
     {
-        static List<Column> ColumnsOf(string shape, Options options, int[] columns)
+        static List<Column> ColumnsOf(string shape, int[] columns)
         {
             List<Column> list = new List<Column>();
             if (shape != ShapeGroup)
@@ -19,50 +19,32 @@ namespace BudgetManagementModule.Services
             list.Add(new Column { Field = "Name", Caption = "Kalem", Width = 240, Frozen = true });
             if (shape == ShapeAccount)
                 list.Add(new Column { Field = "Account", Caption = "Hesap", Width = 120, Frozen = true });
-            bool both = options.ValueMode == ViewBoth;
-            string side = options.ValueMode == ViewBudget ? "Bütçe" : "Fiili";
             if (columns.Length == 0)
             {
-                AddValueColumns(list, "Total", "Toplam", both, side);
+                AddBudgetColumn(list, "Total", "Toplam");
                 return list;
             }
             foreach (int month in columns)
             {
                 string name = MonthNames[month];
-                if (both)
-                    AddValueColumns(list, "M" + month.ToString(CultureInfo.InvariantCulture), name, true, side);
-                else
-                    list.Add(new Column
-                    {
-                        Field = "M" + month.ToString(CultureInfo.InvariantCulture),
-                        Caption = name + "\n" + side,
-                        Width = 110,
-                        Amount = true
-                    });
+                list.Add(new Column
+                {
+                    Field = "M" + month.ToString(CultureInfo.InvariantCulture),
+                    Caption = name + "\nBütçe",
+                    Width = 110,
+                    Amount = true
+                });
             }
-            AddValueColumns(list, "Total", "Toplam", both, side);
+            AddBudgetColumn(list, "Total", "Toplam");
             return list;
         }
 
-        static void AddValueColumns(List<Column> list, string field, string caption, bool both, string side)
+        static void AddBudgetColumn(List<Column> list, string field, string caption)
         {
-            if (!both)
-            {
-                list.Add(new Column { Field = field, Caption = caption + "\n" + side, Width = 120, Amount = true });
-                return;
-            }
-            string suffix = field == "Total" ? "" : field.Substring(1);
-            string budgetField = field == "Total" ? "Total" : "M" + suffix;
-            string actualField = field == "Total" ? "ActualTotal" : "A" + suffix;
-            string diffField = field == "Total" ? "DiffTotal" : "D" + suffix;
-            string rateField = field == "Total" ? "SapmaPct" : "S" + suffix + "Pct";
-            list.Add(new Column { Field = budgetField, Caption = caption + "\nBütçe", Width = 120, Amount = true });
-            list.Add(new Column { Field = actualField, Caption = caption + "\nFiili", Width = 120, Amount = true });
-            list.Add(new Column { Field = diffField, Caption = caption + "\nFark", Width = 110, Amount = true });
-            list.Add(new Column { Field = rateField, Caption = caption + "\nSapma", Width = 90, Amount = true, Sapma = true });
+            list.Add(new Column { Field = field, Caption = caption + "\nBütçe", Width = 120, Amount = true });
         }
 
-        static DataTable Grid(List<Line> lines, List<Column> columns, Options options, int[] months, int[] window)
+        static DataTable Grid(List<Line> lines, List<Column> columns, int[] months, int[] window)
         {
             DataTable table = new DataTable("BudgetDetail");
             foreach (Column column in columns)
@@ -72,8 +54,6 @@ namespace BudgetManagementModule.Services
                     table.Columns.Add(column.Field, type);
             }
             BudgetGridTone.Ensure(table);
-            bool both = options.ValueMode == ViewBoth;
-            bool actualSide = options.ValueMode != ViewBudget;
             LineMath math = new LineMath(lines);
             foreach (Line line in lines)
             {
@@ -89,8 +69,8 @@ namespace BudgetManagementModule.Services
                 if (line.Kind != "Header")
                 {
                     foreach (int month in months)
-                        WriteMonth(row, line, lines, month, both, actualSide, math);
-                    WriteTotal(row, line, lines, window, both, actualSide, math);
+                        WriteMonth(row, line, lines, month, math);
+                    WriteTotal(row, line, lines, window, math);
                 }
                 string tone = ReportSectionPaint.Classify(line.LineCode, line.Kind, line.Label, line.Format);
                 if (string.IsNullOrEmpty(tone))
@@ -101,42 +81,15 @@ namespace BudgetManagementModule.Services
             return table;
         }
 
-        static void WriteMonth(DataRow row, Line line, List<Line> lines, int month, bool both, bool actualSide, LineMath math)
+        static void WriteMonth(DataRow row, Line line, List<Line> lines, int month, LineMath math)
         {
             int[] one = { month };
-            if (!both)
-            {
-                row["M" + month.ToString(CultureInfo.InvariantCulture)] = Cell(lines, line, one, actualSide, math);
-                return;
-            }
-            string suffix = month.ToString(CultureInfo.InvariantCulture);
-            decimal budget = Cell(lines, line, one, false, math);
-            decimal actual = Cell(lines, line, one, true, math);
-            row["M" + suffix] = budget;
-            row["A" + suffix] = actual;
-            row["D" + suffix] = actual - budget;
-            if (budget == 0m)
-                row["S" + suffix + "Pct"] = DBNull.Value;
-            else
-                row["S" + suffix + "Pct"] = (actual - budget) / budget * 100m;
+            row["M" + month.ToString(CultureInfo.InvariantCulture)] = Cell(lines, line, one, false, math);
         }
 
-        static void WriteTotal(DataRow row, Line line, List<Line> lines, int[] window, bool both, bool actualSide, LineMath math)
+        static void WriteTotal(DataRow row, Line line, List<Line> lines, int[] window, LineMath math)
         {
-            if (!both)
-            {
-                row["Total"] = Cell(lines, line, window, actualSide, math);
-                return;
-            }
-            decimal budget = Cell(lines, line, window, false, math);
-            decimal actual = Cell(lines, line, window, true, math);
-            row["Total"] = budget;
-            row["ActualTotal"] = actual;
-            row["DiffTotal"] = actual - budget;
-            if (budget == 0m)
-                row["SapmaPct"] = DBNull.Value;
-            else
-                row["SapmaPct"] = (actual - budget) / budget * 100m;
+            row["Total"] = Cell(lines, line, window, false, math);
         }
 
         sealed class LineMath

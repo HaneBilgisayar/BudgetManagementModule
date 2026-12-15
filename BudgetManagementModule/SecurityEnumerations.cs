@@ -14,7 +14,9 @@ namespace Sentez.BudgetManagementModule
         CompareReports,
         SystemDefinitions,
         SalesMarketingReports,
-        Charts
+        Charts,
+        PersonnelBudgetMenu,
+        ExcelTransfer
     }
 
     public enum BudgetManagementModuleSecurityItems : short
@@ -65,7 +67,7 @@ namespace Sentez.BudgetManagementModule
         EstimatedBudgetCover = 43,
         FixedAssetBudget = 44,
         FixedAssetReport = 45,
-        TonnageExcelMatch = 46,
+        TonnageExcelMatch = 46, // ekran kaldırıldı; numara boşta durur
         ProjectCards = 48,
         ServiceCards = 49,
         IncomeAccountCards = 50,
@@ -92,7 +94,9 @@ namespace Sentez.BudgetManagementModule
         PeriodClose = 71,
         ActualArchiveCompare = 72,
         ArchiveBudgetReport = 73,
-        DepartmentCards = 74
+        DepartmentCards = 74,
+        PersonnelBudgetEntry = 75,
+        IncomeExcelImport = 76
     }
 
     public enum BudgetManagementModuleSecuritySubItems : short

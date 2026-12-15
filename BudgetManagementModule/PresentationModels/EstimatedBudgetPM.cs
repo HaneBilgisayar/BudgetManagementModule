@@ -18,9 +18,13 @@ namespace BudgetManagementModule.PresentationModels
 
         public EstimatedBudgetPM(IContainerExtension container) : base(container, EstimatedBudgetService.Code) { }
 
-        protected override int DefaultValueMode => 1;
+        protected override int DefaultValueMode => 2;
 
-        protected override bool KeepActual => true;
+        protected override bool KeepActual => false;
+
+        protected override bool BudgetValuesOnly => true;
+
+        public override bool ShowLiveActualStamp => false;
 
         public override void Init()
         {
@@ -40,7 +44,7 @@ namespace BudgetManagementModule.PresentationModels
             grid.MouseDoubleClick += OpenMovement;
         }
 
-        /// <summary>Fiili veya bütçe ay tutarına çift tıklama, satırın ana grup hareketini açar.</summary>
+        /// <summary>Bütçe ay tutarına çift tıklama, satırın ana grup hareketini açar.</summary>
         void OpenMovement(object sender, MouseButtonEventArgs e)
         {
             LiveGridControl grid = sender as LiveGridControl;
@@ -51,15 +55,10 @@ namespace BudgetManagementModule.PresentationModels
                 return;
             string field = hit.Column.FieldName ?? "";
             int month;
-            bool actual;
-            if (BudgetReportOptionGrid.TryMonth(field, 'A', out month))
-                actual = true;
-            else if (BudgetReportOptionGrid.TryMonth(field, 'M', out month))
-                actual = false;
-            else
+            if (!BudgetReportOptionGrid.TryMonth(field, 'M', out month))
                 return;
             DataRowView item = grid.GetRow(hit.RowHandle) as DataRowView;
-            BudgetGroupMovementPM.Open(item?.Row, month, actual, Year, Warn, Info);
+            BudgetGroupMovementPM.Open(item?.Row, month, false, Year, Warn, Info);
         }
     }
 
@@ -147,10 +146,30 @@ namespace BudgetManagementModule.PresentationModels
             ? "Gider grupları ve giderler toplamı, Bütçe Detay Raporu fiili tutarıdır. Alt toplamlar, Bütçe Raporunun son satırlarıdır."
             : "Alt toplamlar, Bütçe Raporunun son satırlarıdır.";
 
+        bool _groupsReady;
+
         bool GroupReport => string.Equals(
             _policy?.ReadString(BudgetReportRunPolicy.ReportShapeOption, BudgetReportRunPolicy.ShapeItems),
             BudgetReportRunPolicy.ShapeGroup,
             StringComparison.OrdinalIgnoreCase);
+
+        protected override BudgetReportRunResult CustomReport(bool includeActual)
+        {
+            _groupsReady = false;
+            if (!GroupReport || !includeActual)
+                return null;
+            BudgetReportRunResult result = new BudgetReportRunResult();
+            try
+            {
+                ShapeGroups(result);
+                _groupsReady = string.IsNullOrEmpty(result.Error);
+            }
+            catch (Exception ex)
+            {
+                result.Error = ex.Message;
+            }
+            return result;
+        }
 
         public override void Init()
         {
@@ -170,6 +189,11 @@ namespace BudgetManagementModule.PresentationModels
         {
             if (result == null)
                 return;
+            if (_groupsReady)
+            {
+                _groupsReady = false;
+                return;
+            }
             if (GroupReport)
             {
                 ShapeGroups(result);

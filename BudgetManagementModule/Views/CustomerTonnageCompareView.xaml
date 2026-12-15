@@ -15,7 +15,7 @@
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <live:LiveDockLayoutManager x:Name="CustomerTonnageCompareDockLayoutManager" EnableSaveLayout="True" Grid.Row="0">
+        <live:LiveDockLayoutManager x:Name="CustomerTonnageCompareDockLayoutManager2" EnableSaveLayout="True" Grid.Row="0">
             <live:LiveDockLayoutManager.AutoHideGroups>
                 <live:LiveAutoHideGroup x:Name="OptionsGroup" DockType="Left" AllowSplitters="True" Orientation="Vertical" AllowHide="True">
                     <live:LiveLayoutPanel Caption="{lange:Translate Liste Seçenekleri}" ItemWidth="240" AllowDock="True" AllowFloat="False" AllowClose="False"
@@ -43,7 +43,7 @@
                 </live:LiveAutoHideGroup>
             </live:LiveDockLayoutManager.AutoHideGroups>
             <live:LiveLayoutGroup Orientation="Vertical">
-                <live:LiveLayoutPanel Caption="{Binding Banner}" ShowCaption="True">
+                <live:LiveLayoutPanel ShowCaption="False">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>

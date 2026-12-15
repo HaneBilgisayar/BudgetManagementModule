@@ -44,7 +44,7 @@ namespace BudgetManagementModule.PresentationModels
         {
             base.Init();
             Year = BudgetSettings.WorkingYear;
-            Banner = ReportScope.Menu;
+            Banner = BudgetTitle.Words(ReportScope.Menu);
             PmTitle = Text(ReportScope.Menu);
             RefreshBanner();
             EnsurePolicy();
@@ -53,7 +53,11 @@ namespace BudgetManagementModule.PresentationModels
         public override void LoadCommands()
         {
             base.LoadCommands();
-            CmdList.AddCmd(3981, "IncomeAccountTrialRefreshCommand", Text("Yenile"), p => LoadReport(), null);
+            CmdList.AddCmd(3981, "IncomeAccountTrialRefreshCommand", Text("Yenile"), p =>
+            {
+                IncomeAccountTrialEngine.Forget(BudgetDb.CompanyId, Year);
+                LoadReport();
+            }, null);
             CmdList.AddCmd(3982, "IncomeAccountTrialHelpCommand", Text("Açıklama"), p => ShowHelp(), null);
             CmdList.AddCmd(3983, "IncomeAccountTrialExcelCommand", Text("Excel Aktar"), p => Export(), null);
         }
@@ -72,7 +76,7 @@ namespace BudgetManagementModule.PresentationModels
 
         protected override void RefreshBanner()
         {
-            Banner = Year.ToString(CultureInfo.InvariantCulture) + " " + ReportScope.Menu;
+            Banner = BudgetTitle.Words(Year.ToString(CultureInfo.InvariantCulture) + " " + ReportScope.Menu);
             OnPropertyChanged(nameof(Banner));
         }
 

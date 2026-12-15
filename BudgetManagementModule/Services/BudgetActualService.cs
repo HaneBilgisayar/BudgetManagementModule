@@ -34,7 +34,7 @@ namespace BudgetManagementModule.Services
         }
 
         public static string IncomeAccountFilter => @"
-  AND a.AccountCode LIKE N'" + BudgetSettings.IncomeAccountPrefix + "%'";
+  AND a.AccountCode LIKE " + BudgetSql.Literal(BudgetSettings.IncomeAccountPrefix + "%");
 
         /// <summary>
         /// Hesap + masraf yeri + proje + ay bazında borç ve alacak toplamları.

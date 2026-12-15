@@ -7,13 +7,35 @@ using BudgetManagementModule.Common;
 
 namespace BudgetManagementModule.Services
 {
-    /// <summary>Gelir Hesaplar Mizan. Dönem ve bakiye fişi yeniden okumaz.</summary>
+    /// <summary>Gelir Hesaplar Mizan. Aynı şirket ve yıl bellekte kalır. Dönem ve bakiye fişi yeniden okumaz.</summary>
     public static class IncomeAccountTrialEngine
     {
         public const string Menu = "Gelir Hesaplar Mizan Raporu";
         public const string Band = Menu;
         public const string HelpKey = "gelirhesapmizan";
+        const int CacheCap = 6;
+        static readonly object CacheGate = new object();
+        static readonly Dictionary<string, Source> Cache = new Dictionary<string, Source>(StringComparer.Ordinal);
         static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
+
+        /// <summary>Bu şirket ve yılın gelir ve gider mizanını düşürür. Yenile ve fiili yenileme bunu çağırır.</summary>
+        public static void Forget(int companyId, int year)
+        {
+            if (companyId <= 0 || year <= 0)
+                return;
+            string prefix = companyId.ToString(CultureInfo.InvariantCulture) + "|" + year.ToString(CultureInfo.InvariantCulture) + "|";
+            lock (CacheGate)
+            {
+                List<string> keys = new List<string>();
+                foreach (string key in Cache.Keys)
+                {
+                    if (key.StartsWith(prefix, StringComparison.Ordinal))
+                        keys.Add(key);
+                }
+                foreach (string key in keys)
+                    Cache.Remove(key);
+            }
+        }
 
         public sealed class Scope
         {
@@ -97,6 +119,43 @@ namespace BudgetManagementModule.Services
         public static Source Load(int companyId, int year, Scope scope)
         {
             scope = scope ?? Scope.Income;
+            if (companyId <= 0 || year <= 0)
+                return Read(companyId, year, scope);
+            string key = companyId.ToString(CultureInfo.InvariantCulture) + "|"
+                + year.ToString(CultureInfo.InvariantCulture) + "|"
+                + (scope.QueryName ?? "");
+            lock (CacheGate)
+            {
+                Source hit;
+                if (Cache.TryGetValue(key, out hit))
+                    return hit;
+            }
+            Source loaded = Read(companyId, year, scope);
+            lock (CacheGate)
+            {
+                Cache[key] = loaded;
+                while (Cache.Count > CacheCap)
+                {
+                    string oldest = null;
+                    foreach (string item in Cache.Keys)
+                    {
+                        if (!string.Equals(item, key, StringComparison.Ordinal))
+                        {
+                            oldest = item;
+                            break;
+                        }
+                    }
+                    if (oldest == null)
+                        break;
+                    Cache.Remove(oldest);
+                }
+            }
+            return loaded;
+        }
+
+        static Source Read(int companyId, int year, Scope scope)
+        {
+            scope = scope ?? Scope.Income;
             Source source = new Source { Year = year, AccountBand = scope.AccountBand ?? "6" };
             if (companyId <= 0)
             {
@@ -114,24 +173,15 @@ SELECT LTRIM(RTRIM(ISNULL(g.BudgetGroupCode, N''))) GroupCode,
        MONTH(gli.ReceiptDate) Mon,
        SUM(ISNULL(gli.Debit, 0)) Debit,
        SUM(ISNULL(gli.Credit, 0)) Credit
-FROM " + BudgetSql.ApprovedActual + @" gli
-INNER JOIN (SELECT a.RecId, a.CompanyId, ISNULL(a.BudgetNo, N'') AS ReceiptNo, CAST(N'' AS nvarchar(50)) AS DocumentNo, CAST(1 AS smallint) AS ReceiptType, ISNULL(a.SpecialCode, N'') AS SpecialCode, CAST(1 AS tinyint) AS IsApproved, CAST(0 AS tinyint) AS IsDeleted, CAST(0 AS tinyint) AS IsCancelled, DATEFROMPARTS(a.FiscalYear, 1, 1) AS ReceiptDate FROM Erp_BudgetActual a WITH (NOLOCK) WHERE ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1) gl ON gl.RecId = gli.GLReceiptId
+FROM " + BudgetSql.ActualLines("C", "Y") + @" gli
 INNER JOIN dbo.Erp_GLAccount AS a WITH (NOLOCK) ON a.RecId = gli.AccountId
 LEFT JOIN dbo.Erp_BudgetMainGroup AS g WITH (NOLOCK)
     ON g.RecId = a.BudgetGroupId
    AND ISNULL(g.IsDeleted, 0) = 0
    AND ISNULL(g.CDType, 1) = " + scope.GroupType.ToString(CultureInfo.InvariantCulture) + @"
-WHERE gl.CompanyId = @C
-  AND gli.ReceiptDate >= DATEFROMPARTS(@Y, 1, 1)
-  AND gli.ReceiptDate < DATEFROMPARTS(@Y + 1, 1, 1)
-  AND LTRIM(RTRIM(a.AccountCode)) >= N'" + scope.FromCode + @"'
+WHERE LTRIM(RTRIM(a.AccountCode)) >= N'" + scope.FromCode + @"'
   AND LTRIM(RTRIM(a.AccountCode)) < N'" + scope.ToCode + @"'
   AND ISNULL(a.IsDeleted, 0) = 0
-  AND ISNULL(gl.IsDeleted, 0) = 0
-  AND ISNULL(gli.IsDeleted, 0) = 0
-  AND ISNULL(gl.IsCancelled, 0) = 0
-  AND ISNULL(gl.IsApproved, 0) = 1
-  AND ISNULL(gli.IsApproved, 0) = 1
 GROUP BY LTRIM(RTRIM(ISNULL(g.BudgetGroupCode, N''))),
          LTRIM(RTRIM(ISNULL(g.BudgetGroupName, N''))),
          g.IncomeOrderNo,

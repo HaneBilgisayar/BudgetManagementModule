@@ -24,7 +24,7 @@ using Sentez.Localization;
 
 namespace BudgetManagementModule.PresentationModels
 {
-    /// <summary>Bütçe Detay Raporu. Açılış Bütçe Ana Grup, Fiili, Aylık ve bakiyesiz evet.</summary>
+    /// <summary>Bütçe Detay Raporu. Yalnız bütçe tutarı okunur. Fiili gelmez.</summary>
     public class BudgetDetailReportPM : BudgetPMBase
     {
         const string GridName = "gridBudgetDetailReport";
@@ -120,23 +120,6 @@ namespace BudgetManagementModule.PresentationModels
             }
         }
 
-        string _valueMode = BudgetDetailEngine.ViewActual;
-        public bool ShowActual
-        {
-            get { return _valueMode == BudgetDetailEngine.ViewActual; }
-            set { if (value) SetValue(BudgetDetailEngine.ViewActual); }
-        }
-        public bool ShowBudget
-        {
-            get { return _valueMode == BudgetDetailEngine.ViewBudget; }
-            set { if (value) SetValue(BudgetDetailEngine.ViewBudget); }
-        }
-        public bool ShowBoth
-        {
-            get { return _valueMode == BudgetDetailEngine.ViewBoth; }
-            set { if (value) SetValue(BudgetDetailEngine.ViewBoth); }
-        }
-
         bool _hideZero = true;
         public bool HideZero
         {
@@ -217,7 +200,7 @@ namespace BudgetManagementModule.PresentationModels
 
         void RefreshBanner()
         {
-            Banner = Year.ToString(CultureInfo.InvariantCulture) + " " + ModeTitle;
+            Banner = BudgetTitle.Words(Year.ToString(CultureInfo.InvariantCulture) + " " + ModeTitle);
             OnPropertyChanged(nameof(Banner));
         }
 
@@ -264,10 +247,6 @@ namespace BudgetManagementModule.PresentationModels
                 : BudgetDetailEngine.ShapeGroup;
             string period = _policy.ReadString(BudgetDetailReportPolicy.PeriodOption, "Aylık");
             _period = period == "Yıllık" || period == "Dönemsel" ? period : "Aylık";
-            string mode = _policy.ReadString(BudgetDetailReportPolicy.ValuesOption, BudgetDetailEngine.ViewActual);
-            _valueMode = mode == BudgetDetailEngine.ViewBudget || mode == BudgetDetailEngine.ViewBoth
-                ? mode
-                : BudgetDetailEngine.ViewActual;
             _hideZero = _policy.ReadString(BudgetDetailReportPolicy.BalanceOption, "Bakiyeli") != "Hepsi";
         }
 
@@ -275,18 +254,6 @@ namespace BudgetManagementModule.PresentationModels
         {
             if (ActiveViewControl != null && _ready)
                 LoadLines(true);
-        }
-
-        void SetValue(string mode)
-        {
-            if (_valueMode == mode)
-                return;
-            _valueMode = mode;
-            OnPropertyChanged(nameof(ShowActual));
-            OnPropertyChanged(nameof(ShowBudget));
-            OnPropertyChanged(nameof(ShowBoth));
-            if (_ready)
-                Present();
         }
 
         void MonthChanged()
@@ -319,18 +286,9 @@ namespace BudgetManagementModule.PresentationModels
             int companyId = BudgetDb.CompanyId;
             if (reload)
                 BudgetDetailEngine.Forget(companyId, Year);
-            bool actualReady = false;
             try
             {
-                actualReady = ActualSnapshot.Ensure(companyId, Year);
-            }
-            catch (Exception ex)
-            {
-                Warn(ex.Message);
-            }
-            try
-            {
-                _book = BudgetDetailEngine.LoadDetail(companyId, Year, actualReady);
+                _book = BudgetDetailEngine.LoadDetail(companyId, Year, false);
                 _loadedYear = Year;
             }
             catch (Exception ex)
@@ -350,7 +308,6 @@ namespace BudgetManagementModule.PresentationModels
             BudgetDetailEngine.Options options = new BudgetDetailEngine.Options
             {
                 Shape = _shape,
-                ValueMode = _valueMode,
                 Period = _period,
                 HideZero = _hideZero
             };
@@ -501,7 +458,6 @@ namespace BudgetManagementModule.PresentationModels
             table.Columns.Add("Kalem");
             table.Columns.Add("Kaynak");
             table.Columns.Add("Bütçe");
-            table.Columns.Add("Fiili");
             table.Columns.Add("Formül");
             if (_page != null && _page.Calculation != null)
             {
@@ -513,7 +469,6 @@ namespace BudgetManagementModule.PresentationModels
                     row["Kalem"] = line.Label;
                     row["Kaynak"] = line.Text;
                     row["Bütçe"] = line.Text;
-                    row["Fiili"] = line.Text;
                     row["Formül"] = line.Text;
                     table.Rows.Add(row);
                 }
@@ -605,9 +560,9 @@ namespace BudgetManagementModule.PresentationModels
                 return;
             string company = BudgetDb.Session?.ActiveCompany?.CompanyName ?? string.Empty;
             company = company.Trim();
-            string title = string.IsNullOrEmpty(company)
+            string title = BudgetTitle.Words(string.IsNullOrEmpty(company)
                 ? Year + " " + ModeTitle
-                : Year + " " + company + " " + ModeTitle;
+                : Year + " " + company + " " + ModeTitle);
             if (width > 1)
                 sheet.Range(1, 1, 1, width).Merge();
             IXLCell titleCell = sheet.Cell(1, 1);
@@ -618,7 +573,7 @@ namespace BudgetManagementModule.PresentationModels
 
             string info = _page == null ? string.Empty : _page.Status;
             if (string.IsNullOrWhiteSpace(info))
-                info = Year + " " + _shape + " · " + _valueMode + " · " + _period;
+                info = Year + " " + _shape + " · " + BudgetDetailEngine.ViewBudget + " · " + _period;
             string balance = _hideZero ? Text("Bakiyeli") : Text("Hepsi");
             info = info + " · " + Text("Bakiye") + " " + balance;
             if (width > 1)

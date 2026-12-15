@@ -120,7 +120,7 @@ namespace BudgetManagementModule.PresentationModels
             DateFrom = new DateTime(Year, 1, 1);
             DateTo = new DateTime(Year, 12, 31);
             PmTitle = Text(InvoiceTonnageEngine.Menu);
-            Banner = InvoiceTonnageEngine.Menu + " " + Year.ToString(CultureInfo.InvariantCulture);
+            Banner = BudgetTitle.Words(InvoiceTonnageEngine.Menu + " " + Year.ToString(CultureInfo.InvariantCulture));
         }
 
         public override void LoadCommands()
@@ -144,7 +144,7 @@ namespace BudgetManagementModule.PresentationModels
                 return;
             DateFrom = new DateTime(Year, 1, 1);
             DateTo = new DateTime(Year, 12, 31);
-            Banner = InvoiceTonnageEngine.Menu + " " + Year.ToString(CultureInfo.InvariantCulture);
+            Banner = BudgetTitle.Words(InvoiceTonnageEngine.Menu + " " + Year.ToString(CultureInfo.InvariantCulture));
             OnPropertyChanged(nameof(Banner));
             Load();
         }

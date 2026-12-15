@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
+using BudgetManagementModule.Common;
 using BudgetManagementModule.Services.Workbook;
 using ClosedXML.Excel;
 using Sentez.Localization;
@@ -59,7 +60,7 @@ namespace BudgetManagementModule.Services
         {
             WorkbookTheme theme = result.Page.Theme;
             List<WorkbookColumn> columns = result.Columns;
-            sheet.Cell(TitleRow, 1).Value = result.Title;
+            sheet.Cell(TitleRow, 1).Value = BudgetTitle.Words(result.Title);
             sheet.Cell(TitleRow, 1).Style.Font.Bold = true;
             sheet.Cell(TitleRow, 1).Style.Font.FontSize = 14;
             sheet.Cell(TitleRow + 1, 1).Value = subtitle;

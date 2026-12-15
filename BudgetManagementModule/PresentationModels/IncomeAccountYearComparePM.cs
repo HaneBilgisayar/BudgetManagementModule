@@ -63,7 +63,7 @@ namespace BudgetManagementModule.PresentationModels
         {
             base.Init();
             PmTitle = Text(IncomeAccountYearCompareEngine.Menu);
-            Banner = IncomeAccountYearCompareEngine.Menu + " " + BudgetSettings.WorkingYear.ToString(CultureInfo.InvariantCulture);
+            Banner = BudgetTitle.Words(IncomeAccountYearCompareEngine.Menu + " " + BudgetSettings.WorkingYear.ToString(CultureInfo.InvariantCulture));
         }
 
         public override void LoadCommands()
@@ -89,7 +89,7 @@ namespace BudgetManagementModule.PresentationModels
         void Load()
         {
             int year = BudgetSettings.WorkingYear;
-            Banner = IncomeAccountYearCompareEngine.Menu + " " + year.ToString(CultureInfo.InvariantCulture);
+            Banner = BudgetTitle.Words(IncomeAccountYearCompareEngine.Menu + " " + year.ToString(CultureInfo.InvariantCulture));
             OnPropertyChanged(nameof(Banner));
             _error = null;
             ActualSnapshot.ResetAsk();

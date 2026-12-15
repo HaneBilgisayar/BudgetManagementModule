@@ -217,8 +217,8 @@ namespace BudgetManagementModule.PresentationModels
             set { _status = value ?? string.Empty; OnPropertyChanged(nameof(StatusText)); }
         }
 
-        public string Banner => Year + " Laundry Grup Bütçe Raporu — " + _shape
-            + (ShowValueChoice ? " · " + _valueMode : string.Empty);
+        public string Banner => BudgetTitle.Words(Year + " Laundry Grup Bütçe Raporu — " + _shape
+            + (ShowValueChoice ? " · " + _valueMode : string.Empty));
 
         public bool OptionsPanelExpanded { get; set; } = true;
 

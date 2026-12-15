@@ -9,6 +9,9 @@ using DevExpress.Utils;
 using DevExpress.Xpf.Grid;
 using LiveCore.Desktop.UI.Controls;
 using Prism.Ioc;
+using Sentez.BudgetManagementModule;
+using Sentez.Common.Commands;
+using Sentez.Common.ModuleBase;
 
 namespace BudgetManagementModule.PresentationModels
 {
@@ -50,6 +53,7 @@ namespace BudgetManagementModule.PresentationModels
             base.LoadCommands();
             CmdList.AddCmd(3751, "PersonnelEntryRefreshCommand", Text("Yenile"), p => LoadSheet(), null);
             CmdList.AddCmd(3752, "PersonnelEntrySaveCommand", Text("Kaydet"), p => SaveSheet(), null);
+            CmdList.AddCmd(3753, "PersonnelEntryExcelCommand", Text("Excel Transferi"), p => OpenExcel(), null);
         }
 
         public override void _view_Loaded(object sender, RoutedEventArgs e)
@@ -58,6 +62,33 @@ namespace BudgetManagementModule.PresentationModels
             PmTitle = Text("Personel Bütçe Giriş");
             FCtrl<LiveGridControl>(GridName)?.Restore_Layout();
             LoadSheet();
+        }
+
+        void OpenExcel()
+        {
+            try
+            {
+                short module = (short)Modules.ExternalModule37;
+                SysCommandParam param = new SysCommandParam(
+                    "PersonnelBudgetExcelViewW",
+                    "PersonnelBudgetExcelPM",
+                    "",
+                    "",
+                    "",
+                    Text("Personel Bütçe Excel Aktarımı"),
+                    "")
+                {
+                    logicalModuleID = module,
+                    moduleID = module,
+                    secID = (short)BudgetManagementModuleSecurityItems.PersonnelBudgetEntry,
+                    subsecID = 0
+                };
+                SysMng.Instance.OnCmdGeneralOpen(param);
+            }
+            catch (Exception ex)
+            {
+                Warn(ex.Message);
+            }
         }
 
         protected override void OnYearChanged()

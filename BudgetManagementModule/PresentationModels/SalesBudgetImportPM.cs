@@ -107,7 +107,7 @@ namespace BudgetManagementModule.PresentationModels
         public override void _view_Loaded(object sender, RoutedEventArgs e)
         {
             base._view_Loaded(sender, e);
-            PmTitle = Text("Satış Bütçe Excel Aktarımı");
+            PmTitle = Text("Cari Hesap Bütçe Tonaj Transfer");
             FCtrl<LiveGridControl>(GridName)?.Restore_Layout();
         }
 
@@ -143,7 +143,7 @@ namespace BudgetManagementModule.PresentationModels
             _preview = table;
             OnPropertyChanged(nameof(PreviewView));
             RefreshGrid(GridName);
-            DressGrid(GridName);
+            BudgetScreenGrid.Apply(FCtrl<LiveGridControl>(GridName), false);
             StatusText = string.Format(Text("{0} satır, {1} cari eşleşti. Eşleşmeyen cari yazılmaz."), _rows.Count, _rows.Count(r => r.CanTransfer));
         }
 

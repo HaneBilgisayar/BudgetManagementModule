@@ -532,12 +532,13 @@ GROUP BY " + code + ", " + name + ", " + detailGroup + splitGroup + " s.Mon";
             return @"
   SELECT gi.AccountId, ISNULL(gi.CostCenterId, 0), ISNULL(gi.ProjectId, 0), MONTH(gi.ReceiptDate),
          CAST(0 AS DECIMAL(28,8)), ISNULL(gi.Debit, 0) - ISNULL(gi.Credit, 0)
-  FROM " + BudgetSql.ApprovedActual + @" gi
+  FROM " + BudgetSql.ActualLines("C", "Y") + @" gi
   INNER JOIN (
     SELECT a.RecId, a.CompanyId,
            CAST(1 AS tinyint) AS IsApproved, CAST(0 AS tinyint) AS IsDeleted, CAST(0 AS tinyint) AS IsCancelled
     FROM Erp_BudgetActual a WITH (NOLOCK)
-    WHERE ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1
+    WHERE a.CompanyId = @C AND a.FiscalYear = @Y
+      AND ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1
   ) g ON g.RecId = gi.GLReceiptId
   INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gi.AccountId
   WHERE g.CompanyId = @C

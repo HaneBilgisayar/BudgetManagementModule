@@ -51,7 +51,7 @@ namespace BudgetManagementModule.PresentationModels
             set { _status = value ?? ""; OnPropertyChanged(nameof(StatusText)); }
         }
 
-        public string Banner => (_readYear > 0 ? _readYear : Year).ToString(CultureInfo.InvariantCulture) + " " + ReportTitle + " — " + ShapeCaption();
+        public string Banner => BudgetTitle.Words((_readYear > 0 ? _readYear : Year).ToString(CultureInfo.InvariantCulture) + " " + ReportTitle + " — " + ShapeCaption());
 
         protected virtual string ReportTitle => SalesTonnageEngine.Menu;
 

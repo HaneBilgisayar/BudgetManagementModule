@@ -94,7 +94,7 @@ namespace BudgetManagementModule.PresentationModels
                 YearList.Add(year);
             Year = BudgetSettings.WorkingYear;
             PmTitle = Text(IncomeStatementEngine.Menu);
-            Banner = IncomeStatementEngine.Menu + " " + Year.ToString(CultureInfo.InvariantCulture);
+            Banner = BudgetTitle.Words(IncomeStatementEngine.Menu + " " + Year.ToString(CultureInfo.InvariantCulture));
         }
 
         public override void LoadCommands()
@@ -114,7 +114,7 @@ namespace BudgetManagementModule.PresentationModels
 
         protected override void OnYearChanged()
         {
-            Banner = IncomeStatementEngine.Menu + " " + Year.ToString(CultureInfo.InvariantCulture);
+            Banner = BudgetTitle.Words(IncomeStatementEngine.Menu + " " + Year.ToString(CultureInfo.InvariantCulture));
             OnPropertyChanged(nameof(Banner));
             if (_ready)
                 Load();

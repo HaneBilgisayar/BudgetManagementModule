@@ -209,12 +209,21 @@ LEFT JOIN Erp_Service s WITH (NOLOCK) ON s.RecId = COALESCE(b.ServiceCardId, a.S
 SELECT MONTH(i.StartDate) AS Mon, ISNULL(a.AccountCode, N'') AS AccountCode, ISNULL(a.AccountName, N'') AS AccountName,
        ISNULL(d.DepartmentCode, N'') AS DepartmentCode, ISNULL(d.DepartmentName, N'') AS DepartmentName,
        ISNULL(p.ProjectCode, N'') AS ProjectCode, ISNULL(p.ProjectName, N'') AS ProjectName,
-       MAX(CAST(ISNULL(i.Pax, 0) AS DECIMAL(28,4))) AS Pax, MAX(CAST(ISNULL(i.ActualPax, 0) AS DECIMAL(28,4))) AS ActualPax
+       MAX(CAST(ISNULL(i.Pax, 0) AS DECIMAL(28,4))) AS Pax, MAX(CAST(ISNULL(ap.Pax, 0) AS DECIMAL(28,4))) AS ActualPax
 FROM Erp_BudgetItem i WITH (NOLOCK)
 INNER JOIN Erp_Budget b WITH (NOLOCK) ON b.RecId = i.BudgetId
 INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = COALESCE(NULLIF(i.ItemId, 0), i.AccountId)
 LEFT JOIN Erp_Department d WITH (NOLOCK) ON d.RecId = NULLIF(i.DepartmentId, 0)
 LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = NULLIF(i.ProjectId, 0)
+LEFT JOIN (
+    SELECT ai.ProjectId, ai.FiscalMonth, MAX(ISNULL(ai.Pax, 0)) AS Pax
+    FROM Erp_BudgetActualItem ai WITH (NOLOCK)
+    INNER JOIN Erp_BudgetActual ah WITH (NOLOCK) ON ah.RecId = ai.BudgetActualId
+    WHERE ah.CompanyId = @CompanyId AND ah.FiscalYear = @Year
+      AND ISNULL(ah.IsDeleted, 0) = 0 AND ISNULL(ah.IsApproved, 0) = 1
+      AND ISNULL(ai.IsDeleted, 0) = 0 AND ai.ItemType = " + BudgetManagementConsts.ActualItemPersonnel + @"
+    GROUP BY ai.ProjectId, ai.FiscalMonth
+) ap ON ap.ProjectId = ISNULL(i.ProjectId, 0) AND ap.FiscalMonth = MONTH(i.StartDate)
 WHERE b.CompanyId = @CompanyId AND b.BudgetType = @BudgetType AND ISNULL(i.AccountId, 0) > 0" + BudgetWriter.ActiveBudgetFilter + BudgetSettings.PersonnelLikeSql("a", true) + @"
   AND i.StartDate >= DATEFROMPARTS(@Year, 1, 1) AND i.StartDate < DATEFROMPARTS(@Year + 1, 1, 1)
 GROUP BY MONTH(i.StartDate), a.AccountCode, a.AccountName, d.DepartmentCode, d.DepartmentName, p.ProjectCode, p.ProjectName";

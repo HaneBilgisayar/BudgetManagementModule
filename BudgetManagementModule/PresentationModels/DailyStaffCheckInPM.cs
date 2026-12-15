@@ -220,7 +220,7 @@ namespace BudgetManagementModule.PresentationModels
                 sheet.Row(1).Height = 22;
 
                 sheet.Cell(2, 1).SetValue("YIL=" + Year.ToString(System.Globalization.CultureInfo.InvariantCulture));
-                sheet.Cell(3, 1).SetValue("AY = " + BudgetManagementConsts.MonthName(Month).ToUpper(BudgetManagementConsts.Turkish));
+                sheet.Cell(3, 1).SetValue(BudgetTitle.Words("Ay = " + BudgetManagementConsts.MonthName(Month)));
                 IXLCell stamp = sheet.Cell(2, totalColumn);
                 stamp.Value = DateTime.Now;
                 stamp.Style.NumberFormat.Format = "d.MM.yyyy HH:mm";
@@ -408,7 +408,7 @@ namespace BudgetManagementModule.PresentationModels
             RefreshGrid(TransferGrid);
             StatusText = _transferLines.Count == 0
                 ? Text("Bu ay için çizelge girişi yok.")
-                : Text("Önizleme hazır. Onaylarsanız fiili kişi sayısı personel bütçesindeki fiili kişi alanına yazılır. Tutar değişmez.");
+                : Text("Önizleme hazır. Onaylarsanız fiili kişi sayısı yılın fiili kümesine, proje ve ay satırı olarak yazılır.");
         }
 
         void Transfer()

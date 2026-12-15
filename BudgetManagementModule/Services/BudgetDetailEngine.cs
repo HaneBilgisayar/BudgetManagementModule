@@ -1,9 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
-using System.Globalization;
-using System.Linq;
-using System.Text;
 using BudgetManagementModule.Common;
 
 namespace BudgetManagementModule.Services
@@ -22,9 +19,7 @@ namespace BudgetManagementModule.Services
         public const string ShapeGroup = "Bütçe Ana Grup";
         public const string ShapeCost = "Masraf Merkezi";
         public const string ShapeAccount = "Muhasebe Hesap";
-        public const string ViewActual = "Fiili";
         public const string ViewBudget = "Bütçe";
-        public const string ViewBoth = "Bütçe-Fiili";
 
         static readonly string[] MonthNames =
         {
@@ -42,7 +37,6 @@ namespace BudgetManagementModule.Services
         public sealed class Options
         {
             public string Shape = ShapeGroup;
-            public string ValueMode = ViewActual;
             public string Period = "Aylık";
             public bool HideZero = true;
             public bool[] Months;

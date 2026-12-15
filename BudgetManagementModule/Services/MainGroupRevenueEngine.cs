@@ -161,7 +161,7 @@ namespace BudgetManagementModule.Services
             accounts += WriteGroups(rows, groups.Where(group => IsGl(group.Code)), incomeBudget, incomeActual, mode, detail);
             rows.Add(MeasureOf("Total", "", "Gelir (GL) Toplam", "", "", incomeBudget, incomeActual, 2, false, 0m, 0m));
             accounts += WriteGroups(rows, groups.Where(group => !IsGl(group.Code) && !IsGd(group.Code)), null, null, mode, detail);
-            accounts += WriteGroups(rows, groups.Where(group => IsGd(group.Code)), expenseBudget, expenseActual, mode, detail);
+            accounts += WriteGroups(rows, groups.Where(group => IsGd(group.Code)), expenseBudget, expenseActual, mode, detail, true);
             rows.Add(MeasureOf("Total", "", "Gider (GD) Toplam", "", "", expenseBudget, expenseActual, 2, false, 0m, 0m));
             WriteRatios(rows, source, tonajBudget, tonajActual, window);
 
@@ -324,7 +324,7 @@ namespace BudgetManagementModule.Services
                 Divide(satisYearA, AverageNonZero(kurA, window))));
         }
 
-        static int WriteGroups(List<Measure> lines, IEnumerable<GroupBlock> groups, decimal[] bucketBudget, decimal[] bucketActual, string mode, bool detail)
+        static int WriteGroups(List<Measure> lines, IEnumerable<GroupBlock> groups, decimal[] bucketBudget, decimal[] bucketActual, string mode, bool detail, bool flipActual = false)
         {
             int accounts = 0;
             foreach (GroupBlock group in groups)
@@ -334,7 +334,7 @@ namespace BudgetManagementModule.Services
                 foreach (Fact line in group.Lines)
                 {
                     Add(sumBudget, line.Months);
-                    Add(sumActual, line.Actual);
+                    Add(sumActual, flipActual ? Negate(line.Actual) : line.Actual);
                 }
                 if (bucketBudget != null)
                 {
@@ -346,13 +346,26 @@ namespace BudgetManagementModule.Services
                     continue;
                 foreach (Fact line in group.Lines)
                 {
-                    if (!VisibleSide(line.Months, line.Actual, mode))
+                    decimal[] actual = flipActual ? Negate(line.Actual) : line.Actual;
+                    if (!VisibleSide(line.Months, actual, mode))
                         continue;
                     accounts++;
-                    lines.Add(MeasureOf("Detail", group.Code, group.Name, line.AccountCode, line.AccountName, line.Months, line.Actual, 2, false, 0m, 0m));
+                    lines.Add(MeasureOf("Detail", group.Code, group.Name, line.AccountCode, line.AccountName, line.Months, actual, 2, false, 0m, 0m));
                 }
             }
             return accounts;
+        }
+
+        /// <summary>Gelir Bütçe Raporunda GD fiili ters işaretle yazılır. Kaynak dizi değişmez.</summary>
+        static decimal[] Negate(decimal[] source)
+        {
+            decimal[] copy = new decimal[13];
+            if (source == null)
+                return copy;
+            int count = Math.Min(copy.Length, source.Length);
+            for (int i = 0; i < count; i++)
+                copy[i] = -source[i];
+            return copy;
         }
 
         static Measure MeasureOf(string look, string groupCode, string groupName, string accountCode, string accountName, decimal[] budget, decimal[] actual, int decimals, bool ratio, decimal budgetTotal, decimal actualTotal)

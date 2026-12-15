@@ -228,7 +228,7 @@ LEFT JOIN (
 
         static string SqlText(string value)
         {
-            return "N'" + (value ?? string.Empty).Replace("'", "''") + "'";
+            return BudgetSql.Literal(value);
         }
 
         static string Quote(string caption)

@@ -1,0 +1,22 @@
+---
+description: Her işlem bitince kullanıcıdan commit onayı iste
+alwaysApply: true
+---
+
+# Commit onayı
+
+Dosya oluşturan, değiştiren veya silen her işlem bittikten sonra commit atma. Kullanıcıya sor.
+
+## Ne zaman sor
+
+- Kod, kural, doküman veya yapılandırma değişikliği tamamlandığında sor.
+- Sadece soru yanıtlandıysa, dosya değişmediyse sorma.
+- Kullanıcı o turda zaten commit istediyse tekrar sorma; commit adımlarını uygula.
+
+## Nasıl sor
+
+Kısa bir cümleyle neyin commit edileceğini söyle ve onay iste. Örnek:
+
+> Kural dosyası eklendi. Bu değişikliği commit etmemi ister misiniz?
+
+Onay gelmeden `git add` veya `git commit` çalıştırma. Kullanıcı kapsamı daraltırsa yalnızca onayladığı dosyaları dahil et.

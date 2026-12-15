@@ -48,10 +48,19 @@ WHERE b.CompanyId = @CompanyId AND b.BudgetType = @BudgetType
   AND ISNULL(i.AccountId, 0) > 0 AND ISNULL(i.ProjectId, 0) > 0" + AccountFilter + projectFilter + @"
 GROUP BY ISNULL(i.AccountId, 0), ISNULL(i.ProjectId, 0), MONTH(b.StartDate)
 UNION ALL
-SELECT 0, 0, ISNULL(i.ProjectId, 0), 0, 1, MONTH(b.StartDate), 0, MAX(ISNULL(i.Pax, 0)), MAX(ISNULL(i.ActualPax, 0))
+SELECT 0, 0, ISNULL(i.ProjectId, 0), 0, 1, MONTH(b.StartDate), 0, MAX(ISNULL(i.Pax, 0)), MAX(ISNULL(ap.Pax, 0))
 FROM Erp_BudgetItem i WITH (NOLOCK)
 INNER JOIN Erp_Budget b WITH (NOLOCK) ON b.RecId = i.BudgetId
 INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = COALESCE(NULLIF(i.ItemId, 0), i.AccountId)
+LEFT JOIN (
+    SELECT ai.ProjectId, ai.FiscalMonth, MAX(ISNULL(ai.Pax, 0)) AS Pax
+    FROM Erp_BudgetActualItem ai WITH (NOLOCK)
+    INNER JOIN Erp_BudgetActual ah WITH (NOLOCK) ON ah.RecId = ai.BudgetActualId
+    WHERE ah.CompanyId = @CompanyId AND ah.FiscalYear = @Year
+      AND ISNULL(ah.IsDeleted, 0) = 0 AND ISNULL(ah.IsApproved, 0) = 1
+      AND ISNULL(ai.IsDeleted, 0) = 0 AND ai.ItemType = " + BudgetManagementConsts.ActualItemPersonnel + @"
+    GROUP BY ai.ProjectId, ai.FiscalMonth
+) ap ON ap.ProjectId = ISNULL(i.ProjectId, 0) AND ap.FiscalMonth = MONTH(b.StartDate)
 WHERE b.CompanyId = @CompanyId AND b.BudgetType = @BudgetType
   AND b.StartDate >= DATEFROMPARTS(@Year, 1, 1) AND b.StartDate < DATEFROMPARTS(@Year + 1, 1, 1)" + BudgetWriter.ActiveBudgetFilter + @"
   AND ISNULL(i.AccountId, 0) > 0 AND ISNULL(i.ProjectId, 0) > 0" + AccountFilter + projectFilter + @"

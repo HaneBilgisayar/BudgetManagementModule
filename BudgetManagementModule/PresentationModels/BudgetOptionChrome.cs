@@ -58,9 +58,12 @@ namespace BudgetManagementModule.PresentationModels
             }
             foreach (LiveLayoutPanel panel in Find<LiveLayoutPanel>(root))
             {
-                if (panel.Name != "WorkListOptionsPanel")
+                if (panel.Name == "WorkListOptionsPanel")
+                {
+                    panel.ItemWidth = new GridLength(PanelWidth);
                     continue;
-                panel.ItemWidth = new GridLength(PanelWidth);
+                }
+                panel.ShowCaption = false;
             }
         }
 

@@ -1,0 +1,28 @@
+---
+description: Her tamamlanan işlem için sıradaki kodla Word belgesi ve history.txt satırı yazar
+alwaysApply: true
+---
+
+# Değişiklik kaydı
+
+Dosya oluşturan, değiştiren veya silen her tamamlanan işlemden sonra bir kayıt aç. Yalnız soru yanıtlandıysa kayıt açma.
+
+## Kayıt
+
+1. Proje kökünden `tools/New-ChangeRecord.ps1` çalıştır. Betik yoksa kişisel `change-history` skillindeki betiği `tools/` altına kopyala, sonra çalıştır.
+2. Betik `docs/changes` içindeki en büyük dört haneli kodu bir artırır, proje klasörüne `.doc` belgesi yazar ve `docs/history.txt` dosyasına tek satır ekler. Geçmiş bir işlemin tarihi `-Date yyyy-MM-dd` ile verilir. Verilmezse bugünün tarihi yazılır.
+3. Kayıt dosyasının ilk satırı işlemin adıdır. Devamı: ne değişti, neden, hangi dosyalar. Dosyayı UTF-8 yaz, `-RecordFile` ile ver.
+4. Aynı kullanıcı isteğinin düzeltmesi yeni kod açmaz. Kullanıcı yeni bir işlem isterse yeni kod açılır.
+5. Bu kaydın belgesi ve history satırı için ikinci kayıt açma.
+
+```
+tools/New-ChangeRecord.ps1 -RecordFile kayit.txt
+```
+
+Satır biçimi:
+
+```
+0016  2026-12-14  Personel bütçe karşılaştırma  docs/changes/0016-personel-butce-karsilastirma.doc
+```
+
+Kayıttan sonra commit onayı ayrı kuraldadır. Onaysız commit atma.

@@ -40,7 +40,7 @@ namespace BudgetManagementModule.PresentationModels
                 YearList.Add(year);
             Year = BudgetSettings.WorkingYear;
             PmTitle = Text(RevenueBudgetCompareEngine.Menu);
-            Banner = RevenueBudgetCompareEngine.Menu + " " + Year.ToString(CultureInfo.InvariantCulture);
+            Banner = BudgetTitle.Words(RevenueBudgetCompareEngine.Menu + " " + Year.ToString(CultureInfo.InvariantCulture));
         }
 
         public override void LoadCommands()
@@ -67,7 +67,7 @@ namespace BudgetManagementModule.PresentationModels
 
         protected override void OnYearChanged()
         {
-            Banner = RevenueBudgetCompareEngine.Menu + " " + Year.ToString(CultureInfo.InvariantCulture);
+            Banner = BudgetTitle.Words(RevenueBudgetCompareEngine.Menu + " " + Year.ToString(CultureInfo.InvariantCulture));
             OnPropertyChanged(nameof(Banner));
             if (_ready)
                 Load();

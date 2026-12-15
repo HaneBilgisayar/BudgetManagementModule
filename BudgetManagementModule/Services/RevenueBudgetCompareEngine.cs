@@ -253,8 +253,8 @@ SELECT REPLACE(RTRIM(ISNULL(a.AccountCode, N'')), N' ', N'') Kod,
        MAX(RTRIM(ISNULL(a.AccountName, N''))) Ad,
        MONTH(gli.ReceiptDate) Ay,
        SUM(ISNULL(gli.Credit, 0) - ISNULL(gli.Debit, 0)) Tutar
-FROM " + BudgetSql.ApprovedActual + @" gli
-INNER JOIN (SELECT a.RecId, a.CompanyId, ISNULL(a.BudgetNo, N'') AS ReceiptNo, CAST(N'' AS nvarchar(50)) AS DocumentNo, CAST(1 AS smallint) AS ReceiptType, ISNULL(a.SpecialCode, N'') AS SpecialCode, CAST(1 AS tinyint) AS IsApproved, CAST(0 AS tinyint) AS IsDeleted, CAST(0 AS tinyint) AS IsCancelled, DATEFROMPARTS(a.FiscalYear, 1, 1) AS ReceiptDate FROM Erp_BudgetActual a WITH (NOLOCK) WHERE ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1) gl ON gl.RecId = gli.GLReceiptId
+FROM " + BudgetSql.ActualLines("C", "Y") + @" gli
+INNER JOIN " + BudgetSql.HeaderLines("C", "Y") + @" gl ON gl.RecId = gli.GLReceiptId
 INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gli.AccountId
 WHERE gl.CompanyId = @C
   AND gli.ReceiptDate >= DATEFROMPARTS(@Y, 1, 1)
@@ -268,7 +268,7 @@ WHERE gl.CompanyId = @C
   AND ISNULL(gli.IsApproved, 0) = 1
   AND NOT EXISTS (
         SELECT 1
-        FROM " + BudgetSql.ApprovedActual + @" rx
+        FROM " + BudgetSql.ActualLines("C", "Y") + @" rx
         WHERE rx.GLReceiptId = gl.RecId
           AND ISNULL(rx.IsDeleted, 0) = 0
           AND ISNULL(rx.IsReflecting, 0) = 1)

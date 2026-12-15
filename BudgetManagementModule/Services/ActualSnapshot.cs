@@ -22,6 +22,7 @@ namespace BudgetManagementModule.Services
         static int _knownCompany;
         static int _knownYear;
         static bool _known;
+        static System.DateTime? _knownAt;
 
         /// <summary>Aynı yıl için verilmiş hayır cevabını kaldırır. Yenile bunu çağırır.</summary>
         public static void ResetAsk()
@@ -41,8 +42,12 @@ namespace BudgetManagementModule.Services
                 _declined = false;
             }
             if (_known && _knownCompany == companyId && _knownYear == year)
+            {
                 _known = false;
+                _knownAt = null;
+            }
             BudgetDetailEngine.Forget(companyId, year);
+            IncomeAccountTrialEngine.Forget(companyId, year);
         }
 
         /// <summary>Onaylı kümenin yükleme anı. Yoksa null.</summary>
@@ -50,48 +55,46 @@ namespace BudgetManagementModule.Services
         {
             if (companyId <= 0 || year <= 0)
                 return null;
-            try
-            {
-                object value = BudgetDb.Scalar(@"
-SELECT TOP 1 COALESCE(a.ApprovedAt, a.InsertedAt)
-FROM Erp_BudgetActual a WITH (NOLOCK)
-WHERE a.CompanyId = @C AND a.FiscalYear = @Y
-  AND ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1
-ORDER BY a.RecId DESC",
-                    BudgetDb.Args("C", companyId, "Y", year));
-                if (value == null || value == System.DBNull.Value)
-                    return null;
-                return System.Convert.ToDateTime(value);
-            }
-            catch
-            {
+            if (!Remember(companyId, year))
                 return null;
-            }
+            return _knownAt;
         }
 
         public static bool HasData(int companyId, int year)
         {
             if (companyId <= 0 || year <= 0)
                 return false;
-            if (_known && _knownCompany == companyId && _knownYear == year)
+            return Remember(companyId, year);
+        }
+
+        static bool Known(int companyId, int year)
+        {
+            return _known && _knownCompany == companyId && _knownYear == year;
+        }
+
+        /// <summary>Aynı yıl için varlık ve okuma anı tek sorguda tutulur.</summary>
+        static bool Remember(int companyId, int year)
+        {
+            if (Known(companyId, year))
                 return true;
             try
             {
-                object value = BudgetDb.Scalar(@"
-SELECT TOP 1 a.RecId
+                System.Data.DataTable table = BudgetDb.Query("ActualStamp", @"
+SELECT TOP 1 COALESCE(a.ApprovedAt, a.InsertedAt) AS At
 FROM Erp_BudgetActual a WITH (NOLOCK)
 INNER JOIN Erp_BudgetActualItem i WITH (NOLOCK) ON i.BudgetActualId = a.RecId AND ISNULL(i.IsDeleted, 0) = 0
 WHERE a.CompanyId = @C AND a.FiscalYear = @Y
-  AND ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1",
+  AND ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1
+ORDER BY a.RecId DESC",
                     BudgetDb.Args("C", companyId, "Y", year));
-                bool found = value != null && value != System.DBNull.Value;
-                if (found)
-                {
-                    _knownCompany = companyId;
-                    _knownYear = year;
-                    _known = true;
-                }
-                return found;
+                if (table.Rows.Count == 0)
+                    return false;
+                object value = table.Rows[0]["At"];
+                _knownCompany = companyId;
+                _knownYear = year;
+                _known = true;
+                _knownAt = value == null || value == System.DBNull.Value ? (System.DateTime?)null : System.Convert.ToDateTime(value);
+                return true;
             }
             catch
             {

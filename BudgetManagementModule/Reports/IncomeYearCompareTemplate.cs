@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
 using System.Runtime.Versioning;
+using BudgetManagementModule.Common;
 using FastReport;
 using FastReport.Format;
 using FastReport.Utils;
@@ -66,7 +67,7 @@ namespace BudgetManagementModule.Reports
                 heading.Parent = page.ReportTitle;
                 heading.CreateUniqueName();
                 heading.Bounds = new RectangleF(0f, 0f, content, page.ReportTitle.Height);
-                heading.Text = (string.IsNullOrEmpty(title) ? "Yıllık Gelir Karşılaştırma Raporu" : title) + "  " + year + " / " + compareYear;
+                heading.Text = BudgetTitle.Words((string.IsNullOrEmpty(title) ? "Yıllık Gelir Karşılaştırma Raporu" : title) + "  " + year + " / " + compareYear);
                 heading.Font = new Font("Arial", 14f, FontStyle.Bold);
                 heading.HorzAlign = HorzAlign.Center;
                 heading.VertAlign = VertAlign.Center;

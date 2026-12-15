@@ -1,0 +1,13 @@
+* text=auto eol=crlf
+
+*.doc binary
+*.docx binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.snk binary
+*.dll binary
+*.xlsx binary
+*.xls binary

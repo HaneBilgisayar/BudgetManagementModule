@@ -18,6 +18,8 @@
             <live:LiveTextEdit Width="320" Margin="0,0,10,0" IsReadOnly="True" EditValue="{Binding FilePath, Mode=OneWay}"/>
             <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Proje}"/>
             <live:LiveComboBoxEdit Width="200" Margin="0,0,10,0" ItemsSource="{Binding ProjectChoices}" DisplayMember="Value" ValueMember="Key" EditValue="{Binding SelectedProject, Mode=TwoWay}"/>
+            <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Yıl}"/>
+            <live:LiveComboBoxEdit Width="80" Margin="0,0,10,0" ItemsSource="{Binding YearList}" EditValue="{Binding Year, Mode=TwoWay}"/>
             <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Aktar}" Command="{Binding CmdList[ExpenseImportTransferCommand]}"/>
             <live:LiveButton MinWidth="80" Content="{lange:TranslateExtension Satır ekle}" Command="{Binding CmdList[ExpenseImportAddRowsCommand]}"/>
         </WrapPanel>
@@ -37,11 +39,11 @@
             </live:LiveGridControl.View>
             <live:LiveGridControl.ColumnDefinitions>
                 <UtilCore:ReceiptColumn ColumnName="Row" Caption="Satır" Width="55" EditorType="ReadOnlyTextEditor" UdtType="UdtInt32"/>
-                <UtilCore:ReceiptColumn ColumnName="ProjectCode" Caption="Proje Kodu" Width="90" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="ProjectCode" Caption="Proje" Width="80" EditorType="ReadOnlyTextEditor"/>
                 <UtilCore:ReceiptColumn ColumnName="CostCenterCode" Caption="Masraf Yeri" Width="90" EditorType="ReadOnlyTextEditor"/>
-                <UtilCore:ReceiptColumn ColumnName="ExcelAccount" Caption="Excel Hesap" Width="120" EditorType="ReadOnlyTextEditor"/>
-                <UtilCore:ReceiptColumn ColumnName="AccountCode" Caption="Hesap Kodu" Width="120" EditorType="ReadOnlyTextEditor"/>
-                <UtilCore:ReceiptColumn ColumnName="Name" Caption="Ad" Width="180" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="ExcelAccount" Caption="Excel Hesap" Width="130" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="AccountCode" Caption="Hesap Kodu" Width="130" EditorType="ReadOnlyTextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Name" Caption="Hesap Adı" Width="220" EditorType="ReadOnlyTextEditor"/>
                 <UtilCore:ReceiptColumn ColumnName="M01" Caption="Ocak" Width="85" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
                 <UtilCore:ReceiptColumn ColumnName="M02" Caption="Şubat" Width="85" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>
                 <UtilCore:ReceiptColumn ColumnName="M03" Caption="Mart" Width="85" EditorType="ReadOnlyTextEditor" UsageType="Amount" UdtType="UdtAmount"/>

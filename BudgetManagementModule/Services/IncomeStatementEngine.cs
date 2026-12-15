@@ -309,9 +309,9 @@ namespace BudgetManagementModule.Services
 SELECT MONTH(gli.ReceiptDate) Ay, a.AccountCode Kod,
        ISNULL(CONVERT(nvarchar(40), TRY_CAST(a.UD_ButceEtiket AS bigint)), N'') Etiket,
        SUM(ISNULL(gli.Credit, 0) - ISNULL(gli.Debit, 0)) Tutar
-FROM " + BudgetSql.ApprovedActual + @" gli
+FROM " + BudgetSql.ActualLines("C", "YEAR(@S)") + @" gli
 INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gli.AccountId
-INNER JOIN (SELECT a.RecId, a.CompanyId, ISNULL(a.BudgetNo, N'') AS ReceiptNo, CAST(N'' AS nvarchar(50)) AS DocumentNo, CAST(1 AS smallint) AS ReceiptType, ISNULL(a.SpecialCode, N'') AS SpecialCode, CAST(1 AS tinyint) AS IsApproved, CAST(0 AS tinyint) AS IsDeleted, CAST(0 AS tinyint) AS IsCancelled, DATEFROMPARTS(a.FiscalYear, 1, 1) AS ReceiptDate FROM Erp_BudgetActual a WITH (NOLOCK) WHERE ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1) gl ON gl.RecId = gli.GLReceiptId
+INNER JOIN " + BudgetSql.HeaderLines("C", "YEAR(@S)") + @" gl ON gl.RecId = gli.GLReceiptId
 LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = gli.ProjectId
 WHERE a.CompanyId = @C AND a.AccountCode LIKE N'6%' AND a.UD_ButceEtiket IS NOT NULL
   AND ISNULL(p.ProjectCode, N'') <> N'" + BudgetManagementConsts.CanteenProjectCode + @"'
@@ -322,9 +322,9 @@ GROUP BY MONTH(gli.ReceiptDate), a.AccountCode, ISNULL(CONVERT(nvarchar(40), TRY
                 : @"
 SELECT MONTH(gli.ReceiptDate) Ay, a.AccountCode Kod, N'' Etiket,
        SUM(ISNULL(gli.Credit, 0) - ISNULL(gli.Debit, 0)) Tutar
-FROM " + BudgetSql.ApprovedActual + @" gli
+FROM " + BudgetSql.ActualLines("C", "YEAR(@S)") + @" gli
 INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gli.AccountId
-INNER JOIN (SELECT a.RecId, a.CompanyId, ISNULL(a.BudgetNo, N'') AS ReceiptNo, CAST(N'' AS nvarchar(50)) AS DocumentNo, CAST(1 AS smallint) AS ReceiptType, ISNULL(a.SpecialCode, N'') AS SpecialCode, CAST(1 AS tinyint) AS IsApproved, CAST(0 AS tinyint) AS IsDeleted, CAST(0 AS tinyint) AS IsCancelled, DATEFROMPARTS(a.FiscalYear, 1, 1) AS ReceiptDate FROM Erp_BudgetActual a WITH (NOLOCK) WHERE ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1) gl ON gl.RecId = gli.GLReceiptId
+INNER JOIN " + BudgetSql.HeaderLines("C", "YEAR(@S)") + @" gl ON gl.RecId = gli.GLReceiptId
 LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = gli.ProjectId
 WHERE a.CompanyId = @C AND a.AccountCode LIKE N'6%'
   AND ISNULL(p.ProjectCode, N'') <> N'" + BudgetManagementConsts.CanteenProjectCode + @"'
@@ -353,9 +353,9 @@ GROUP BY MONTH(gli.ReceiptDate), a.AccountCode";
             DataTable cost = BudgetDb.Query("GelirTabloFiili7", @"
 SELECT MONTH(gli.ReceiptDate) Ay, a.AccountCode Kod, ISNULL(p.ProjectCode, N'') Proje,
        SUM(ISNULL(gli.Credit, 0) - ISNULL(gli.Debit, 0)) Tutar
-FROM " + BudgetSql.ApprovedActual + @" gli
+FROM " + BudgetSql.ActualLines("C", "YEAR(@S)") + @" gli
 INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gli.AccountId
-INNER JOIN (SELECT a.RecId, a.CompanyId, ISNULL(a.BudgetNo, N'') AS ReceiptNo, CAST(N'' AS nvarchar(50)) AS DocumentNo, CAST(1 AS smallint) AS ReceiptType, ISNULL(a.SpecialCode, N'') AS SpecialCode, CAST(1 AS tinyint) AS IsApproved, CAST(0 AS tinyint) AS IsDeleted, CAST(0 AS tinyint) AS IsCancelled, DATEFROMPARTS(a.FiscalYear, 1, 1) AS ReceiptDate FROM Erp_BudgetActual a WITH (NOLOCK) WHERE ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1) gl ON gl.RecId = gli.GLReceiptId
+INNER JOIN " + BudgetSql.HeaderLines("C", "YEAR(@S)") + @" gl ON gl.RecId = gli.GLReceiptId
 LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = gli.ProjectId
 WHERE a.CompanyId = @C AND a.AccountCode LIKE N'7%' AND gli.ProjectId IS NOT NULL
   AND ISNULL(p.ProjectCode, N'') <> N'" + BudgetManagementConsts.CanteenProjectCode + @"'

@@ -21,7 +21,7 @@ namespace Sentez.BudgetManagementModule
         void RegisterSalesBudgetCommands()
         {
             ISysCommand copyCommand = SysMng.Instance.RegisterCmd(moduleID, 3751, "BudgetSalesCopyCommand", SLanguage.GetString("Satış Bütçesini Kopyala"), OnSalesBudgetCopy, null);
-            ISysCommand excelCommand = SysMng.Instance.RegisterCmd(moduleID, 3752, "BudgetSalesExcelCommand", SLanguage.GetString("Satış Bütçe Excel Aktarımı"), OnSalesBudgetExcel, null);
+            ISysCommand excelCommand = SysMng.Instance.RegisterCmd(moduleID, 3752, "BudgetSalesExcelCommand", SLanguage.GetString("Cari Hesap Bütçe Tonaj Transfer"), OnSalesBudgetExcel, null);
 
             foreach (string target in new[] { SalesBudgetPmName, SalesBudgetListName })
             {
@@ -36,7 +36,7 @@ namespace Sentez.BudgetManagementModule
                 _sysMng.ExtraContextItems.Add(target, new MenuItemPM
                 {
                     Name = "BudgetSalesExcelCommand",
-                    Caption = SLanguage.GetString("Satış Bütçe Excel Aktarımı"),
+                    Caption = SLanguage.GetString("Cari Hesap Bütçe Tonaj Transfer"),
                     MenuItemCommand = excelCommand,
                     MenuItemCommandParam = new SysCommandParam()
                 });
@@ -105,7 +105,7 @@ namespace Sentez.BudgetManagementModule
                 SecId = (short)BudgetManagementModuleSecurityItems.SalesExcelImport,
                 SubSecId = 0
             };
-            SysCommandParam sysParam = new SysCommandParam("SalesBudgetImportViewW", "SalesBudgetImportPM", pmparam, null, null, SLanguage.GetString("Satış Bütçe Excel Aktarımı"), null)
+            SysCommandParam sysParam = new SysCommandParam("SalesBudgetImportViewW", "SalesBudgetImportPM", pmparam, null, null, SLanguage.GetString("Cari Hesap Bütçe Tonaj Transfer"), null)
             {
                 logicalModuleID = moduleID,
                 moduleID = moduleID,

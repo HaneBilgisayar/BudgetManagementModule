@@ -48,7 +48,7 @@ namespace BudgetManagementModule.Services
             string monthCap = table?.ExtendedProperties["MonthCaption"] as string ?? "Ay";
             string periodCap = table?.ExtendedProperties["PeriodCaption"] as string ?? "Dönem";
 
-            sheet.Cell(1, 1).Value = title ?? string.Empty;
+            sheet.Cell(1, 1).Value = BudgetTitle.Words(title ?? string.Empty);
             sheet.Cell(1, 1).Style.Font.Bold = true;
             sheet.Cell(1, 1).Style.Font.FontSize = 14;
 

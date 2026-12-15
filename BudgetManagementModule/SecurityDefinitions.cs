@@ -32,8 +32,12 @@ namespace Sentez.BudgetManagementModule
             Add(budgetDefinitions, "Sabit Kıymet Bütçe Tanımı", BudgetManagementModuleSecurityItems.FixedAssetBudgetDefinition, Privileges.Select);
             Add(budgetDefinitions, "Gerçek Değerler", BudgetManagementModuleSecurityItems.ActualValues, Privileges.Select);
             Add(budgetDefinitions, "Arşiv Bütçe Raporu", BudgetManagementModuleSecurityItems.ArchiveBudgetReport, Privileges.Select);
-            Add(budgetDefinitions, "Günlük Puantaj", BudgetManagementModuleSecurityItems.DailyStaffCheckIn, EditPrivileges);
             budget.AddChild(budgetDefinitions);
+
+            SecurityDefinition personnelBudget = Group("Personel Bütçe", MenuSubRoots.PersonnelBudgetMenu);
+            Add(personnelBudget, "Günlük Puantaj", BudgetManagementModuleSecurityItems.DailyStaffCheckIn, EditPrivileges);
+            Add(personnelBudget, "Personel Bütçe Giriş", BudgetManagementModuleSecurityItems.PersonnelBudgetEntry, EditPrivileges);
+            budget.AddChild(personnelBudget);
 
             SecurityDefinition reports = Group("Raporlar", MenuSubRoots.Reports);
 
@@ -90,16 +94,17 @@ namespace Sentez.BudgetManagementModule
             parameters.AddChild(descriptions);
 
             SecurityDefinition operations = Group("Servis İşlemleri", MenuSubRoots.Operations);
-            Add(operations, "Gelir Bütçe Excel Aktarım", BudgetManagementModuleSecurityItems.SalesExcelImport, ScreenPrivileges);
-            Add(operations, "Bütçe Tonaj Excel Eşleştirme", BudgetManagementModuleSecurityItems.TonnageExcelMatch, ScreenPrivileges);
-            Add(operations, "Gider Bütçe Excel Aktarım", BudgetManagementModuleSecurityItems.ExpenseExcelImport, ScreenPrivileges);
+            SecurityDefinition excelTransfer = Group("Excel Transfer", MenuSubRoots.ExcelTransfer);
+            Add(excelTransfer, "Muhasebe Gelir Bütçe Excel Transfer", BudgetManagementModuleSecurityItems.IncomeExcelImport, ScreenPrivileges);
+            Add(excelTransfer, "Muhasebe Gider Bütçe Excel Transfer", BudgetManagementModuleSecurityItems.ExpenseExcelImport, ScreenPrivileges);
+            Add(excelTransfer, "Cari Hesap Bütçe Tonaj Transfer", BudgetManagementModuleSecurityItems.SalesExcelImport, ScreenPrivileges);
+            operations.AddChild(excelTransfer);
             Add(operations, "Bütçe Arşiv İşlemleri", BudgetManagementModuleSecurityItems.BudgetArchive, EditPrivileges);
             Add(operations, "Bütçe Dönem Kapama", BudgetManagementModuleSecurityItems.PeriodClose, Privileges.Select);
             Add(operations, "Arşiv Fiili Karşılaştırma", BudgetManagementModuleSecurityItems.ActualArchiveCompare, Privileges.Select);
             Add(operations, "Arşiv Veri Güncelleme", BudgetManagementModuleSecurityItems.ArchiveDataUpdate, Privileges.Select);
             Add(operations, "Fiili Veri Güncelleme", BudgetManagementModuleSecurityItems.ActualDataUpdate, Privileges.Select);
-            parameters.AddChild(operations);
-
+            budget.AddChild(operations);
             budget.AddChild(parameters);
             main.AddChild(budget);
             PrivilegeInfo.SecurityDefinitions.AddDefinition(main);

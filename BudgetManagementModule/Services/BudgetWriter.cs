@@ -305,7 +305,7 @@ SELECT t.BudgetId, t.StartDate, t.EndDate,
        CASE WHEN @BudgetType = 21 THEN c.Quantity ELSE 0 END,
        CASE WHEN @BudgetType = 21 THEN c.UnitPrice ELSE 0 END,
        CASE WHEN @BudgetType = 5 THEN c.Pax ELSE NULL END,
-       CASE WHEN @BudgetType = 5 THEN c.ActualPax ELSE NULL END,
+       NULL,
        NULLIF(c.CDType, 255),
        LEFT(CASE WHEN @BudgetType = 21 THEN ISNULL(s.ServiceCode, N'') WHEN @BudgetType = 30 THEN ISNULL(f.ForexCode, N'') ELSE ISNULL(a.AccountCode, N'') END, 100),
        ISNULL((SELECT MAX(x.ItemOrderNo) FROM Erp_BudgetItem x WHERE x.BudgetId = t.BudgetId AND ISNULL(x.IsDeleted, 0) = 0), 0)

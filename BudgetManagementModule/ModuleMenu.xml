@@ -39,9 +39,18 @@
 						<MenuItem CommandName="CmdGeneralOpen" Caption="Arşiv Bütçe Raporu" WebLink="" Visible="true">
 							<CommandParam viewname="BudgetReportRunViewW" pmname="ArchiveBudgetReportPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ArchiveBudgetReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 						</MenuItem>
-						<MenuItem CommandName="CmdGeneralOpen" Caption="Günlük Puantaj" WebLink="" Visible="true">
-							<CommandParam viewname="DailyStaffCheckInViewW" pmname="DailyStaffCheckInPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.DailyStaffCheckIn" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-						</MenuItem>
+				</MenuItem>
+				<MenuItem CommandName="ModuleDefault" Caption="Personel Bütçe">
+					<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.PersonnelBudgetMenu" />
+					<MenuItem CommandName="CmdGeneralOpen" Caption="Günlük Puantaj" WebLink="" Visible="true">
+						<CommandParam viewname="DailyStaffCheckInViewW" pmname="DailyStaffCheckInPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.DailyStaffCheckIn" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+					</MenuItem>
+					<MenuItem CommandName="CmdGeneralOpen" Caption="Personel Bütçe Giriş" WebLink="" Visible="true">
+						<CommandParam viewname="PersonnelBudgetEntryViewW" pmname="PersonnelBudgetEntryPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.PersonnelBudgetEntry" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+					</MenuItem>
+					<MenuItem CommandName="CmdGeneralOpen" Caption="Personel Bütçe Karşılaştırma" WebLink="" Visible="true">
+						<CommandParam viewname="PersonnelBudgetCompareViewW" pmname="PersonnelBudgetComparePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.PersonnelBudgetEntry" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+					</MenuItem>
 				</MenuItem>
 				<MenuItem CommandName="ModuleDefault" Caption="Raporlar">
 					<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.Reports" />
@@ -130,6 +139,33 @@
 						</MenuItem>
 					</MenuItem>
 				</MenuItem>
+				<MenuItem CommandName="ModuleDefault" Caption="Servis İşlemleri">
+					<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.Operations" />
+					<MenuItem CommandName="ModuleDefault" Caption="Excel Transfer">
+						<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.ExcelTransfer" />
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Muhasebe Gelir Bütçe Excel Transfer" WebLink="" Visible="true">
+							<CommandParam viewname="IncomeExcelImportViewW" pmname="IncomeExcelImportPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.IncomeExcelImport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Muhasebe Gider Bütçe Excel Transfer" WebLink="" Visible="true">
+							<CommandParam viewname="ExpenseExcelImportViewW" pmname="ExpenseExcelImportPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ExpenseExcelImport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Cari Hesap Bütçe Tonaj Transfer" WebLink="" Visible="true">
+							<CommandParam viewname="SalesBudgetImportViewW" pmname="SalesBudgetImportPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.SalesExcelImport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Personel Bütçe Excel Aktarımı" WebLink="" Visible="true">
+							<CommandParam viewname="PersonnelBudgetExcelViewW" pmname="PersonnelBudgetExcelPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.PersonnelBudgetEntry" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+					</MenuItem>
+					<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Arşiv İşlemleri" WebLink="" Visible="true">
+						<CommandParam viewname="BudgetArchiveViewW" pmname="BudgetArchivePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.BudgetArchive" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+					</MenuItem>
+					<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Dönem Kapama" WebLink="" Visible="true">
+						<CommandParam viewname="PeriodCloseViewW" pmname="PeriodClosePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.PeriodClose" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+					</MenuItem>
+					<MenuItem CommandName="CmdGeneralOpen" Caption="Arşiv Fiili Karşılaştırma" WebLink="" Visible="true">
+						<CommandParam viewname="ActualArchiveCompareViewW" pmname="ActualArchiveComparePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ActualArchiveCompare" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+					</MenuItem>
+				</MenuItem>
 				<MenuItem CommandName="ModuleDefault" Caption="Parametreler">
 					<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.Settings" />
 					<MenuItem CommandName="ModuleDefault" Caption="Tanımlamalar" WebLink="" WebVisible="false">
@@ -160,27 +196,6 @@
 							<MenuItem CommandName="CmdGeneralOpen" Caption="Döviz Tipleri" WebLink="" Visible="true">
 								<CommandParam viewname="Forex" boname="ForexBO" pmparam="Forex,BOMetaContext" logicalmoduleid="2" modulename="MetaModule" secname="MetaSecurityItems.Forex" subsecname="MetaSecuritySubItems.None"/>
 							</MenuItem>
-						</MenuItem>
-					</MenuItem>
-					<MenuItem CommandName="ModuleDefault" Caption="Servis İşlemleri" WebLink="" WebVisible="false">
-						<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.Operations" />
-						<MenuItem CommandName="CmdGeneralOpen" Caption="Gelir Bütçe Excel Aktarım" WebLink="" Visible="true">
-							<CommandParam viewname="SalesBudgetImportViewW" pmname="SalesBudgetImportPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.SalesExcelImport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-						</MenuItem>
-						<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Tonaj Excel Eşleştirme" WebLink="" Visible="true">
-							<CommandParam viewname="TonnageExcelMatchViewW" pmname="TonnageExcelMatchPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.TonnageExcelMatch" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-						</MenuItem>
-						<MenuItem CommandName="CmdGeneralOpen" Caption="Gider Bütçe Excel Aktarım" WebLink="" Visible="true">
-							<CommandParam viewname="ExpenseExcelImportViewW" pmname="ExpenseExcelImportPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ExpenseExcelImport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-						</MenuItem>
-						<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Arşiv İşlemleri" WebLink="" Visible="true">
-							<CommandParam viewname="BudgetArchiveViewW" pmname="BudgetArchivePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.BudgetArchive" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-						</MenuItem>
-						<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Dönem Kapama" WebLink="" Visible="true">
-							<CommandParam viewname="PeriodCloseViewW" pmname="PeriodClosePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.PeriodClose" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-						</MenuItem>
-						<MenuItem CommandName="CmdGeneralOpen" Caption="Arşiv Fiili Karşılaştırma" WebLink="" Visible="true">
-							<CommandParam viewname="ActualArchiveCompareViewW" pmname="ActualArchiveComparePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ActualArchiveCompare" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 						</MenuItem>
 					</MenuItem>
 				</MenuItem>

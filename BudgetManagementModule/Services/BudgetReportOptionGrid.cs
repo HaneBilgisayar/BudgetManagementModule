@@ -32,11 +32,9 @@ namespace BudgetManagementModule.Services
             {
                 if (!BudgetReportEngine.ShowsOnGrid(source, state.ShowCostCenter))
                     continue;
-                if (state.HideQuietRows && !KeepsEmptyGroup(source) && !IsStructural(source) && BothSidesZero(source))
+                if ((state.HideQuietRows || state.HideUnbudgeted) && !IsStructural(source) && !HasShownBalance(source, state, window))
                     continue;
                 if (state.OnlyDifferences && !KeepsEmptyGroup(source) && !IsStructural(source) && !SidesDiffer(source))
-                    continue;
-                if (state.HideUnbudgeted && !KeepsEmptyGroup(source) && IsZeroDetail(source))
                     continue;
 
                 bool structural = IsStructural(source);
@@ -227,25 +225,51 @@ namespace BudgetManagementModule.Services
             return BudgetMonthWindow.IsYearly(period);
         }
 
-        static bool IsZeroDetail(BudgetReportResultRow row)
-        {
-            if (row == null || !string.Equals(row.LineKind, BudgetReportLineKinds.Detail, StringComparison.OrdinalIgnoreCase))
-                return false;
-            return BothSidesZero(row);
-        }
-
-        static bool BothSidesZero(BudgetReportResultRow row)
+        /// <summary>
+        /// Bakiyeli süzmesi seçilen veri değerine bakar.
+        /// Bütçe yalnız bütçe tutarını, fiili yalnız fiili tutarını, ikisi birlikteyse iki tarafı da sayar.
+        /// </summary>
+        static bool HasShownBalance(BudgetReportResultRow row, BudgetReportOptionState state, int[] window)
         {
             if (row == null)
-                return true;
-            if (row.YearValue != 0m || row.ActualYear != 0m)
                 return false;
-            for (int month = 1; month <= 12; month++)
+            int mode = state == null ? 1 : state.ValueMode;
+            bool budget = mode != 3;
+            bool actual = mode != 2;
+            if (mode != 1 && mode != 2 && mode != 3)
             {
-                if (row.Months[month] != 0m || row.ActualMonths[month] != 0m)
-                    return false;
+                budget = true;
+                actual = true;
             }
-            return true;
+            if (budget && SideHasAmount(row.Months, row.YearValue, window))
+                return true;
+            if (actual && SideHasAmount(row.ActualMonths, row.ActualYear, window))
+                return true;
+            return false;
+        }
+
+        static bool SideHasAmount(decimal[] months, decimal year, int[] window)
+        {
+            bool full = window == null || window.Length >= 12;
+            if (full && year != 0m)
+                return true;
+            if (months == null)
+                return false;
+            if (full)
+            {
+                for (int month = 1; month <= 12 && month < months.Length; month++)
+                {
+                    if (months[month] != 0m)
+                        return true;
+                }
+                return false;
+            }
+            foreach (int month in window)
+            {
+                if (month >= 1 && month < months.Length && months[month] != 0m)
+                    return true;
+            }
+            return false;
         }
 
         static bool SidesDiffer(BudgetReportResultRow row)
@@ -265,7 +289,7 @@ namespace BudgetManagementModule.Services
             return false;
         }
 
-        /// <summary>GL, GD ve GÇ grup satırı. İşlem yoksa da ızgarada kalır.</summary>
+        /// <summary>GL, GD ve GÇ grup satırı. Farklı satırlar süzmesinde kalır.</summary>
         static bool KeepsEmptyGroup(BudgetReportResultRow row)
         {
             string code = row?.LineCode ?? "";

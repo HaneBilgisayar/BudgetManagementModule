@@ -12,7 +12,6 @@ namespace BudgetManagementModule.Services
     {
         public const string YearOption = "OptionsGroupYear";
         public const string ShapeOption = "OptionsGroupShape";
-        public const string ValuesOption = "OptionsGroupValues";
         public const string PeriodOption = "OptionsGroupPeriod";
         public const string BalanceOption = "OptionsGroupBalance";
         public const string MonthGroup = "OptionsGroupMonths";
@@ -47,12 +46,6 @@ namespace BudgetManagementModule.Services
             shape.AddItem(BudgetDetailEngine.ShapeCost, SLanguage.GetString(BudgetDetailEngine.ShapeCost));
             shape.AddItem(BudgetDetailEngine.ShapeAccount, SLanguage.GetString(BudgetDetailEngine.ShapeAccount));
             shape.SelItem(SelectedShape());
-
-            RepOps values = AddOptionGroup(ValuesOption, SLanguage.GetString("Değerler"), false, EditorType.ComboBox);
-            values.AddItem(BudgetDetailEngine.ViewActual, SLanguage.GetString("Fiili"));
-            values.AddItem(BudgetDetailEngine.ViewBudget, SLanguage.GetString("Bütçe"));
-            values.AddItem(BudgetDetailEngine.ViewBoth, SLanguage.GetString("Bütçe Fiili Karşılaştırma"));
-            values.SelItem(BudgetDetailEngine.ViewActual);
 
             RepOps period = AddOptionGroup(PeriodOption, SLanguage.GetString("Dönem"), false, EditorType.ComboBox);
             period.AddItem("Aylık", SLanguage.GetString("Aylık"));

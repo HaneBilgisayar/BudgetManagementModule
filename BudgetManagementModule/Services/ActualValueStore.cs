@@ -44,6 +44,13 @@ namespace BudgetManagementModule.Services
 
             StringBuilder sql = new StringBuilder();
             sql.AppendLine("DECLARE @Id BIGINT;");
+            sql.AppendLine("DECLARE @Staff TABLE (FiscalMonth TINYINT, ProjectId INT, ProjectCode NVARCHAR(100), Pax INT);");
+            sql.AppendLine("INSERT INTO @Staff (FiscalMonth, ProjectId, ProjectCode, Pax)");
+            sql.AppendLine("SELECT i.FiscalMonth, i.ProjectId, LEFT(LTRIM(RTRIM(ISNULL(i.ProjectCode, N''))), 100), ISNULL(i.Pax, 0)");
+            sql.AppendLine("  FROM Erp_BudgetActualItem i");
+            sql.AppendLine(" INNER JOIN Erp_BudgetActual a ON a.RecId = i.BudgetActualId");
+            sql.AppendLine(" WHERE a.CompanyId = @CompanyId AND a.FiscalYear = @Year");
+            sql.AppendLine("   AND i.ItemType = " + BudgetManagementConsts.ActualItemPersonnel + " AND ISNULL(i.IsDeleted, 0) = 0;");
             sql.AppendLine("DELETE i");
             sql.AppendLine("  FROM Erp_BudgetActualItem i");
             sql.AppendLine(" INNER JOIN Erp_BudgetActual a ON a.RecId = i.BudgetActualId");
@@ -60,10 +67,18 @@ namespace BudgetManagementModule.Services
             sql.AppendLine();
             AppendInvoiceTonnage(sql);
             AppendDespatchTonnage(sql);
-            AppendIncome(sql);
-            AppendExpense(sql);
+            AppendLedger(sql);
             AppendForex(sql);
             FixedAssetActual.AppendTake(sql);
+            sql.AppendLine("INSERT INTO Erp_BudgetActualItem");
+            sql.AppendLine("    (CompanyId, BudgetActualId, ItemOrderNo, ItemType, FiscalMonth, StartDate, EndDate, CDType,");
+            sql.AppendLine("     ProjectId, ProjectCode, Pax, Explanation, IsApproved, IsDeleted, InsertedAt, InsertedBy)");
+            sql.AppendLine("SELECT @CompanyId, @Id, ROW_NUMBER() OVER (ORDER BY FiscalMonth, ProjectCode, ProjectId),");
+            sql.AppendLine("       " + BudgetManagementConsts.ActualItemPersonnel + ", FiscalMonth,");
+            sql.AppendLine("       DATEFROMPARTS(@Year, FiscalMonth, 1), EOMONTH(DATEFROMPARTS(@Year, FiscalMonth, 1)), 1,");
+            sql.AppendLine("       ProjectId, ProjectCode, Pax, N'Fiili kişi', 1, 0, GETDATE(), @UserId");
+            sql.AppendLine("  FROM @Staff");
+            sql.AppendLine(" WHERE FiscalMonth BETWEEN 1 AND 12 AND ISNULL(ProjectId, 0) > 0;");
             sql.AppendLine("UPDATE Erp_BudgetActual");
             sql.AppendLine("   SET IsApproved = 1, ApprovedAt = GETDATE(), ApprovedBy = @UserId");
             sql.AppendLine(" WHERE RecId = @Id;");
@@ -156,34 +171,92 @@ UPDATE Erp_BudgetActual
             sql.AppendLine();
         }
 
-        static void AppendIncome(StringBuilder sql)
+        /// <summary>Gelir ve gider fiş satırını bir kez okur. Toplamlar ayrı ayrı aynı anahtarla yazılır.</summary>
+        static void AppendLedger(StringBuilder sql)
         {
-            sql.AppendLine("INSERT INTO Erp_BudgetActualItem");
-            sql.AppendLine("    (CompanyId, BudgetActualId, ItemOrderNo, ItemType, FiscalMonth, StartDate, CDType,");
-            sql.AppendLine("     AccountId, AccountCode, AccountName, BudgetGroupId, BudgetGroupCode, BudgetGroupName,");
-            sql.AppendLine("     Debit, Credit, ReceiptNo, IsApproved, IsDeleted, InsertedAt, InsertedBy)");
-            sql.AppendLine("SELECT @CompanyId, @Id,");
-            sql.AppendLine("       ROW_NUMBER() OVER (ORDER BY MONTH(gi.ReceiptDate), ISNULL(a.AccountCode, N''), " + ReceiptNo("g") + "),");
-            sql.AppendLine("       2, MONTH(gi.ReceiptDate), CAST(gi.ReceiptDate AS date), 0,");
-            sql.AppendLine("       MIN(a.RecId), ISNULL(a.AccountCode, N''), ISNULL(a.AccountName, N''),");
-            sql.AppendLine("       MIN(mg.RecId), ISNULL(mg.BudgetGroupCode, N''), ISNULL(mg.BudgetGroupName, N''),");
-            sql.AppendLine("       SUM(ISNULL(gi.Debit, 0)), SUM(ISNULL(gi.Credit, 0)),");
-            sql.AppendLine("       " + ReceiptNo("g") + ", 1, 0, GETDATE(), @UserId");
+            string income = "a.AccountCode LIKE N'" + IncomePrefix() + "%'"
+                + " AND LEN(d.Digits) >= 2 AND LEFT(d.Digits, 1) = N'6'"
+                + " AND LEFT(d.Digits, 2) IN (N'60', N'61', N'62', N'63', N'64', N'65', N'66', N'67', N'68', N'69')";
+            string expense = BudgetActualService.ExpenseAccountFilter.Trim();
+            if (expense.StartsWith("AND ", System.StringComparison.OrdinalIgnoreCase))
+                expense = expense.Substring(4).Trim();
+
+            sql.AppendLine("DROP TABLE IF EXISTS #Gl;");
+            sql.AppendLine("CREATE TABLE #Gl (");
+            sql.AppendLine("    Mon int NOT NULL,");
+            sql.AppendLine("    StartDate date NOT NULL,");
+            sql.AppendLine("    ReceiptNo nvarchar(100) NOT NULL,");
+            sql.AppendLine("    AccountId int NOT NULL,");
+            sql.AppendLine("    CostCenterId int NOT NULL,");
+            sql.AppendLine("    ProjectId int NOT NULL,");
+            sql.AppendLine("    Debit decimal(28, 8) NOT NULL,");
+            sql.AppendLine("    Credit decimal(28, 8) NOT NULL);");
+            sql.AppendLine("INSERT INTO #Gl (Mon, StartDate, ReceiptNo, AccountId, CostCenterId, ProjectId, Debit, Credit)");
+            sql.AppendLine("SELECT MONTH(gi.ReceiptDate), CAST(gi.ReceiptDate AS date), " + ReceiptNo("g") + ",");
+            sql.AppendLine("       a.RecId, ISNULL(NULLIF(gi.CostCenterId, 0), 0), ISNULL(NULLIF(gi.ProjectId, 0), 0),");
+            sql.AppendLine("       SUM(ISNULL(gi.Debit, 0)), SUM(ISNULL(gi.Credit, 0))");
             sql.AppendLine("FROM Erp_GLReceiptItem gi WITH (NOLOCK)");
             sql.AppendLine("INNER JOIN Erp_GLReceipt g WITH (NOLOCK) ON g.RecId = gi.GLReceiptId");
             sql.AppendLine("INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gi.AccountId");
-            sql.AppendLine("LEFT JOIN Erp_BudgetMainGroup mg WITH (NOLOCK) ON mg.RecId = a.BudgetGroupId AND ISNULL(mg.IsDeleted, 0) = 0");
             sql.AppendLine("CROSS APPLY (SELECT Digits = REPLACE(REPLACE(REPLACE(ISNULL(a.AccountCode, N''), N' ', N''), N'.', N''), N'-', N'')) d");
             sql.AppendLine("WHERE g.CompanyId = @CompanyId");
             sql.AppendLine("  AND gi.ReceiptDate >= DATEFROMPARTS(@Year, 1, 1) AND gi.ReceiptDate < DATEFROMPARTS(@Year + 1, 1, 1)");
             sql.Append(BudgetActualService.ReceiptFilter);
             sql.Append(BudgetActualService.GlSourceFilter);
-            sql.AppendLine("  AND a.AccountCode LIKE N'" + IncomePrefix() + "%'");
-            sql.AppendLine("  AND LEN(d.Digits) >= 2 AND LEFT(d.Digits, 1) = N'6'");
-            sql.AppendLine("  AND LEFT(d.Digits, 2) IN (N'60', N'61', N'62', N'63', N'64', N'65', N'66', N'67', N'68', N'69')");
+            sql.AppendLine("  AND ((" + income + ") OR (" + expense + "))");
             sql.AppendLine("GROUP BY MONTH(gi.ReceiptDate), CAST(gi.ReceiptDate AS date), " + ReceiptNo("g") + ",");
+            sql.AppendLine("         a.RecId, ISNULL(NULLIF(gi.CostCenterId, 0), 0), ISNULL(NULLIF(gi.ProjectId, 0), 0);");
+            sql.AppendLine();
+            sql.AppendLine("INSERT INTO Erp_BudgetActualItem");
+            sql.AppendLine("    (CompanyId, BudgetActualId, ItemOrderNo, ItemType, FiscalMonth, StartDate, CDType,");
+            sql.AppendLine("     AccountId, AccountCode, AccountName, BudgetGroupId, BudgetGroupCode, BudgetGroupName,");
+            sql.AppendLine("     Debit, Credit, ReceiptNo, IsApproved, IsDeleted, InsertedAt, InsertedBy)");
+            sql.AppendLine("SELECT @CompanyId, @Id,");
+            sql.AppendLine("       ROW_NUMBER() OVER (ORDER BY s.Mon, ISNULL(a.AccountCode, N''), s.ReceiptNo),");
+            sql.AppendLine("       " + BudgetManagementConsts.ActualItemIncome + ", s.Mon, s.StartDate, 0,");
+            sql.AppendLine("       MIN(a.RecId), ISNULL(a.AccountCode, N''), ISNULL(a.AccountName, N''),");
+            sql.AppendLine("       MIN(mg.RecId), ISNULL(mg.BudgetGroupCode, N''), ISNULL(mg.BudgetGroupName, N''),");
+            sql.AppendLine("       SUM(s.Debit), SUM(s.Credit),");
+            sql.AppendLine("       s.ReceiptNo, 1, 0, GETDATE(), @UserId");
+            sql.AppendLine("FROM #Gl s");
+            sql.AppendLine("INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = s.AccountId");
+            sql.AppendLine("LEFT JOIN Erp_BudgetMainGroup mg WITH (NOLOCK) ON mg.RecId = a.BudgetGroupId AND ISNULL(mg.IsDeleted, 0) = 0");
+            sql.AppendLine("CROSS APPLY (SELECT Digits = REPLACE(REPLACE(REPLACE(ISNULL(a.AccountCode, N''), N' ', N''), N'.', N''), N'-', N'')) d");
+            sql.AppendLine("WHERE " + income);
+            sql.AppendLine("GROUP BY s.Mon, s.StartDate, s.ReceiptNo,");
             sql.AppendLine("         ISNULL(a.AccountCode, N''), ISNULL(a.AccountName, N''),");
             sql.AppendLine("         ISNULL(mg.BudgetGroupCode, N''), ISNULL(mg.BudgetGroupName, N'');");
+            sql.AppendLine();
+            sql.AppendLine("INSERT INTO Erp_BudgetActualItem");
+            sql.AppendLine("    (CompanyId, BudgetActualId, ItemOrderNo, ItemType, FiscalMonth, StartDate, CDType,");
+            sql.AppendLine("     AccountId, AccountCode, AccountName, CostCenterId, CostCenterCode, CostCenterName,");
+            sql.AppendLine("     ProjectId, ProjectCode, BudgetGroupId, BudgetGroupCode, BudgetGroupName,");
+            sql.AppendLine("     AccountGroupCode, BudgetReportId, Debit, Credit, ReceiptNo, IsApproved, IsDeleted, InsertedAt, InsertedBy)");
+            sql.AppendLine("SELECT @CompanyId, @Id,");
+            sql.AppendLine("       ROW_NUMBER() OVER (ORDER BY s.Mon, ISNULL(a.AccountCode, N''), ISNULL(cc.CostCenterCode, N''), s.ReceiptNo),");
+            sql.AppendLine("       " + BudgetManagementConsts.ActualItemExpense + ", s.Mon, s.StartDate, 1,");
+            sql.AppendLine("       MIN(a.RecId), ISNULL(a.AccountCode, N''), ISNULL(a.AccountName, N''),");
+            sql.AppendLine("       MIN(cc.RecId), ISNULL(cc.CostCenterCode, N''), ISNULL(cc.CostCenterName, N''),");
+            sql.AppendLine("       MIN(p.RecId), ISNULL(p.ProjectCode, N''),");
+            sql.AppendLine("       MIN(mg.RecId), ISNULL(mg.BudgetGroupCode, N''), ISNULL(mg.BudgetGroupName, N''),");
+            sql.AppendLine("       ISNULL(ag.BudgetGroupCode, N''), MIN(rc.RecId),");
+            sql.AppendLine("       SUM(s.Debit), SUM(s.Credit),");
+            sql.AppendLine("       s.ReceiptNo, 1, 0, GETDATE(), @UserId");
+            sql.AppendLine("FROM #Gl s");
+            sql.AppendLine("INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = s.AccountId");
+            sql.AppendLine("LEFT JOIN Erp_CostCenter cc WITH (NOLOCK) ON cc.RecId = NULLIF(s.CostCenterId, 0)");
+            sql.AppendLine("LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = NULLIF(s.ProjectId, 0)");
+            sql.AppendLine("LEFT JOIN Erp_BudgetMainGroup mg WITH (NOLOCK)");
+            sql.AppendLine("       ON mg.RecId = COALESCE(NULLIF(cc.BudgetGroupId, 0), NULLIF(a.BudgetGroupId, 0)) AND ISNULL(mg.IsDeleted, 0) = 0");
+            sql.AppendLine("LEFT JOIN Erp_BudgetMainGroup ag WITH (NOLOCK) ON ag.RecId = NULLIF(a.BudgetGroupId, 0) AND ISNULL(ag.IsDeleted, 0) = 0");
+            sql.AppendLine("LEFT JOIN Erp_BudgetMainGroup rc WITH (NOLOCK) ON rc.RecId = cc.BudgetReportId AND ISNULL(rc.IsDeleted, 0) = 0");
+            sql.AppendLine("WHERE " + expense);
+            sql.AppendLine("GROUP BY s.Mon, s.StartDate, s.ReceiptNo,");
+            sql.AppendLine("         ISNULL(a.AccountCode, N''), ISNULL(a.AccountName, N''),");
+            sql.AppendLine("         ISNULL(cc.CostCenterCode, N''), ISNULL(cc.CostCenterName, N''), ISNULL(p.ProjectCode, N''),");
+            sql.AppendLine("         ISNULL(mg.BudgetGroupCode, N''), ISNULL(mg.BudgetGroupName, N''), ISNULL(ag.BudgetGroupCode, N''),");
+            sql.AppendLine("         ISNULL(rc.BudgetGroupCode, N''), ISNULL(rc.BudgetGroupName, N'');");
+            sql.AppendLine("DROP TABLE IF EXISTS #Gl;");
         }
 
         static string ReceiptNo(string alias)
@@ -197,45 +270,6 @@ UPDATE Erp_BudgetActual
             if (digits.Length < 1 || digits.Length > 4)
                 return "6";
             return digits;
-        }
-
-        static void AppendExpense(StringBuilder sql)
-        {
-            sql.AppendLine("INSERT INTO Erp_BudgetActualItem");
-            sql.AppendLine("    (CompanyId, BudgetActualId, ItemOrderNo, ItemType, FiscalMonth, StartDate, CDType,");
-            sql.AppendLine("     AccountId, AccountCode, AccountName, CostCenterId, CostCenterCode, CostCenterName,");
-            sql.AppendLine("     ProjectId, ProjectCode, BudgetGroupId, BudgetGroupCode, BudgetGroupName,");
-            sql.AppendLine("     AccountGroupCode, BudgetReportId, Debit, Credit, ReceiptNo, IsApproved, IsDeleted, InsertedAt, InsertedBy)");
-            sql.AppendLine("SELECT @CompanyId, @Id,");
-            sql.AppendLine("       ROW_NUMBER() OVER (ORDER BY MONTH(gi.ReceiptDate), ISNULL(a.AccountCode, N''), ISNULL(cc.CostCenterCode, N''), " + ReceiptNo("g") + "),");
-            sql.AppendLine("       3, MONTH(gi.ReceiptDate), CAST(gi.ReceiptDate AS date), 1,");
-            sql.AppendLine("       MIN(a.RecId), ISNULL(a.AccountCode, N''), ISNULL(a.AccountName, N''),");
-            sql.AppendLine("       MIN(cc.RecId), ISNULL(cc.CostCenterCode, N''), ISNULL(cc.CostCenterName, N''),");
-            sql.AppendLine("       MIN(p.RecId), ISNULL(p.ProjectCode, N''),");
-            sql.AppendLine("       MIN(mg.RecId), ISNULL(mg.BudgetGroupCode, N''), ISNULL(mg.BudgetGroupName, N''),");
-            sql.AppendLine("       ISNULL(ag.BudgetGroupCode, N''), MIN(rc.RecId),");
-            sql.AppendLine("       SUM(ISNULL(gi.Debit, 0)), SUM(ISNULL(gi.Credit, 0)),");
-            sql.AppendLine("       " + ReceiptNo("g") + ", 1, 0, GETDATE(), @UserId");
-            sql.AppendLine("FROM Erp_GLReceiptItem gi WITH (NOLOCK)");
-            sql.AppendLine("INNER JOIN Erp_GLReceipt g WITH (NOLOCK) ON g.RecId = gi.GLReceiptId");
-            sql.AppendLine("INNER JOIN Erp_GLAccount a WITH (NOLOCK) ON a.RecId = gi.AccountId");
-            sql.AppendLine("LEFT JOIN Erp_CostCenter cc WITH (NOLOCK) ON cc.RecId = NULLIF(gi.CostCenterId, 0)");
-            sql.AppendLine("LEFT JOIN Erp_Project p WITH (NOLOCK) ON p.RecId = NULLIF(gi.ProjectId, 0)");
-            sql.AppendLine("LEFT JOIN Erp_BudgetMainGroup mg WITH (NOLOCK)");
-            sql.AppendLine("       ON mg.RecId = COALESCE(NULLIF(cc.BudgetGroupId, 0), NULLIF(a.BudgetGroupId, 0)) AND ISNULL(mg.IsDeleted, 0) = 0");
-            sql.AppendLine("LEFT JOIN Erp_BudgetMainGroup ag WITH (NOLOCK) ON ag.RecId = NULLIF(a.BudgetGroupId, 0) AND ISNULL(ag.IsDeleted, 0) = 0");
-            sql.AppendLine("LEFT JOIN Erp_BudgetMainGroup rc WITH (NOLOCK) ON rc.RecId = cc.BudgetReportId AND ISNULL(rc.IsDeleted, 0) = 0");
-            sql.AppendLine("WHERE g.CompanyId = @CompanyId");
-            sql.AppendLine("  AND gi.ReceiptDate >= DATEFROMPARTS(@Year, 1, 1) AND gi.ReceiptDate < DATEFROMPARTS(@Year + 1, 1, 1)");
-            sql.Append(BudgetActualService.ReceiptFilter);
-            sql.Append(BudgetActualService.GlSourceFilter);
-            sql.Append(BudgetActualService.ExpenseAccountFilter);
-            sql.AppendLine();
-            sql.AppendLine("GROUP BY MONTH(gi.ReceiptDate), CAST(gi.ReceiptDate AS date), " + ReceiptNo("g") + ",");
-            sql.AppendLine("         ISNULL(a.AccountCode, N''), ISNULL(a.AccountName, N''),");
-            sql.AppendLine("         ISNULL(cc.CostCenterCode, N''), ISNULL(cc.CostCenterName, N''), ISNULL(p.ProjectCode, N''),");
-            sql.AppendLine("         ISNULL(mg.BudgetGroupCode, N''), ISNULL(mg.BudgetGroupName, N''), ISNULL(ag.BudgetGroupCode, N''),");
-            sql.AppendLine("         ISNULL(rc.BudgetGroupCode, N''), ISNULL(rc.BudgetGroupName, N'');");
         }
 
         static void AppendForex(StringBuilder sql)

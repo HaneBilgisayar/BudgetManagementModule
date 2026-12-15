@@ -12,82 +12,62 @@ using BudgetManagementModule.Common;
 namespace BudgetManagementModule.Services
 {
     /// <summary>
-    /// Açılışta bütçe sürüm güncellemesinin sonucunu Logs\BudgetDbUpdate.log dosyasına yazar.
-    /// Live betik hatasını yutar ve Logs\DBUpdateError.log içine bırakır; bu sınıf o kaydı da özetler.
+    /// Logs\BudgetDbUpdate.log yalnız bütçe sürümü ilerlediğinde yazılır.
+    /// Sürüm aynıysa betik okunmaz. Live betik hatası Logs\DBUpdateError.log içine düşerse o açılış da özetlenir.
     /// </summary>
     public static class BudgetUpdateLog
     {
+        const int ProgramNo = 3035;
+
         public static string LastPath { get; private set; }
 
         public static string LastError { get; private set; }
 
-        public static void Write()
+        public static void WriteIfVersionChanged()
         {
             LastError = null;
-            StringBuilder sb = new StringBuilder();
-            sb.AppendLine("==== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " bütçe açılış güncellemesi ====");
+            int? release = null;
+            DateTime? updatedAt = null;
+            int? previous = ReadStamp();
             try
             {
-                sb.AppendLine("Veritabanı: " + BudgetDb.Str(BudgetDb.Scalar("SELECT DB_NAME()")));
-                sb.AppendLine("Gömülü güncelleme bloğu: " + EmbeddedUpdateCount());
                 DataTable version = BudgetDb.Query("Meta_DBVersion", @"
-SELECT MajorNo, MinorNo, ReleaseNo,
-       CONVERT(varchar(19), VersionDate, 120) AS VersionDate,
-       CONVERT(varchar(19), UpdatedAt, 120) AS UpdatedAt
-  FROM Meta_DBVersion WHERE ProgramNo = 3035");
-                if (version.Rows.Count == 0)
-                    sb.AppendLine("Kayıtlı sürüm: yok");
-                else
+SELECT TOP 1 ReleaseNo, UpdatedAt FROM Meta_DBVersion WHERE ProgramNo = " + ProgramNo);
+                if (version.Rows.Count > 0 && version.Rows[0]["ReleaseNo"] != DBNull.Value)
                 {
-                    DataRow row = version.Rows[0];
-                    sb.AppendLine("Kayıtlı sürüm: " + row["MajorNo"] + "." + row["MinorNo"] + "." + row["ReleaseNo"]
-                        + "  tarih=" + row["VersionDate"] + "  yazıldı=" + row["UpdatedAt"]);
-                }
-
-                DataTable tables = BudgetDb.Query("Objects", @"
-SELECT v.Name, CASE WHEN OBJECT_ID(v.Name, N'U') IS NULL THEN 0 ELSE 1 END AS Var
-  FROM (VALUES
-        (N'Erp_BudgetMainGroup'),
-        (N'Erp_BudgetCoverLine'),
-        (N'Erp_BudgetReport'),
-        (N'Erp_BudgetReportLine'),
-        (N'Erp_BudgetReportSource'),
-        (N'Erp_BudgetReportSourceMember')) v(Name)");
-                foreach (DataRow row in tables.Rows)
-                    sb.AppendLine(row["Name"] + ": " + (Convert.ToInt32(row["Var"]) == 1 ? "var" : "YOK"));
-
-                sb.AppendLine();
-                AppendVersionCatalog(sb, version.Rows.Count == 0 ? (int?)null : Convert.ToInt32(version.Rows[0]["ReleaseNo"]));
-
-                string framework = FrameworkErrors();
-                if (string.IsNullOrEmpty(framework))
-                    sb.AppendLine("Bu açılışta Logs\\DBUpdateError.log dosyasına yeni kayıt düşmedi.");
-                else
-                {
-                    sb.AppendLine("Framework güncelleme hatası:");
-                    sb.AppendLine(framework);
+                    release = Convert.ToInt32(version.Rows[0]["ReleaseNo"]);
+                    if (version.Rows[0]["UpdatedAt"] != DBNull.Value)
+                        updatedAt = Convert.ToDateTime(version.Rows[0]["UpdatedAt"]);
                 }
             }
             catch (Exception ex)
             {
-                sb.AppendLine("Kayıt okunamadı: " + ex.GetType().Name + ": " + ex.Message);
-                if (string.IsNullOrEmpty(LastError))
-                    LastError = ex.Message;
+                LastError = ex.Message;
+                return;
             }
 
-            try
+            if (!release.HasValue)
+                return;
+
+            string framework = FrameworkErrors();
+            bool thisLaunch = updatedAt.HasValue && updatedAt.Value >= Process.GetCurrentProcess().StartTime.AddMinutes(-2);
+            if (!previous.HasValue)
             {
-                string dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logs");
-                Directory.CreateDirectory(dir);
-                LastPath = Path.Combine(dir, "BudgetDbUpdate.log");
-                File.AppendAllText(LastPath, sb.ToString() + Environment.NewLine, new UTF8Encoding(true));
+                SaveStamp(release.Value);
+                if (thisLaunch)
+                    WriteAdvance(release.Value - 1, release.Value, framework);
+                else if (!string.IsNullOrEmpty(framework))
+                    WriteFailure(framework);
+                return;
             }
-            catch (Exception ex)
+            if (release.Value > previous.Value)
             {
-                LastPath = null;
-                if (string.IsNullOrEmpty(LastError))
-                    LastError = ex.Message;
+                WriteAdvance(previous.Value, release.Value, framework);
+                SaveStamp(release.Value);
+                return;
             }
+            if (!string.IsNullOrEmpty(framework))
+                WriteFailure(framework);
         }
 
         public static string DialogSuffix()
@@ -116,12 +96,95 @@ SELECT v.Name, CASE WHEN OBJECT_ID(v.Name, N'U') IS NULL THEN 0 ELSE 1 END AS Va
         static readonly Regex InsertTable = new Regex(@"INSERT\s+INTO\s+\[?(?<t>Erp_[A-Za-z0-9_]+|Meta_[A-Za-z0-9_]+)\]?", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         static readonly Regex ParameterId = new Regex(@"VALUES\s*\(\s*3035\s*,\s*(?<id>\d+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        static int EmbeddedUpdateCount()
+        static void WriteAdvance(int fromRelease, int toRelease, string framework)
         {
-            string xml = LoadScripts();
-            if (string.IsNullOrEmpty(xml))
-                return 0;
-            return Regex.Matches(xml, "<Updates>").Count;
+            StringBuilder sb = new StringBuilder();
+            sb.AppendLine("==== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " bütçe sürüm güncellemesi ====");
+            sb.AppendLine("Önceki sürüm: " + fromRelease);
+            sb.AppendLine("Yeni sürüm: " + toRelease);
+            try
+            {
+                sb.AppendLine("Veritabanı: " + BudgetDb.Str(BudgetDb.Scalar("SELECT DB_NAME()")));
+                string xml = LoadScripts();
+                AppendVersionCatalog(sb, xml, fromRelease, toRelease);
+                if (string.IsNullOrEmpty(framework))
+                    sb.AppendLine("Bu güncellemede Logs\\DBUpdateError.log dosyasına yeni kayıt düşmedi.");
+                else
+                {
+                    sb.AppendLine("Framework güncelleme hatası:");
+                    sb.AppendLine(framework);
+                }
+            }
+            catch (Exception ex)
+            {
+                sb.AppendLine("Kayıt okunamadı: " + ex.GetType().Name + ": " + ex.Message);
+                if (string.IsNullOrEmpty(LastError))
+                    LastError = ex.Message;
+            }
+            AppendLog(sb.ToString());
+        }
+
+        static void WriteFailure(string framework)
+        {
+            StringBuilder sb = new StringBuilder();
+            sb.AppendLine("==== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " bütçe sürüm güncellemesi ====");
+            sb.AppendLine("Sürüm ilerlemedi.");
+            sb.AppendLine("Framework güncelleme hatası:");
+            sb.AppendLine(framework);
+            LastError = framework;
+            AppendLog(sb.ToString());
+        }
+
+        static void AppendLog(string text)
+        {
+            try
+            {
+                string dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logs");
+                Directory.CreateDirectory(dir);
+                LastPath = Path.Combine(dir, "BudgetDbUpdate.log");
+                File.AppendAllText(LastPath, text + Environment.NewLine, new UTF8Encoding(true));
+            }
+            catch (Exception ex)
+            {
+                LastPath = null;
+                if (string.IsNullOrEmpty(LastError))
+                    LastError = ex.Message;
+            }
+        }
+
+        static int? ReadStamp()
+        {
+            try
+            {
+                string path = StampPath();
+                if (!File.Exists(path))
+                    return null;
+                int release;
+                if (int.TryParse(File.ReadAllText(path).Trim(), out release))
+                    return release;
+            }
+            catch (Exception)
+            {
+            }
+            return null;
+        }
+
+        static void SaveStamp(int release)
+        {
+            try
+            {
+                string path = StampPath();
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                File.WriteAllText(path, release.ToString(), new UTF8Encoding(false));
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        static string StampPath()
+        {
+            return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logs", "BudgetDbUpdate.ver");
         }
 
         static string LoadScripts()
@@ -135,9 +198,8 @@ SELECT v.Name, CASE WHEN OBJECT_ID(v.Name, N'U') IS NULL THEN 0 ELSE 1 END AS Va
             }
         }
 
-        static void AppendVersionCatalog(StringBuilder sb, int? release)
+        static void AppendVersionCatalog(StringBuilder sb, string xml, int fromRelease, int toRelease)
         {
-            string xml = LoadScripts();
             if (string.IsNullOrEmpty(xml))
             {
                 sb.AppendLine("Sürüm betikleri okunamadı.");
@@ -149,47 +211,44 @@ SELECT v.Name, CASE WHEN OBJECT_ID(v.Name, N'U') IS NULL THEN 0 ELSE 1 END AS Va
             if (root == null)
                 return;
 
-            sb.AppendLine("Sürüm işlemleri:");
-            XElement create = root.Element("CreateScript");
-            if (create != null)
+            sb.AppendLine("Uygulanan sürüm işlemleri:");
+            if (fromRelease < 1)
             {
-                XElement stamp = create.Element("DbVersion");
-                XElement body = create.Element("CreateScript");
-                string build = stamp == null || stamp.Element("Build") == null ? "?" : stamp.Element("Build").Value.Trim();
-                sb.AppendLine("İlk kurulum (damga sürüm " + build + ")");
-                AppendOperations(sb, body == null ? string.Empty : body.Value);
+                XElement create = root.Element("CreateScript");
+                if (create != null)
+                {
+                    XElement stamp = create.Element("DbVersion");
+                    XElement body = create.Element("CreateScript");
+                    string build = stamp == null || stamp.Element("Build") == null ? "?" : stamp.Element("Build").Value.Trim();
+                    sb.AppendLine("İlk kurulum (damga sürüm " + build + ")");
+                    AppendOperations(sb, body == null ? string.Empty : body.Value);
+                }
             }
 
-            XElement updates = root.Element("Updates");
-            if (updates == null)
-                return;
-
-            XElement version = null;
-            foreach (XElement child in updates.Elements())
+            foreach (XElement updates in root.Elements("Updates"))
             {
-                if (child.Name.LocalName == "Version")
+                XElement version = null;
+                foreach (XElement child in updates.Elements())
                 {
-                    version = child;
-                    continue;
-                }
-                if (child.Name.LocalName != "Script" || version == null)
-                    continue;
+                    if (child.Name.LocalName == "Version")
+                    {
+                        version = child;
+                        continue;
+                    }
+                    if (child.Name.LocalName != "Script" || version == null)
+                        continue;
 
-                string buildText = version.Element("Build") == null ? "?" : version.Element("Build").Value.Trim();
-                int build;
-                string state = string.Empty;
-                if (int.TryParse(buildText, out build))
-                {
-                    if (!release.HasValue)
-                        state = " — kayıt yok";
-                    else if (build <= release.Value)
-                        state = " — uygulandı";
-                    else
-                        state = " — henüz yok";
+                    string buildText = version.Element("Build") == null ? "?" : version.Element("Build").Value.Trim();
+                    int build;
+                    version = null;
+                    if (!int.TryParse(buildText, out build))
+                        continue;
+                    if (build <= fromRelease || build > toRelease)
+                        continue;
+
+                    sb.AppendLine("Sürüm " + buildText);
+                    AppendOperations(sb, child.Value);
                 }
-                sb.AppendLine("Sürüm " + buildText + state);
-                AppendOperations(sb, child.Value);
-                version = null;
             }
         }
 

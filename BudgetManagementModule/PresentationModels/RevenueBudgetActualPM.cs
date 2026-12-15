@@ -35,7 +35,7 @@ namespace BudgetManagementModule.PresentationModels
         protected override string YearOptionName => RevenueBudgetActualPolicy.YearOption;
 
         public string PathText => RevenueBudgetActualEngine.Path;
-        public string Banner { get; private set; } = RevenueBudgetActualEngine.BannerTitle;
+        public string Banner { get; private set; } = BudgetTitle.Words(RevenueBudgetActualEngine.BannerTitle);
 
         string _helpText = "";
         string _statusText = "";
@@ -247,7 +247,7 @@ namespace BudgetManagementModule.PresentationModels
 
         protected override void RefreshBanner()
         {
-            Banner = RevenueBudgetActualEngine.BannerTitle + " " + Year.ToString(CultureInfo.InvariantCulture);
+            Banner = BudgetTitle.Words(RevenueBudgetActualEngine.BannerTitle + " " + Year.ToString(CultureInfo.InvariantCulture));
             OnPropertyChanged(nameof(Banner));
         }
 

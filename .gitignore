@@ -3,4 +3,6 @@
 /BudgetManagementModule/bin/
 /_build_verify/
 /ReceptenGelen/
+/_findstr/
+/_tmp_*.ps1
 *.user

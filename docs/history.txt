@@ -42,3 +42,9 @@
 0041  2026-12-15  Bütçe raporlarında kalan fiili kodu temizlendi  docs/changes/0041-butce-raporlarinda-kalan-fiili-kodu-temizlendi.doc
 0042  2026-12-15  Bütçe detay motorunu partial dosyalara bölme  docs/changes/0042-butce-detay-motorunu-partial-dosyalara-bolme.doc
 0043  2026-12-15  Bütçe detay önbelleği ve okuyucusunu ayırma  docs/changes/0043-butce-detay-onbellegi-ve-okuyucusunu-ayirma.doc
+0044  2026-12-15  Formül tablosunu ekrandan kurmayı bırakma  docs/changes/0044-formul-tablosunu-ekrandan-kurmayi-birakma.doc
+0045  2026-12-15  SQL metin kaçışını BudgetSql.Literal altında toplama  docs/changes/0045-sql-metin-kacisini-budgetsql-literal-altinda-top.doc
+0046  2026-12-15  Satır sonu için editorconfig ve gitattributes  docs/changes/0046-satir-sonu-icin-editorconfig-ve-gitattributes.doc
+0047  2026-12-15  Takipsiz klasör ve formül tablo uyarısı  docs/changes/0047-takipsiz-klasor-ve-formul-tablo-uyarisi.doc
+0048  2026-12-15  Fiili yazmada tek muhasebe okuması  docs/changes/0048-fiili-yazmada-tek-muhasebe-okumasi.doc
+0049  2026-12-15  Bütçe detay ızgarasından fiili kolonu çıktı  docs/changes/0049-butce-detay-izgarasindan-fiili-kolonu-cikti.doc

@@ -17,7 +17,8 @@
             <live:LiveLabel VerticalAlignment="Center" Margin="0,0,4,0" Content="{lange:TranslateExtension Yıl}"/>
             <live:LiveComboBoxEdit Width="80" Margin="0,0,10,0" ItemsSource="{Binding YearList}" EditValue="{Binding Year, Mode=TwoWay}"/>
             <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Yenile}" Command="{Binding CmdList[PersonnelEntryRefreshCommand]}"/>
-            <live:LiveButton MinWidth="80" Content="{lange:TranslateExtension Kaydet}" Command="{Binding CmdList[PersonnelEntrySaveCommand]}"/>
+            <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Kaydet}" Command="{Binding CmdList[PersonnelEntrySaveCommand]}"/>
+            <live:LiveButton MinWidth="120" Content="{lange:TranslateExtension Excel Transferi}" Command="{Binding CmdList[PersonnelEntryExcelCommand]}"/>
             <live:LiveLabel VerticalAlignment="Center" Margin="12,0,0,0" Content="{Binding ModeText}"/>
         </WrapPanel>
 

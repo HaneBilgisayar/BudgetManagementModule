@@ -37,7 +37,7 @@ namespace BudgetManagementModule.PresentationModels
 
         public ObservableCollection<MonthlyBudgetActualEngine.Tab> Tabs => _tabs;
         public ReportBase ActivePolicy => _policy;
-        public string Banner => MonthlyBudgetActualEngine.Title(Year, _month, _selected?.Header, _selected == null || _selected.IsGroup);
+        public string Banner => BudgetTitle.Words(MonthlyBudgetActualEngine.Title(Year, _month, _selected?.Header, _selected == null || _selected.IsGroup));
 
         int _month = DateTime.Today.Month;
         public int SelectedMonth

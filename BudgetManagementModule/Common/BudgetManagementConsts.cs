@@ -36,6 +36,8 @@ namespace BudgetManagementModule.Common
         public const string ActualItemForex = "4";
         /// <summary>Satış kategorisi.</summary>
         public const string ActualItemSalesCategory = "5";
+        /// <summary>Personel fiili kişi. Proje ve ay satırıdır; kişi Pax kolonundadır.</summary>
+        public const string ActualItemPersonnel = "7";
 
         /// <summary>Yemekhane proje kodu. Şirket toplamına girmez; kendi sekmesi okur.</summary>
         public const string CanteenProjectCode = "6800";

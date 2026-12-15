@@ -188,7 +188,7 @@ namespace BudgetManagementModule.Reports
 
         protected static string Text(string value)
         {
-            return "N'" + (value ?? string.Empty).Replace("'", "''") + "'";
+            return BudgetSql.Literal(value);
         }
 
         protected static string Caption(string text)
