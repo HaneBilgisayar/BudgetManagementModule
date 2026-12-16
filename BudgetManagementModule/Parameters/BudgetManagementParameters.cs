@@ -21,6 +21,9 @@ namespace BudgetManagementModule.Parameters
         private string _expenseBudgetSeries = "GD00####";
         private int _workingYear;
         private int _personnelBudgetEntryMode = 1;
+        private string _budgetCoverRowXml = "";
+        private string _actualCoverRowXml = "";
+        private string _coverFieldMapXml = "";
 
         [ParameterId(1), DefaultValue(false)]
         public bool IsBudgetControlActive { get { return _isBudgetControlActive; } set { _isBudgetControlActive = value; OnPropertyChanged("IsBudgetControlActive"); } }
@@ -70,6 +73,18 @@ namespace BudgetManagementModule.Parameters
         [ParameterId(27), DefaultValue(1)]
         public int PersonnelBudgetEntryMode { get { return _personnelBudgetEntryMode; } set { _personnelBudgetEntryMode = value; OnPropertyChanged("PersonnelBudgetEntryMode"); } }
 
+        /// <summary>Bütçe kapak satırları. Değer, CoverRows XML metnidir.</summary>
+        [ParameterId(28), DefaultValue("")]
+        public string BudgetCoverRowXml { get { return _budgetCoverRowXml; } set { _budgetCoverRowXml = value ?? ""; OnPropertyChanged("BudgetCoverRowXml"); } }
+
+        /// <summary>Fiili kapak satırları. Değer, CoverRows XML metnidir.</summary>
+        [ParameterId(29), DefaultValue("")]
+        public string ActualCoverRowXml { get { return _actualCoverRowXml; } set { _actualCoverRowXml = value ?? ""; OnPropertyChanged("ActualCoverRowXml"); } }
+
+        /// <summary>Kapak rapor satırının bütçe ve fiili kapak alanı. Değer, CoverFields XML metnidir.</summary>
+        [ParameterId(30), DefaultValue("")]
+        public string CoverFieldMapXml { get { return _coverFieldMapXml; } set { _coverFieldMapXml = value ?? ""; OnPropertyChanged("CoverFieldMapXml"); } }
+
         public BudgetManagementParameters() : base()
         {
             ModuleId = (int)Modules.ExternalModule37;
@@ -98,6 +113,9 @@ namespace BudgetManagementModule.Parameters
                 case 13: return "Öndeğer Birim";
                 case 26: return "Çalışma Yılı";
                 case 27: return "Puantaj Bütçe Girişi";
+                case 28: return "Bütçe Kapak Satır Tanımı";
+                case 29: return "Fiili Kapak Satır Tanımı";
+                case 30: return "Kapak Rapor Alan Tanımı";
                 default: return null;
             }
         }

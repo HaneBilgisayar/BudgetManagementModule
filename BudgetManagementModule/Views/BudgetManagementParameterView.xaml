@@ -525,6 +525,96 @@
                         </Grid>
                     </Grid>
                 </live:LiveTabItem>
+                <live:LiveTabItem Header="{lange:TranslateExtension Bütçe Kapak Satır Tanımları}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                    <Grid Margin="0,5,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Margin="0,0,0,6" TextWrapping="Wrap" Foreground="#1E293B"
+                                   Text="Bütçe Kapak ve Fiili Kapak ayrı listelerdir. Kayıt, her listeyi parametrede bir XML satırı olarak yazar. Ara Satır Ekle düğmesi, seçili satırın hemen ardına satır açar. Yeni satırın sırası, üstteki sıranın bir fazlasıdır. GÇ01 390 ise ardına gelen satırlar 391, 392, 393 olur. Kalem satırının formülü, o satıra bağlanan masraf yerleridir. Bir masraf yeri aynı listede yalnız bir kaleme gider. Satır kodu harf ile başlar."/>
+                        <DockPanel Grid.Row="1">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4" LastChildFill="True">
+                                <Button DockPanel.Dock="Right" Content="Ara Satır Ekle" Width="120" Height="26" Command="{Binding InsertBudgetCoverRowCommand}"/>
+                                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#0F172A" Text="Bütçe Kapak"/>
+                            </DockPanel>
+                            <live:LiveGridControl x:Name="BudgetCoverGrid" ShowBorder="False" SelectionMode="Row" AllowNewRow="True" AllowDeleteRow="True" EnableSaveLayout="False" TableName="BudgetCoverRows" ItemsSource="{sye:SBinding Path=BudgetCoverView}" Lookups="{sye:SBinding Lists}">
+                                <live:LiveGridControl.View>
+                                    <live:ReceiptView/>
+                                </live:LiveGridControl.View>
+                                <live:LiveGridControl.ColumnDefinitions>
+                                    <UtilCore:ReceiptColumn ColumnName="SortOrder" Caption="Sıra" Width="70" EditorType="TextEditor" UdtType="UdtInt32"/>
+                                    <UtilCore:ReceiptColumn ColumnName="Code" Caption="Kod" Width="110" EditorType="TextEditor"/>
+                                    <UtilCore:ReceiptColumn ColumnName="Name" Caption="Kalem" Width="220" EditorType="TextEditor"/>
+                                    <UtilCore:ReceiptColumn ColumnName="Kind" Caption="Tür" Width="100" EditorType="ComboBox" ComboLookup="CoverLineKindList" ComboDisplayMember="Display" ComboValueMember="Value"/>
+                                    <UtilCore:ReceiptColumn ColumnName="Section" Caption="Bölüm" Width="90" EditorType="ComboBox" ComboLookup="CoverSectionList" ComboDisplayMember="Display" ComboValueMember="Value"/>
+                                    <UtilCore:ReceiptColumn ColumnName="Formula" Caption="Formül" Width="280" EditorType="TextEditor"/>
+                                    <UtilCore:ReceiptColumn ColumnName="YearRule" Caption="Yıl" Width="150" EditorType="ComboBox" ComboLookup="BudgetYearRuleList" ComboDisplayMember="Display" ComboValueMember="Value"/>
+                                    <UtilCore:ReceiptColumn ColumnName="IncludeInTotal" Caption="Toplama dahil" Width="110" EditorType="CheckBox" DataType="{x:Type system:Boolean}" UdtType="UdtBool"/>
+                                    <UtilCore:ReceiptColumn ColumnName="InUse" Caption="Kullanımda" Width="90" EditorType="CheckBox" DataType="{x:Type system:Boolean}" UdtType="UdtBool"/>
+                                </live:LiveGridControl.ColumnDefinitions>
+                            </live:LiveGridControl>
+                        </DockPanel>
+                        <DockPanel Grid.Row="2" Margin="0,8,0,0">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4" LastChildFill="True">
+                                <Button DockPanel.Dock="Right" Content="Ara Satır Ekle" Width="120" Height="26" Command="{Binding InsertActualCoverRowCommand}"/>
+                                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#0F172A" Text="Fiili Kapak"/>
+                            </DockPanel>
+                            <live:LiveGridControl x:Name="ActualCoverGrid" ShowBorder="False" SelectionMode="Row" AllowNewRow="True" AllowDeleteRow="True" EnableSaveLayout="False" TableName="ActualCoverRows" ItemsSource="{sye:SBinding Path=ActualCoverView}" Lookups="{sye:SBinding Lists}">
+                                <live:LiveGridControl.View>
+                                    <live:ReceiptView/>
+                                </live:LiveGridControl.View>
+                                <live:LiveGridControl.ColumnDefinitions>
+                                    <UtilCore:ReceiptColumn ColumnName="SortOrder" Caption="Sıra" Width="70" EditorType="TextEditor" UdtType="UdtInt32"/>
+                                    <UtilCore:ReceiptColumn ColumnName="Code" Caption="Kod" Width="110" EditorType="TextEditor"/>
+                                    <UtilCore:ReceiptColumn ColumnName="Name" Caption="Kalem" Width="220" EditorType="TextEditor"/>
+                                    <UtilCore:ReceiptColumn ColumnName="Kind" Caption="Tür" Width="100" EditorType="ComboBox" ComboLookup="CoverLineKindList" ComboDisplayMember="Display" ComboValueMember="Value"/>
+                                    <UtilCore:ReceiptColumn ColumnName="Section" Caption="Bölüm" Width="90" EditorType="ComboBox" ComboLookup="CoverSectionList" ComboDisplayMember="Display" ComboValueMember="Value"/>
+                                    <UtilCore:ReceiptColumn ColumnName="Formula" Caption="Formül" Width="280" EditorType="TextEditor"/>
+                                    <UtilCore:ReceiptColumn ColumnName="YearRule" Caption="Yıl" Width="150" EditorType="ComboBox" ComboLookup="BudgetYearRuleList" ComboDisplayMember="Display" ComboValueMember="Value"/>
+                                    <UtilCore:ReceiptColumn ColumnName="IncludeInTotal" Caption="Toplama dahil" Width="110" EditorType="CheckBox" DataType="{x:Type system:Boolean}" UdtType="UdtBool"/>
+                                    <UtilCore:ReceiptColumn ColumnName="InUse" Caption="Kullanımda" Width="90" EditorType="CheckBox" DataType="{x:Type system:Boolean}" UdtType="UdtBool"/>
+                                </live:LiveGridControl.ColumnDefinitions>
+                            </live:LiveGridControl>
+                        </DockPanel>
+                    </Grid>
+                </live:LiveTabItem>
+                <live:LiveTabItem Header="{lange:TranslateExtension Kapak Rapor Alan Tanımları}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                    <Grid Margin="0,5,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Margin="0,0,12,6" TextWrapping="Wrap" Foreground="#1E293B"
+                                       Text="Satırlar bütçe detayındaki sıra ile açılır. Bütçe Alan, Bütçe Kapak satırlarından seçilir. Kapak Alan, Fiili Kapak satırlarından seçilir. Aynı alana bağlanan masraf yerlerinin tutarı o kapak satırında toplanır. Bütçe Alan boşsa satır bütçe hesabına girmez. Kapak Alan boşsa satır fiili hesabına girmez."/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" HorizontalAlignment="Right">
+                                <ComboBox Width="110" Height="26" Margin="0,0,0,6" SelectedIndex="{sye:SBinding CoverFieldPreviewMode, Mode=TwoWay}">
+                                    <ComboBoxItem Content="Bütçe"/>
+                                    <ComboBoxItem Content="Fiili"/>
+                                </ComboBox>
+                                <live:LiveButton MinWidth="110" Height="26" Margin="5,0,0,6" Content="{lange:TranslateExtension Önizleme}" Command="{Binding CoverFieldPreviewCommand}"/>
+                            </StackPanel>
+                        </Grid>
+                        <live:LiveGridControl x:Name="CoverFieldGrid" Grid.Row="1" ShowBorder="False" SelectionMode="Row" AllowNewRow="False" AllowDeleteRow="False" EnableSaveLayout="False" TableName="CoverFieldMap" ItemsSource="{sye:SBinding Path=CoverFieldView}" Lookups="{sye:SBinding Lists}">
+                            <live:LiveGridControl.View>
+                                <live:ReceiptView/>
+                            </live:LiveGridControl.View>
+                            <live:LiveGridControl.ColumnDefinitions>
+                                <UtilCore:ReceiptColumn ColumnName="Marker" Caption="Satır" Width="140" EditorType="ReadOnlyTextEditor"/>
+                                <UtilCore:ReceiptColumn ColumnName="Code" Caption="Kod" Width="140" EditorType="ReadOnlyTextEditor"/>
+                                <UtilCore:ReceiptColumn ColumnName="Name" Caption="Kalem" Width="280" EditorType="ReadOnlyTextEditor"/>
+                                <UtilCore:ReceiptColumn ColumnName="BudgetField" Caption="Bütçe Alan" Width="260" EditorType="ComboBox" ComboLookup="BudgetCoverFieldList" ComboDisplayMember="Display" ComboValueMember="Value"/>
+                                <UtilCore:ReceiptColumn ColumnName="ActualField" Caption="Kapak Alan" Width="260" EditorType="ComboBox" ComboLookup="ActualCoverFieldList" ComboDisplayMember="Display" ComboValueMember="Value"/>
+                            </live:LiveGridControl.ColumnDefinitions>
+                        </live:LiveGridControl>
+                    </Grid>
+                </live:LiveTabItem>
             </live:LiveTabControl>
         </live:LiveDockPanel>
     </Grid>

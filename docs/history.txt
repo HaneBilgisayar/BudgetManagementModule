@@ -48,3 +48,16 @@
 0047  2026-12-15  Takipsiz klasör ve formül tablo uyarısı  docs/changes/0047-takipsiz-klasor-ve-formul-tablo-uyarisi.doc
 0048  2026-12-15  Fiili yazmada tek muhasebe okuması  docs/changes/0048-fiili-yazmada-tek-muhasebe-okumasi.doc
 0049  2026-12-15  Bütçe detay ızgarasından fiili kolonu çıktı  docs/changes/0049-butce-detay-izgarasindan-fiili-kolonu-cikti.doc
+0050  2026-12-16  Bütçe kapak rapor tasarım sekmesi  docs/changes/0050-butce-kapak-rapor-tasarim-sekmesi.doc
+0051  2026-12-16  Kapak tasarımına gelir satırları  docs/changes/0051-kapak-tasarimina-gelir-satirlari.doc
+0052  2026-12-16  Kapak kalemine masraf yeri formülü  docs/changes/0052-kapak-kalemine-masraf-yeri-formulu.doc
+0053  2026-12-16  Kapak tasarımına önizleme  docs/changes/0053-kapak-tasarimina-onizleme.doc
+0054  2026-12-16  Kapak formülünü alan boyuna sığdırma  docs/changes/0054-kapak-formulunu-alan-boyuna-sigdirma.doc
+0055  2026-12-16  Kapak satırlarını geri getirme  docs/changes/0055-kapak-satirlarini-geri-getirme.doc
+0056  2026-12-16  Kapak satırlarını bütçe detay sırasıyla açma  docs/changes/0056-kapak-satirlarini-butce-detay-sirasiyla-acma.doc
+0057  2026-12-16  Bütçe Kapak Rapor sayfasını kaldırma  docs/changes/0057-butce-kapak-rapor-sayfasini-kaldirma.doc
+0058  2026-12-16  Kapak satır tanımlarını XML parametreye alma  docs/changes/0058-kapak-satir-tanimlarini-xml-parametreye-alma.doc
+0059  2026-12-16  Kapak rapor alan tanımlarını ekleme  docs/changes/0059-kapak-rapor-alan-tanimlarini-ekleme.doc
+0060  2026-12-16  Kapak satırında araya satır ekleme  docs/changes/0060-kapak-satirinda-araya-satir-ekleme.doc
+0061  2026-12-16  Kapak rapor alan önizlemesi  docs/changes/0061-kapak-rapor-alan-onizlemesi.doc
+0062  2026-12-16  Kapak alan önizlemesi bütçe rapor formatında  docs/changes/0062-kapak-alan-onizlemesi-butce-rapor-formatinda.doc

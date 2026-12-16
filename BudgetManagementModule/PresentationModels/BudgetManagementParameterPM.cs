@@ -59,6 +59,16 @@ namespace BudgetManagementModule.PresentationModels
         readonly HashSet<string> _loadedFormulaCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public DataView FormulaView => _formulas == null ? null : _formulas.DefaultView;
 
+        DataTable _budgetCover;
+        DataTable _actualCover;
+        DataTable _coverFields;
+
+        public DataView BudgetCoverView => _budgetCover == null ? null : _budgetCover.DefaultView;
+
+        public DataView ActualCoverView => _actualCover == null ? null : _actualCover.DefaultView;
+
+        public DataView CoverFieldView => _coverFields == null ? null : _coverFields.DefaultView;
+
         public ICommand PickSectionColorCommand { get; }
 
         public ICommand PreviewFormulasCommand { get; }
@@ -72,6 +82,25 @@ namespace BudgetManagementModule.PresentationModels
         public ICommand UndoFormulaCommand { get; }
 
         public ICommand ClearFormulaCommand { get; }
+
+        public ICommand InsertBudgetCoverRowCommand { get; }
+
+        public ICommand InsertActualCoverRowCommand { get; }
+
+        public ICommand CoverFieldPreviewCommand { get; }
+
+        int _coverFieldPreviewMode;
+        public int CoverFieldPreviewMode
+        {
+            get { return _coverFieldPreviewMode; }
+            set
+            {
+                if (_coverFieldPreviewMode == value)
+                    return;
+                _coverFieldPreviewMode = value;
+                OnPropertyChanged(nameof(CoverFieldPreviewMode));
+            }
+        }
 
         public ObservableCollection<FormulaOperand> FormulaOperands { get; } = new ObservableCollection<FormulaOperand>();
 
@@ -177,6 +206,9 @@ namespace BudgetManagementModule.PresentationModels
             AppendOperatorCommand = new SectionColorPickCommand(AppendOperator);
             UndoFormulaCommand = new SectionColorPickCommand(p => UndoFormula());
             ClearFormulaCommand = new SectionColorPickCommand(p => ClearFormula());
+            InsertBudgetCoverRowCommand = new SectionColorPickCommand(p => InsertCoverRow(true));
+            InsertActualCoverRowCommand = new SectionColorPickCommand(p => InsertCoverRow(false));
+            CoverFieldPreviewCommand = new SectionColorPickCommand(p => PreviewCoverFields());
         }
 
         void PickSectionColor(object parameter)
@@ -225,6 +257,7 @@ namespace BudgetManagementModule.PresentationModels
             base.Init();
             Lists = ActiveSession.LookupList.GetChild(UtilityFunctions.GetConnection(ActiveSession.dbInfo.DBProvider, ActiveSession.dbInfo.ConnectionString));
             EnsureYearRuleList();
+            EnsureCoverRowLists();
             EnsurePersonnelEntryModeList();
             EnsureRowRefs();
 
@@ -534,6 +567,29 @@ ORDER BY BudgetGroupCode", BudgetDb.Args("C", companyId));
                 new object[] { "Sum", "Recompute", "AverageNonZero" });
         }
 
+        const string CoverKindListName = "CoverLineKindList";
+        const string CoverSectionListName = "CoverSectionList";
+
+        void EnsureCoverRowLists()
+        {
+            if (Lists == null)
+                return;
+            if (!Lists.Contains(CoverKindListName))
+            {
+                Lists.AddLookupList(CoverKindListName, "Display", typeof(string),
+                    new object[] { "Başlık", "Kalem", "Formül" },
+                    "Value", typeof(string),
+                    new object[] { "Header", "Detail", "Formula" });
+            }
+            if (!Lists.Contains(CoverSectionListName))
+            {
+                Lists.AddLookupList(CoverSectionListName, "Display", typeof(string),
+                    new object[] { "Tonaj", "Kur", "Gelir", "Gider", "Sonuç" },
+                    "Value", typeof(string),
+                    new object[] { "Tonaj", "Kur", "Gelir", "Gider", "Sonuc" });
+            }
+        }
+
         void EnsurePersonnelEntryModeList()
         {
             if (Lists == null || Lists.Contains(PersonnelEntryModeListName))
@@ -550,8 +606,10 @@ ORDER BY BudgetGroupCode", BudgetDb.Args("C", companyId));
         {
             _yearRuleTries++;
             bool formula = LockYearRule("FormulaGrid");
+            bool budgetCover = LockYearRule("BudgetCoverGrid");
+            bool actualCover = LockYearRule("ActualCoverGrid");
             WireFormulaBuilder();
-            if (!formula && _yearRuleTries < 6)
+            if ((!formula || !budgetCover || !actualCover) && _yearRuleTries < 6)
                 Application.Current?.Dispatcher.BeginInvoke(new Action(LockYearRules), DispatcherPriority.Background);
         }
 
@@ -652,6 +710,8 @@ ORDER BY BudgetGroupCode", BudgetDb.Args("C", companyId));
             LoadSectionColors();
             LoadReceiptSeries();
             LoadFormulas();
+            LoadCoverRows();
+            LoadCoverFields();
         }
 
         void LoadReceiptSeries()
@@ -751,6 +811,18 @@ ORDER BY s.ServiceCode", BudgetDb.Args("CompanyId", companyId));
                 SysMng.ActWndMng.ShowMsg(formulaError, ConstantStr.Warning);
                 return;
             }
+            string coverError = ValidateCoverRows();
+            if (!string.IsNullOrEmpty(coverError))
+            {
+                SysMng.ActWndMng.ShowMsg(coverError, ConstantStr.Warning);
+                return;
+            }
+            string fieldError = ValidateCoverFields();
+            if (!string.IsNullOrEmpty(fieldError))
+            {
+                SysMng.ActWndMng.ShowMsg(fieldError, ConstantStr.Warning);
+                return;
+            }
 
             if (BudgetManagementParameters.PersonnelBudgetEntryMode != 1 && BudgetManagementParameters.PersonnelBudgetEntryMode != 2)
                 BudgetManagementParameters.PersonnelBudgetEntryMode = 1;
@@ -762,6 +834,8 @@ ORDER BY s.ServiceCode", BudgetDb.Args("CompanyId", companyId));
                 else if (row.ParameterId == 11)
                     BudgetManagementParameters.ExpenseBudgetSeries = row.Series;
             }
+            StoreCoverRows();
+            StoreCoverFields();
             BudgetManagementParameters.Save(ParameterCompanyId, null, null, SysMng.Instance.getSession().dbInfo.Connection);
             WriteFieldExplanations();
             SaveSectionColors();
@@ -930,6 +1004,122 @@ ORDER BY s.ServiceCode", BudgetDb.Args("CompanyId", companyId));
             if (Application.Current != null && Application.Current.MainWindow != null && Application.Current.MainWindow != window)
                 window.Owner = Application.Current.MainWindow;
             window.ShowDialog();
+        }
+
+        void PreviewCoverFields()
+        {
+            string error = ValidateCoverRows();
+            if (string.IsNullOrEmpty(error))
+                error = ValidateCoverFields();
+            if (!string.IsNullOrEmpty(error))
+            {
+                SysMng.ActWndMng.ShowMsg(error, ConstantStr.Warning);
+                return;
+            }
+            bool actual = CoverFieldPreviewMode == 1;
+            int companyId = ParameterCompanyId ?? BudgetDb.CompanyId;
+            int year = BudgetSettings.WorkingYear;
+            string note;
+            DataTable table;
+            try
+            {
+                DataTable cover = actual ? _actualCover : _budgetCover;
+                table = CoverFieldPreview.Build(companyId, year, actual, CoverRowXml.FromTable(cover), CoverFieldMap.FromTable(_coverFields), out note);
+            }
+            catch (Exception ex)
+            {
+                SysMng.ActWndMng.ShowMsg(ex.Message, ConstantStr.Warning);
+                return;
+            }
+            string heading = actual ? "FİİLİ KAPAK" : "BÜTÇE KAPAK";
+            string company = CoverCompanyName();
+            string banner = BudgetTitle.Words(string.IsNullOrEmpty(company)
+                ? year + " " + heading
+                : year + " " + company + " " + heading);
+            LiveGridControl grid = new LiveGridControl
+            {
+                AutoGenerateColumns = AutoGenerateColumnsMode.None,
+                ItemsSource = table.DefaultView,
+                ShowBorder = false,
+                AllowNewRow = false,
+                AllowDeleteRow = false,
+                EnableSaveLayout = false
+            };
+            TableView view = new TableView
+            {
+                AllowEditing = false,
+                ShowGroupPanel = false,
+                NavigationStyle = GridViewNavigationStyle.Row,
+                ShowColumnHeaders = true
+            };
+            grid.View = view;
+            AddCoverColumn(grid, "Sira", "Sıra", 70, true);
+            AddCoverColumn(grid, "Kod", "Kod", 110, true);
+            AddCoverColumn(grid, "Kalem", "Kalem", 240, true);
+            for (int month = 1; month <= 12; month++)
+                AddCoverColumn(grid, "M" + month.ToString(System.Globalization.CultureInfo.InvariantCulture), CoverFieldPreview.MonthCaption(month), 110, false);
+            AddCoverColumn(grid, "Total", "Toplam", 120, false);
+            BudgetScreenGrid.Apply(grid, false);
+
+            Grid panel = new Grid { Margin = new Thickness(6, 4, 6, 6) };
+            panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            panel.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            TextBlock title = new TextBlock
+            {
+                Text = banner,
+                FontWeight = FontWeights.Bold,
+                FontSize = 16,
+                Margin = new Thickness(0, 0, 0, 4),
+                TextWrapping = TextWrapping.Wrap
+            };
+            Grid.SetRow(title, 0);
+            Grid.SetRow(grid, 1);
+            TextBlock caption = new TextBlock
+            {
+                Text = note,
+                Margin = new Thickness(0, 4, 0, 0),
+                TextWrapping = TextWrapping.Wrap
+            };
+            Grid.SetRow(caption, 2);
+            panel.Children.Add(title);
+            panel.Children.Add(grid);
+            panel.Children.Add(caption);
+            Window window = new Window
+            {
+                Title = banner,
+                Width = 1280,
+                Height = 720,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                Content = panel
+            };
+            if (Application.Current != null && Application.Current.MainWindow != null && Application.Current.MainWindow != window)
+                window.Owner = Application.Current.MainWindow;
+            window.ShowDialog();
+        }
+
+        static void AddCoverColumn(LiveGridControl grid, string field, string caption, double width, bool frozen)
+        {
+            grid.Columns.Add(new GridColumn
+            {
+                FieldName = field,
+                Header = caption,
+                Width = new GridColumnWidth(width),
+                AllowSorting = DevExpress.Utils.DefaultBoolean.False,
+                ReadOnly = true,
+                Fixed = frozen ? FixedStyle.Left : FixedStyle.None
+            });
+        }
+
+        static string CoverCompanyName()
+        {
+            object company = BudgetDb.Session?.ActiveCompany;
+            if (company == null)
+                return "";
+            System.Reflection.PropertyInfo property = company.GetType().GetProperty("CompanyName")
+                ?? company.GetType().GetProperty("Name");
+            string name = property?.GetValue(company) as string;
+            return string.IsNullOrWhiteSpace(name) ? "" : name.Trim();
         }
 
         void LoadFormulas()
@@ -1151,6 +1341,253 @@ UPDATE Erp_BudgetReportTotal SET IsDeleted=1, DeletedAt=GETDATE(), DeletedBy=@Us
             return true;
         }
 
+        void LoadCoverRows()
+        {
+            string budgetError;
+            string actualError;
+            _budgetCover = CoverRowXml.Table(CoverRowXml.Open(BudgetManagementParameters.BudgetCoverRowXml, "Bütçe Kapak", out budgetError));
+            _actualCover = CoverRowXml.Table(CoverRowXml.Open(BudgetManagementParameters.ActualCoverRowXml, "Fiili Kapak", out actualError));
+            if (!string.IsNullOrEmpty(budgetError))
+                SysMng.ActWndMng.ShowMsg(budgetError, ConstantStr.Warning);
+            if (!string.IsNullOrEmpty(actualError))
+                SysMng.ActWndMng.ShowMsg(actualError, ConstantStr.Warning);
+            WatchCoverFields(_budgetCover);
+            WatchCoverFields(_actualCover);
+            RefreshCoverFieldLookups();
+            OnPropertyChanged(nameof(BudgetCoverView));
+            OnPropertyChanged(nameof(ActualCoverView));
+        }
+
+        void WatchCoverFields(DataTable table)
+        {
+            if (table == null)
+                return;
+            table.ColumnChanged += OnCoverFieldSourceChanged;
+            table.RowDeleted += OnCoverFieldSourceChanged;
+            table.RowChanged += OnCoverRowAdded;
+        }
+
+        bool _coverSortLock;
+
+        void OnCoverRowAdded(object sender, DataRowChangeEventArgs e)
+        {
+            if (_coverSortLock || e.Action != DataRowAction.Add)
+                return;
+            DataRow row = e.Row;
+            List<DataRow> order = new List<DataRow>();
+            foreach (DataRow item in row.Table.Rows)
+            {
+                if (item.RowState == DataRowState.Deleted || item.RowState == DataRowState.Detached)
+                    continue;
+                order.Add(item);
+            }
+            int index = order.IndexOf(row);
+            if (index < 0)
+                return;
+            int previous = index == 0 ? 0 : SortValue(order[index - 1]);
+            int following = index + 1 < order.Count ? SortValue(order[index + 1]) : int.MaxValue;
+            int current = SortValue(row);
+            bool copied = index > 0 && current == previous && current != 0;
+            if (current > 0 && !copied && current < following)
+                return;
+            int slot = previous + 1;
+            if (following <= slot)
+            {
+                DataTable table = row.Table;
+                Application.Current?.Dispatcher.BeginInvoke(new Action(() => ShiftCoverSort(table, row, slot)));
+                return;
+            }
+            _coverSortLock = true;
+            try
+            {
+                row["SortOrder"] = slot;
+            }
+            finally
+            {
+                _coverSortLock = false;
+            }
+        }
+
+        void ShiftCoverSort(DataTable table, DataRow row, int slot)
+        {
+            if (table == null || row == null || row.RowState == DataRowState.Detached)
+                return;
+            _coverSortLock = true;
+            try
+            {
+                List<DataRow> order = new List<DataRow>();
+                foreach (DataRow item in table.Rows)
+                {
+                    if (item == row || item.RowState == DataRowState.Deleted || item.RowState == DataRowState.Detached)
+                        continue;
+                    if (SortValue(item) >= slot)
+                        order.Add(item);
+                }
+                order.Sort((left, right) => SortValue(right).CompareTo(SortValue(left)));
+                foreach (DataRow item in order)
+                    item["SortOrder"] = SortValue(item) + 1;
+                row["SortOrder"] = slot;
+            }
+            finally
+            {
+                _coverSortLock = false;
+            }
+        }
+
+        void InsertCoverRow(bool budget)
+        {
+            DataTable table = budget ? _budgetCover : _actualCover;
+            if (table == null)
+                return;
+            LiveGridControl grid = FCtrl(budget ? "BudgetCoverGrid" : "ActualCoverGrid") as LiveGridControl;
+            List<DataRow> order = new List<DataRow>();
+            foreach (DataRow item in table.Rows)
+            {
+                if (item.RowState == DataRowState.Deleted || item.RowState == DataRowState.Detached)
+                    continue;
+                order.Add(item);
+            }
+            DataRow current = null;
+            DataRowView view = grid == null ? null : grid.CurrentItem as DataRowView;
+            if (view != null && view.Row != null && view.Row.Table == table
+                && view.Row.RowState != DataRowState.Deleted && view.Row.RowState != DataRowState.Detached)
+                current = view.Row;
+            int index = current == null ? order.Count : order.IndexOf(current) + 1;
+            if (index < 0)
+                index = order.Count;
+            int previous = index == 0 ? 0 : SortValue(order[index - 1]);
+            int slot = previous + 1;
+            _coverSortLock = true;
+            try
+            {
+                List<DataRow> shift = new List<DataRow>();
+                foreach (DataRow item in order)
+                {
+                    if (SortValue(item) >= slot)
+                        shift.Add(item);
+                }
+                shift.Sort((left, right) => SortValue(right).CompareTo(SortValue(left)));
+                foreach (DataRow item in shift)
+                    item["SortOrder"] = SortValue(item) + 1;
+                DataRow row = table.NewRow();
+                row["SortOrder"] = slot;
+                row["InUse"] = true;
+                if (current != null)
+                {
+                    row["Kind"] = current["Kind"];
+                    row["Section"] = current["Section"];
+                    row["YearRule"] = current["YearRule"];
+                    row["IncludeInTotal"] = current["IncludeInTotal"];
+                }
+                int tableIndex = current == null ? table.Rows.Count : table.Rows.IndexOf(current) + 1;
+                if (tableIndex < 0 || tableIndex > table.Rows.Count)
+                    tableIndex = table.Rows.Count;
+                table.Rows.InsertAt(row, tableIndex);
+            }
+            finally
+            {
+                _coverSortLock = false;
+            }
+        }
+
+        static int SortValue(DataRow row)
+        {
+            if (row == null || row.RowState == DataRowState.Deleted || row.RowState == DataRowState.Detached)
+                return 0;
+            if (!row.Table.Columns.Contains("SortOrder") || row.IsNull("SortOrder"))
+                return 0;
+            int number;
+            if (int.TryParse(Convert.ToString(row["SortOrder"]), out number))
+                return number;
+            return 0;
+        }
+
+        void OnCoverFieldSourceChanged(object sender, EventArgs e)
+        {
+            RefreshCoverFieldLookups();
+        }
+
+        void RefreshCoverFieldLookups()
+        {
+            SetCoverFieldLookup("BudgetCoverFieldList", _budgetCover);
+            SetCoverFieldLookup("ActualCoverFieldList", _actualCover);
+        }
+
+        void SetCoverFieldLookup(string name, DataTable table)
+        {
+            if (Lists == null)
+                return;
+            List<string> displays = new List<string>();
+            List<string> values = new List<string>();
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            displays.Add("");
+            values.Add("");
+            seen.Add("");
+            if (table != null)
+            {
+                foreach (DataRow row in CurrentRows(table))
+                {
+                    string code = Cell(row, "Code");
+                    if (code.Length == 0 || !seen.Add(code))
+                        continue;
+                    string label = Cell(row, "Name");
+                    displays.Add(label.Length == 0 ? code : code + " — " + label);
+                    values.Add(code);
+                }
+            }
+            if (Lists.Contains(name))
+                Lists.ClearValues(name);
+            Lists.AddLookupList(name, "Display", typeof(string), displays.ToArray(), "Value", typeof(string), values.ToArray());
+        }
+
+        void LoadCoverFields()
+        {
+            string error;
+            _coverFields = CoverFieldMap.Table(CoverFieldMap.Open(BudgetManagementParameters.CoverFieldMapXml, out error));
+            if (!string.IsNullOrEmpty(error))
+                SysMng.ActWndMng.ShowMsg(error, ConstantStr.Warning);
+            OnPropertyChanged(nameof(CoverFieldView));
+        }
+
+        string ValidateCoverFields()
+        {
+            return CoverFieldMap.Validate(_coverFields, CoverCodes(_budgetCover), CoverCodes(_actualCover));
+        }
+
+        void StoreCoverFields()
+        {
+            if (BudgetManagementParameters == null)
+                return;
+            BudgetManagementParameters.CoverFieldMapXml = CoverFieldMap.Write(CoverFieldMap.FromTable(_coverFields));
+        }
+
+        static List<string> CoverCodes(DataTable table)
+        {
+            List<string> codes = new List<string>();
+            foreach (DataRow row in CurrentRows(table))
+            {
+                string code = Cell(row, "Code");
+                if (code.Length > 0)
+                    codes.Add(code);
+            }
+            return codes;
+        }
+
+        string ValidateCoverRows()
+        {
+            string error = CoverRowXml.Validate(_budgetCover, "Bütçe Kapak");
+            if (!string.IsNullOrEmpty(error))
+                return error;
+            return CoverRowXml.Validate(_actualCover, "Fiili Kapak");
+        }
+
+        void StoreCoverRows()
+        {
+            if (BudgetManagementParameters == null)
+                return;
+            BudgetManagementParameters.BudgetCoverRowXml = CoverRowXml.Write(CoverRowXml.FromTable(_budgetCover), CoverRowXml.Budget);
+            BudgetManagementParameters.ActualCoverRowXml = CoverRowXml.Write(CoverRowXml.FromTable(_actualCover), CoverRowXml.Actual);
+        }
 
         List<DataRow> CurrentFormulaRows()
         {
@@ -1298,7 +1735,7 @@ UPDATE Erp_BudgetReportTotal SET IsDeleted=1, DeletedAt=GETDATE(), DeletedBy=@Us
             StringBuilder sql = new StringBuilder();
             sql.AppendLine("UPDATE Erp_Parameter");
             sql.AppendLine("SET Explanation = CASE PrmId");
-            for (int id = 1; id <= 27; id++)
+            for (int id = 1; id <= 30; id++)
             {
                 string label = BudgetManagementParameters.FieldLabel(id);
                 if (label == null)
