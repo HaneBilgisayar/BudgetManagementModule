@@ -59,6 +59,9 @@
 						<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Kapak" WebLink="" Visible="true">
 							<CommandParam viewname="BudgetReportRunViewW" pmname="EstimatedBudgetCoverPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.EstimatedBudgetCover" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Kapak Alan Raporu" WebLink="" Visible="true">
+							<CommandParam viewname="BudgetReportRunViewW" pmname="CoverFieldReportPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.CoverFieldReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
 						<MenuItem CommandName="CmdGeneralOpen" Caption="Tahmini Bütçe Raporu" WebLink="" Visible="true">
 							<CommandParam viewname="BudgetReportRunViewW" pmname="EstimatedForecastPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.EstimatedForecast" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 						</MenuItem>
@@ -77,7 +80,7 @@
 						<MenuItem CommandName="CmdGeneralOpen" Caption="Gider Bütçe Raporu" WebLink="" Visible="true">
 							<CommandParam viewname="ExpenseBudgetReviewViewW" pmname="ExpenseBudgetReviewPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ExpenseBudgetReviewReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 						</MenuItem>
-						<MenuItem CommandName="CmdGeneralOpen" Caption="Aylık Bütçe-Fiili Karşılaştırma" WebLink="" Visible="true">
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Aylık Karşılaştırma Bütçe Fiili Raporu" WebLink="" Visible="true">
 							<CommandParam viewname="MonthlyBudgetActualViewW" pmname="MonthlyBudgetActualPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.MonthlyBudgetActualReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 						</MenuItem>
 						<MenuItem CommandName="CmdGeneralOpen" Caption="Gelir Bütçe Raporu" WebLink="" Visible="true">
@@ -95,7 +98,7 @@
 					</MenuItem>
 					<MenuItem CommandName="ModuleDefault" Caption="Satış Pazarlama Bütçeleri">
 						<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.SalesMarketingReports" />
-						<MenuItem CommandName="CmdGeneralOpen" Caption="Satış Tonaj" WebLink="" Visible="true">
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Cari Hesap Satış Yıkama Bütçe" WebLink="" Visible="true">
 							<CommandParam viewname="SalesTonnageViewW" pmname="SalesTonnagePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.SalesTonnageReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 						</MenuItem>
 						<MenuItem CommandName="CmdGeneralOpen" Caption="Cari Hesap Tonaj Karşılaştırma Raporu" WebLink="" Visible="true">
@@ -114,10 +117,13 @@
 						<CommandParam viewname="AssetBudgetBoardViewW" pmname="AssetBudgetBoardPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.FixedAssetBudget" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 					</MenuItem>
 					</MenuItem>
-					<MenuItem CommandName="ModuleDefault" Caption="Karşılaştırma Raporları">
+					<MenuItem CommandName="ModuleDefault" Caption="Geçmiş yıl Karşılaştırma Raporları">
 						<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.CompareReports" />
 						<MenuItem CommandName="CmdGeneralOpen" Caption="Karşılaştırma Sonuçları" WebLink="" Visible="true">
 							<CommandParam viewname="YearCompareViewW" pmname="YearCompareResultPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.YearCompare" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Aylık Karşılaştırma Fiili (Geçmiş Yıl) Raporu" WebLink="" Visible="true">
+							<CommandParam viewname="PriorYearActualViewW" pmname="PriorYearActualComparePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.PriorYearActualReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 						</MenuItem>
 						<MenuItem CommandName="DefaultReport" Caption="Yıllık Gelir Karşılaştırma" WebLink="" Visible="true">
 							<CommandParam boname="IncomeAccountYearCompareRpr" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.YearlyIncomeCompare" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
@@ -154,6 +160,9 @@
 						</MenuItem>
 						<MenuItem CommandName="CmdGeneralOpen" Caption="Personel Bütçe Excel Aktarımı" WebLink="" Visible="true">
 							<CommandParam viewname="PersonnelBudgetExcelViewW" pmname="PersonnelBudgetExcelPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.PersonnelBudgetEntry" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+						</MenuItem>
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Grup Kartları Excel Transfer" WebLink="" Visible="true">
+							<CommandParam viewname="GroupExcelImportViewW" pmname="GroupExcelImportPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.GroupExcelImport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 						</MenuItem>
 					</MenuItem>
 					<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Arşiv İşlemleri" WebLink="" Visible="true">

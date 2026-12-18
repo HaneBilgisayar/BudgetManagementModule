@@ -7,6 +7,7 @@ namespace BudgetManagementModule.Common
     public static class BudgetLookups
     {
         public const string MainGroupList = "BudgetMainGroupList";
+        public const string CoverGroupList = "BudgetCoverGroupList";
         public const string BudgetTypeList = "BudgetModuleTypeList";
         public const string CDTypeList = "BudgetCDTypeList";
         public const string ProjectList = "BudgetProjectList";
@@ -25,6 +26,18 @@ namespace BudgetManagementModule.Common
                     new[]
                     {
                         new WhereField("Erp_BudgetMainGroup", "CompanyId", companyId, WhereCondition.Equal),
+                        WhereField.GetIsDeletedRule("Erp_BudgetMainGroup")
+                    },
+                    EmptyLookupType.First));
+            }
+
+            if (!lists.Contains(CoverGroupList))
+            {
+                lists.AddLookupList(new LookupListParam(CoverGroupList, "Erp_BudgetMainGroup", "BudgetGroupName", "RecId",
+                    new[]
+                    {
+                        new WhereField("Erp_BudgetMainGroup", "CompanyId", companyId, WhereCondition.Equal),
+                        new WhereField("Erp_BudgetMainGroup", "BudgetType", BudgetManagementConsts.CoverBudgetType, WhereCondition.Equal),
                         WhereField.GetIsDeletedRule("Erp_BudgetMainGroup")
                     },
                     EmptyLookupType.First));
@@ -60,6 +73,7 @@ namespace BudgetManagementModule.Common
                         SLanguage.GetString("Satış Bütçesi"),
                         SLanguage.GetString("Muhasebe Bütçesi"),
                         SLanguage.GetString("Döviz Kuru Bütçesi"),
+                        SLanguage.GetString("Bütçe Kapak"),
                         SLanguage.GetString("Diğer")
                     },
                     "Value", typeof(short),
@@ -68,6 +82,7 @@ namespace BudgetManagementModule.Common
                         BudgetManagementConsts.SalesBudgetType,
                         BudgetManagementConsts.GLAccountBudgetType,
                         BudgetManagementConsts.ForexBudgetType,
+                        BudgetManagementConsts.CoverBudgetType,
                         BudgetManagementConsts.OtherBudgetType
                     });
             }
@@ -87,6 +102,8 @@ namespace BudgetManagementModule.Common
                 return;
             if (lists.Contains(MainGroupList))
                 lists.ClearValues(MainGroupList);
+            if (lists.Contains(CoverGroupList))
+                lists.ClearValues(CoverGroupList);
         }
     }
 }

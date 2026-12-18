@@ -2711,6 +2711,34 @@ END CATCH
       GO
     </Script>
   </Updates>
+  <Updates>
+    <Version>
+      <Build>24</Build>
+      <Major>1</Major>
+      <Minor>0</Minor>
+      <Revision>-1</Revision>
+    </Version>
+    <Script>
+      IF OBJECT_ID(N'Erp_BudgetReportTotalFormula', N'U') IS NOT NULL
+      INSERT INTO Erp_BudgetReportTotalFormula (CompanyId, Code, Name, Description, Formula, YearRule, LineCode, Section, SortOrder, InUse, Locked, InsertedAt, IsDeleted)
+      SELECT c.RecId, N'NETGELIR', N'Net Gelir', N'', N'GELIR_TOP-GD01-GD02-GD09', N'Sum', N'NET_GELIR', N'Formulas', 35, 1, 0, GETDATE(), 0
+      FROM Erp_Company c
+      WHERE ISNULL(c.IsDeleted, 0) = 0
+      AND NOT EXISTS (
+      SELECT 1 FROM Erp_BudgetReportTotalFormula f
+      WHERE f.CompanyId = c.RecId AND f.Code = N'NETGELIR' AND ISNULL(f.IsDeleted, 0) = 0)
+      GO
+      IF OBJECT_ID(N'Erp_BudgetReportTotal', N'U') IS NOT NULL
+      INSERT INTO Erp_BudgetReportTotal (CompanyId, Code, Name, Description, Formula, Step, Section, SortOrder, YearRule, LineCode, ValueKind, InUse, InsertedAt, IsDeleted)
+      SELECT f.CompanyId, f.Code, f.Name, f.Description, f.Formula, 4, N'Formulas', f.SortOrder, f.YearRule, f.LineCode, N'Amount', 1, GETDATE(), 0
+      FROM Erp_BudgetReportTotalFormula f
+      WHERE f.Code = N'NETGELIR' AND ISNULL(f.IsDeleted, 0) = 0
+      AND NOT EXISTS (
+      SELECT 1 FROM Erp_BudgetReportTotal t
+      WHERE t.CompanyId = f.CompanyId AND t.Code = N'NETGELIR' AND ISNULL(t.IsDeleted, 0) = 0)
+      GO
+    </Script>
+  </Updates>
   <CreateScript>
     <DbVersion>
       <Build>1</Build>

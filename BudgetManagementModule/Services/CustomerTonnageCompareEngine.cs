@@ -14,7 +14,7 @@ namespace BudgetManagementModule.Services
     public static class CustomerTonnageCompareEngine
     {
         public const string Menu = "Cari Hesap Tonaj Karşılaştırma Raporu";
-        public const string Path = "Karşılaştırma \\ Karşılaştırma Raporları";
+        public const string Path = "Karşılaştırma \\ Geçmiş yıl Karşılaştırma Raporları";
         static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
 
         public sealed class Fact

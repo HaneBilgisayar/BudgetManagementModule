@@ -845,6 +845,8 @@ WHERE CompanyId=@C AND ReportCode=@Code AND ISNULL(IsDeleted,0)=0",
                                 : "N2";
                             cell.Value = number;
                             cell.Style.NumberFormat.Format = format == "N0" ? "#,##0" : format == "N3" ? "#,##0.000" : format == BudgetGridTone.Percent ? "0.00\"%\"" : "#,##0.00";
+                            if (row.Table.Columns.Contains(BudgetGridTone.ToneColumn))
+                                BudgetScreenGrid.PaintNegativeExcel(cell, BudgetDb.Str(row[BudgetGridTone.ToneColumn]), number);
                         }
                         else
                             ExcelWrite.Cell(cell, value, ExcelNumberKind.Text);

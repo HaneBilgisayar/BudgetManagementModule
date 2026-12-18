@@ -61,4 +61,56 @@
 0060  2026-12-16  Kapak satırında araya satır ekleme  docs/changes/0060-kapak-satirinda-araya-satir-ekleme.doc
 0061  2026-12-16  Kapak rapor alan önizlemesi  docs/changes/0061-kapak-rapor-alan-onizlemesi.doc
 0062  2026-12-16  Kapak alan önizlemesi bütçe rapor formatında  docs/changes/0062-kapak-alan-onizlemesi-butce-rapor-formatinda.doc
+0063  2026-12-17  Geçmiş yıl karşılaştırma raporları başlığı  docs/changes/0063-gecmis-yil-karsilastirma-raporlari-basligi.doc
+0064  2026-12-17  Cari hesap satış yıkama bütçe başlığı  docs/changes/0064-cari-hesap-satis-yikama-butce-basligi.doc
+0065  2026-12-17  Aylık geçmiş yıl fiili raporu  docs/changes/0065-aylik-gecmis-yil-fiili-raporu.doc
+0066  2026-12-17  Yıllık karşılaştırma rapor adı beyaz  docs/changes/0066-yillik-karsilastirma-rapor-adi-beyaz.doc
+0067  2026-12-17  Aylık raporda grup ve masraf yeri rengi  docs/changes/0067-aylik-raporda-grup-ve-masraf-yeri-rengi.doc
+0068  2026-12-17  Aylık karşılaştırma bütçe fiili raporu adı  docs/changes/0068-aylik-karsilastirma-butce-fiili-raporu-adi.doc
+0069  2026-12-17  Geçmiş yıl raporunda fiili kolonu önde  docs/changes/0069-gecmis-yil-raporunda-fiili-kolonu-onde.doc
+0070  2026-12-17  Parametre ekranında Esc çıkış onayı  docs/changes/0070-parametre-ekraninda-esc-cikis-onayi.doc
+0071  2026-12-17  Fiili kapak önizlemesinde GD işareti  docs/changes/0071-fiili-kapak-onizlemesinde-gd-isareti.doc
+0072  2026-12-17  Parametre ekranında alt buton paneli  docs/changes/0072-parametre-ekraninda-alt-buton-paneli.doc
+0073  2026-12-17  Kapak alan kilidi ve kolon öndeğeri  docs/changes/0073-kapak-alan-kilidi-ve-kolon-ondegeri.doc
+0074  2026-12-17  Fiili kapak alanında masraf kodu  docs/changes/0074-fiili-kapak-alaninda-masraf-kodu.doc
+0075  2026-12-17  Bütçe kapak tipi ve rapor kartı listesi  docs/changes/0075-butce-kapak-tipi-ve-rapor-karti-listesi.doc
+0076  2026-12-17  Masraf satırında rapor başlığı  docs/changes/0076-masraf-satirinda-rapor-basligi.doc
+0077  2026-12-17  Kapak rapor satır başlık tanımları  docs/changes/0077-kapak-rapor-satir-baslik-tanimlari.doc
+0078  2026-12-17  Kapak satır başlığı ana grup kartından  docs/changes/0078-kapak-satir-basligi-ana-grup-kartindan.doc
+0079  2026-12-17  Bütçe grup kartı Excel transferi  docs/changes/0079-butce-grup-karti-excel-transferi.doc
+0080  2026-12-17  Excel satırını ekranda doldurma  docs/changes/0080-excel-satirini-ekranda-doldurma.doc
+0081  2026-12-17  Kapak Excel şablonu sıra kod rapor satır  docs/changes/0081-kapak-excel-sablonu-sira-kod-rapor-satir.doc
+0082  2026-12-17  Excel sayfa adı aranmadan okunur  docs/changes/0082-excel-sayfa-adi-aranmadan-okunur.doc
+0083  2026-12-17  Masraf yeri kartında bütçe grubu ve rapor kartı kodlu seçim  docs/changes/0083-masraf-yeri-kartinda-butce-grubu-ve-rapor-karti.doc
+0084  2026-12-17  Parametrelerde kapak satır tanımları ekranı kaldırıldı  docs/changes/0084-parametrelerde-kapak-satir-tanimlari-ekrani-kald.doc
+0085  2026-12-17  Kapak rapor alanında bütçe rapor kartı  docs/changes/0085-kapak-rapor-alaninda-butce-rapor-karti.doc
+0086  2026-12-17  Boş bütçe rapor kartına kapak satırı yazılır  docs/changes/0086-bos-butce-rapor-kartina-kapak-satiri-yazilir.doc
+0087  2026-12-17  Bütçe kapak önizlemesi alan tanımına göre  docs/changes/0087-butce-kapak-onizlemesi-alan-tanimina-gore.doc
+0088  2026-12-17  Boş alan tanımında bütçe grubu  docs/changes/0088-bos-alan-taniminda-butce-grubu.doc
+0089  2026-12-17  Kapak alan tanımına rapor sıra no  docs/changes/0089-kapak-alan-tanimina-rapor-sira-no.doc
+0090  2026-12-17  Önizlemede eski kapak satırları gizlenir  docs/changes/0090-onizlemede-eski-kapak-satirlari-gizlenir.doc
+0091  2026-12-17  Kapak alan raporu  docs/changes/0091-kapak-alan-raporu.doc
+0092  2026-12-17  Bütçe kapak alanını fiiliye kopyala  docs/changes/0092-butce-kapak-alanini-fiiliye-kopyala.doc
+0093  2026-12-17  Liste seçeneklerinde bakiye yeri  docs/changes/0093-liste-seceneklerinde-bakiye-yeri.doc
+0094  2026-12-17  Kapak alan listesine GL GD ve toplam  docs/changes/0094-kapak-alan-listesine-gl-gd-ve-toplam.doc
+0095  2026-12-17  Kapak başlık tanımları sayfalara ayrıldı  docs/changes/0095-kapak-baslik-tanimlari-sayfalara-ayrildi.doc
+0096  2026-12-17  Toplamlar sayfasına sıra no eklendi  docs/changes/0096-toplamlar-sayfasina-sira-no-eklendi.doc
+0097  2026-12-17  Kapak alan listesi grup başlıklarına ayrıldı  docs/changes/0097-kapak-alan-listesi-grup-basliklarina-ayrildi.doc
+0098  2026-12-17  Kapak alan satırına grup seçimi eklendi  docs/changes/0098-kapak-alan-satirina-grup-secimi-eklendi.doc
+0099  2026-12-17  Kapak başlık sekmelerinin sırası değişti  docs/changes/0099-kapak-baslik-sekmelerinin-sirasi-degisti.doc
+0100  2026-12-17  Kapak alan listesi yerinde güncellenir  docs/changes/0100-kapak-alan-listesi-yerinde-guncellenir.doc
+0101  2026-12-17  Bütçe kapak parametresi silinip yeniden yazılır  docs/changes/0101-butce-kapak-parametresi-silinip-yeniden-yazilir.doc
+0102  2026-12-17  Kapak önizlemesinde iade ve iskonto  docs/changes/0102-kapak-onizlemesinde-iade-ve-iskonto.doc
+0103  2026-12-17  Parametre kaydında sonuç mesajı  docs/changes/0103-parametre-kaydinda-sonuc-mesaji.doc
+0104  2026-12-17  Kapakta finansman ve kur farkı hesabın grubundan gelir  docs/changes/0104-kapakta-finansman-ve-kur-farki-hesabin-grubundan.doc
 0105  2026-12-18  Fiili önbelleği başlık damgasıyla yenilenir  docs/changes/0105-fiili-onbellegi-baslik-damgasiyla-yenilenir.doc
+0106  2026-12-18  Bütçe rapor motoru parçalara ayrıldı  docs/changes/0106-butce-rapor-motoru-parcalara-ayrildi.doc
+0107  2026-12-18  Kapak raporuna finansman ve kur farkı satırı eklendi  docs/changes/0107-kapak-raporuna-finansman-ve-kur-farki-satiri-ekl.doc
+0108  2026-12-18  Kapak raporunda KP ve GÇ satırı zeminsiz kaldı  docs/changes/0108-kapak-raporunda-kp-ve-gc-satiri-zeminsiz-kaldi.doc
+0109  2026-12-18  Kapak raporunda gider toplamı KP ve seçili satırlardan gelir  docs/changes/0109-kapak-raporunda-gider-toplami-kp-ve-secili-satir.doc
+0110  2026-12-18  Kapak GD toplamı bütün GD satırlarını alır  docs/changes/0110-kapak-gd-toplami-butun-gd-satirlarini-alir.doc
+0111  2026-12-18  Kapak rapor alanına formül yazıldı  docs/changes/0111-kapak-rapor-alanina-formul-yazildi.doc
+0112  2026-12-18  Kapak formülünde amortisman KP038 oldu  docs/changes/0112-kapak-formulunde-amortisman-kp038-oldu.doc
+0113  2026-12-18  Kapak ve toplam formülüne net gelir eklendi  docs/changes/0113-kapak-ve-toplam-formulune-net-gelir-eklendi.doc
+0114  2026-12-18  Kapak rapor sira numarasi kaydirilir  docs/changes/0114-kapak-rapor-sira-numarasi-kaydirilir.doc
+0115  2026-12-18  E Bitda oranı net gelire bölünür  docs/changes/0115-e-bitda-orani-net-gelire-bolunur.doc

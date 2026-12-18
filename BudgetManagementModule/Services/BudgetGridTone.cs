@@ -25,6 +25,10 @@ namespace BudgetManagementModule.Services
         public const string Under = "Under";
         public const string Unbudgeted = "Unbudgeted";
         public const string Zero = "Zero";
+        /// <summary>Zemin yok. Eksi tutarın yazısı kırmızıdır.</summary>
+        public const string Plain = "Plain";
+        /// <summary>Sıra 24 olan satırın rengi. Kapak toplam satırları bunu ister.</summary>
+        public const string SameAs24 = "SameAs24";
 
         public const string Money = "N2";
         public const string Qty = "N3";

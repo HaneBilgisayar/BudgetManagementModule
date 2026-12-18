@@ -43,13 +43,14 @@ namespace Sentez.BudgetManagementModule
 
             SecurityDefinition budgetReports = Group("Bütçe Raporları", MenuSubRoots.BudgetReports);
             Add(budgetReports, "Bütçe Kapak", BudgetManagementModuleSecurityItems.EstimatedBudgetCover, Privileges.Select);
+            Add(budgetReports, "Kapak Alan Raporu", BudgetManagementModuleSecurityItems.CoverFieldReport, Privileges.Select);
             Add(budgetReports, "Tahmini Bütçe Raporu", BudgetManagementModuleSecurityItems.EstimatedForecast, Privileges.Select);
             Add(budgetReports, "Bütçe Raporu", BudgetManagementModuleSecurityItems.EstimatedBudget, Privileges.Select);
             Add(budgetReports, "Fiili İcmal Raporu", BudgetManagementModuleSecurityItems.ActualIcmal, Privileges.Select);
             Add(budgetReports, "Bütçe Detay Raporu", BudgetManagementModuleSecurityItems.BudgetDetailReport, Privileges.Select);
             Add(budgetReports, "Laundry Grup Bütçe Raporu", BudgetManagementModuleSecurityItems.LaundryGroupReport, Privileges.Select);
             Add(budgetReports, "Gider Bütçe Raporu", BudgetManagementModuleSecurityItems.ExpenseBudgetReviewReport, Privileges.Select);
-            Add(budgetReports, "Aylık Bütçe-Fiili Karşılaştırma", BudgetManagementModuleSecurityItems.MonthlyBudgetActualReport, Privileges.Select);
+            Add(budgetReports, "Aylık Karşılaştırma Bütçe Fiili Raporu", BudgetManagementModuleSecurityItems.MonthlyBudgetActualReport, Privileges.Select);
             Add(budgetReports, "Gelir Bütçe Raporu", BudgetManagementModuleSecurityItems.IncomeReport, Privileges.Select);
             Add(budgetReports, "Gelir Hesaplar Mizan Raporu", BudgetManagementModuleSecurityItems.IncomeAccountTrialReport, Privileges.Select);
             Add(budgetReports, "Gider Hesaplar Mizan Raporu", BudgetManagementModuleSecurityItems.ExpenseAccountTrialReport, Privileges.Select);
@@ -57,7 +58,7 @@ namespace Sentez.BudgetManagementModule
             reports.AddChild(budgetReports);
 
             SecurityDefinition salesMarketing = Group("Satış Pazarlama Bütçeleri", MenuSubRoots.SalesMarketingReports);
-            Add(salesMarketing, "Satış Tonaj", BudgetManagementModuleSecurityItems.SalesTonnageReport, Privileges.Select);
+            Add(salesMarketing, "Cari Hesap Satış Yıkama Bütçe", BudgetManagementModuleSecurityItems.SalesTonnageReport, Privileges.Select);
             Add(salesMarketing, "Cari Hesap Tonaj Karşılaştırma Raporu", BudgetManagementModuleSecurityItems.CustomerTonnageReport, Privileges.Select);
             Add(salesMarketing, "Satış Kategori (İrsaliye)", BudgetManagementModuleSecurityItems.SalesCategoryReport, Privileges.Select);
             reports.AddChild(salesMarketing);
@@ -67,8 +68,9 @@ namespace Sentez.BudgetManagementModule
             Add(future, "Sabit Kıymet Bütçe", BudgetManagementModuleSecurityItems.FixedAssetBudget, EditPrivileges);
             reports.AddChild(future);
 
-            SecurityDefinition compare = Group("Karşılaştırma Raporları", MenuSubRoots.CompareReports);
+            SecurityDefinition compare = Group("Geçmiş yıl Karşılaştırma Raporları", MenuSubRoots.CompareReports);
             Add(compare, "Karşılaştırma Sonuçları", BudgetManagementModuleSecurityItems.YearCompare, Privileges.Select);
+            Add(compare, "Aylık Karşılaştırma Fiili (Geçmiş Yıl) Raporu", BudgetManagementModuleSecurityItems.PriorYearActualReport, Privileges.Select);
             Add(compare, "Yıllık Gelir Karşılaştırma", BudgetManagementModuleSecurityItems.YearlyIncomeCompare, Privileges.Select);
             Add(compare, "Yıllık Gider Karşılaştırma", BudgetManagementModuleSecurityItems.YearlyExpenseCompare, Privileges.Select);
             reports.AddChild(compare);
@@ -98,6 +100,7 @@ namespace Sentez.BudgetManagementModule
             Add(excelTransfer, "Muhasebe Gelir Bütçe Excel Transfer", BudgetManagementModuleSecurityItems.IncomeExcelImport, ScreenPrivileges);
             Add(excelTransfer, "Muhasebe Gider Bütçe Excel Transfer", BudgetManagementModuleSecurityItems.ExpenseExcelImport, ScreenPrivileges);
             Add(excelTransfer, "Cari Hesap Bütçe Tonaj Transfer", BudgetManagementModuleSecurityItems.SalesExcelImport, ScreenPrivileges);
+            Add(excelTransfer, "Bütçe Grup Kartları Excel Transfer", BudgetManagementModuleSecurityItems.GroupExcelImport, ScreenPrivileges);
             operations.AddChild(excelTransfer);
             Add(operations, "Bütçe Arşiv İşlemleri", BudgetManagementModuleSecurityItems.BudgetArchive, EditPrivileges);
             Add(operations, "Bütçe Dönem Kapama", BudgetManagementModuleSecurityItems.PeriodClose, Privileges.Select);

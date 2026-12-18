@@ -11,7 +11,7 @@ namespace BudgetManagementModule.Services
     public static class IncomeAccountYearCompareEngine
     {
         public const string Menu = "Yıllık Gelir Karşılaştırma";
-        public const string Path = "Karşılaştırma \\ Karşılaştırma Raporları";
+        public const string Path = "Karşılaştırma \\ Geçmiş yıl Karşılaştırma Raporları";
         static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
 
         public sealed class Source

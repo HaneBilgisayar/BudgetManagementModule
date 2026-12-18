@@ -80,22 +80,61 @@ namespace BudgetManagementModule.Services
                 string group = string.IsNullOrEmpty(source.Account) && string.IsNullOrEmpty(source.CostCenter)
                     ? source.MainGroupCode
                     : null;
-                string tone = ReportSectionPaint.Classify(source.LineCode, source.LineKind, source.Label, source.ValueKind, group) ?? BudgetReportEngine.RowTone(source);
-                if (state.HasActual
-                    && !blankWindow
-                    && string.Equals(source.LineKind, BudgetReportLineKinds.Detail, StringComparison.OrdinalIgnoreCase)
-                    && !string.Equals(source.LineCode, "AMORTISMAN", StringComparison.OrdinalIgnoreCase)
-                    && !ReportSectionPaint.KeepsFamilyColor(source.LineCode, group))
+                string tone;
+                bool follow = string.Equals(source.Tone, BudgetGridTone.SameAs24, StringComparison.Ordinal);
+                if (string.Equals(source.Tone, BudgetGridTone.Plain, StringComparison.Ordinal))
+                    tone = BudgetGridTone.Plain;
+                else if (follow && source.Sira != 24)
+                    tone = BudgetGridTone.SameAs24;
+                else
                 {
-                    string overlay = ReportSectionPaint.Overlay(budgetTotal, actualTotal);
-                    if (overlay != null)
-                        tone = overlay;
+                    tone = ReportSectionPaint.Classify(source.LineCode, source.LineKind, source.Label, source.ValueKind, group) ?? BudgetReportEngine.RowTone(source);
+                    if (state.HasActual
+                        && !blankWindow
+                        && string.Equals(source.LineKind, BudgetReportLineKinds.Detail, StringComparison.OrdinalIgnoreCase)
+                        && !string.Equals(source.LineCode, "AMORTISMAN", StringComparison.OrdinalIgnoreCase)
+                        && !ReportSectionPaint.KeepsFamilyColor(source.LineCode, group))
+                    {
+                        string overlay = ReportSectionPaint.Overlay(budgetTotal, actualTotal);
+                        if (overlay != null)
+                            tone = overlay;
+                    }
                 }
                 BudgetGridTone.Paint(row, tone, FormatOf(source));
                 row["Grup"] = GroupName(source);
                 table.Rows.Add(row);
             }
+            PaintLikeRow24(table);
             return table;
+        }
+
+        static void PaintLikeRow24(DataTable table)
+        {
+            if (table == null || !table.Columns.Contains("Sira") || !table.Columns.Contains(BudgetGridTone.ToneColumn))
+                return;
+            string sample = "";
+            foreach (DataRow row in table.Rows)
+            {
+                if (row.RowState == DataRowState.Deleted || SiraOf(row) != 24)
+                    continue;
+                string tone = BudgetDb.Str(row[BudgetGridTone.ToneColumn]);
+                if (tone.Length > 0 && !string.Equals(tone, BudgetGridTone.SameAs24, StringComparison.Ordinal))
+                    sample = tone;
+            }
+            if (sample.Length == 0)
+                return;
+            foreach (DataRow row in table.Rows)
+            {
+                if (row.RowState == DataRowState.Deleted)
+                    continue;
+                if (string.Equals(BudgetDb.Str(row[BudgetGridTone.ToneColumn]), BudgetGridTone.SameAs24, StringComparison.Ordinal))
+                    row[BudgetGridTone.ToneColumn] = sample;
+            }
+        }
+
+        static int SiraOf(DataRow row)
+        {
+            return row == null || row.IsNull("Sira") ? 0 : Convert.ToInt32(row["Sira"]);
         }
 
         public static int[] ShownMonths(BudgetReportOptionState state)

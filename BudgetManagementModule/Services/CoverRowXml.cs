@@ -274,6 +274,7 @@ namespace BudgetManagementModule.Services
             Add("GGTOP", "Gelirler Toplamı", gelir, formula, sum, "GELIR", false, "");
             Add("GGKG", "Brüt Gelir Kg", gelir, formula, rec, "GGTOP/TONAJ", false, "");
             Add("SFKG", "Satış Fiyat Kg", gelir, formula, rec, "(GGTOP-GL13)/TONAJ", false, "");
+            Add("NETGELIR", "Net Gelir", gelir, formula, sum, "GELIR_TOP-GD01-GD02-GD09", false, "");
             Add("NETKG", "Net Gelir Kg", gelir, formula, rec, "(GGTOP-GL13-GD01-GD02)/TONAJ", false, "");
             Add("DVKG", "Döviz Gelir", gelir, formula, avg, "SFKG/KUR", false, "");
             Add("GIDER_HDR", "Giderler", gider, header, sum, "", false, "");
@@ -289,7 +290,7 @@ namespace BudgetManagementModule.Services
             Add("GD10", "Finansman Giderleri", gider, detail, sum, "", true, "");
             Add("GD11", "Kur Farkı", gider, detail, sum, "", true, "");
             Add("GD12", "Döviz Faiz Giderleri", gider, detail, sum, "", true, "");
-            Add("GDTOP", "Gd-Giderler Toplamı", gider, formula, sum, "GD01+GD02+GD03+GD04+GD05+GD06+GD07+GD08+GD09+GD10+GD11+GD12", false, "");
+            Add("GDTOP", "Gd-Giderler Toplamı", gider, formula, sum, "GDXX", false, "");
             Add("GÇ00", "İlk Madde Malzeme", gider, detail, sum, "", true, "190+191+192+193+194+195+196+197+198");
             Add("GÇ01", "Personel-1", gider, detail, sum, "", true, "101+102+103+104+105+106+107+108+109+110+111+112+113+114+115+116+117+118");
             Add("GÇ02", "Enerji", gider, detail, sum, "", true, "201+202+203+204+205");
@@ -313,16 +314,16 @@ namespace BudgetManagementModule.Services
             Add("GÇ32", "Amortismanlar", gider, detail, sum, "", true, "32");
             Add("GÇ33", "Fınansman Gıderlerı", gider, detail, sum, "", true, "1");
             Add("GÇ34", "Kur Farkı", gider, detail, sum, "", true, "");
-            Add("GÇTOP", "Giderler Toplamı", gider, formula, sum, "GIDER", false, "");
+            Add("GÇTOP", "Giderler Toplamı", gider, formula, sum, "KPXX+GÇ33+GÇ34+GD01+GD02+GD09", false, "");
             Add("GÇKG", "Kg Başına Genel Maliyet", sonuc, formula, rec, "GÇTOP/TONAJ", false, "");
-            Add("AHKG", "Amortisman Hariç Kg", sonuc, formula, rec, "(GÇTOP-GÇ32)/TONAJ", false, "");
-            Add("EBKG", "E Bitda Kg", sonuc, formula, rec, "(GÇTOP-GÇ32-GÇ33)/TONAJ", false, "");
+            Add("AHKG", "Amortisman Hariç Kg", sonuc, formula, rec, "(GÇTOP-KP038)/TONAJ", false, "");
+            Add("EBKG", "E Bitda Kg", sonuc, formula, rec, "(GÇTOP-KP038-GÇ33)/TONAJ", false, "");
             Add("DGKG", "Döviz Gider/Kg Başına", sonuc, formula, avg, "EBKG/KUR", false, "");
             Add("KAR", "Kar", sonuc, formula, sum, "GGTOP-GÇTOP", false, "");
-            Add("AHKAR", "Amortisman Hariç Kar-Zarar", sonuc, formula, sum, "GGTOP-(GÇTOP-GÇ32)", false, "");
+            Add("AHKAR", "Amortisman Hariç Kar-Zarar", sonuc, formula, sum, "GGTOP-(GÇTOP-KP038)", false, "");
             Add("EBITDA", "E Bitda", sonuc, formula, sum, "AHKAR+GÇ33+GÇ34+GD03+GD09-GL13", false, "");
             Add("EBDVZ", "E Bitda Döviz", sonuc, formula, avg, "EBITDA/KUR", false, "");
-            Add("EBORAN", "E Bitda Oran", sonuc, formula, rec, "EBITDA/GGTOP*100", false, "");
+            Add("EBORAN", "E Bitda Oran", sonuc, formula, rec, "EBITDA/NETGELIR*100", false, "");
             return rows;
         }
 

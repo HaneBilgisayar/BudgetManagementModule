@@ -13,7 +13,7 @@ namespace BudgetManagementModule.Services
     /// </summary>
     public static class MonthlyBudgetActualEngine
     {
-        public const string Menu = "Aylık Bütçe-Fiili Karşılaştırma";
+        public const string Menu = "Aylık Karşılaştırma Bütçe Fiili Raporu";
         public const string Cafeteria = BudgetManagementConsts.CanteenProjectCode;
         public const string ShapeGroup = "Grup Kodu";
         public const string ShapeCost = "Masraf yeri";
@@ -156,7 +156,7 @@ WHERE CompanyId=@C AND ISNULL(IsDeleted,0)=0", BudgetDb.Args("C", companyId));
             return BudgetDetailEngine.ShapeGroup;
         }
 
-        public static IReadOnlyList<Line> Compose(BudgetReportRunResult source, int month, string shape, bool companySheet, bool hideQuiet)
+        public static IReadOnlyList<Line> Compose(BudgetReportRunResult source, int month, string shape, bool companySheet, bool hideQuiet, bool rateOnCurrent = false)
         {
             List<Line> lines = new List<Line>();
             if (source == null || source.Rows == null)
@@ -194,7 +194,7 @@ WHERE CompanyId=@C AND ISNULL(IsDeleted,0)=0", BudgetDb.Args("C", companyId));
                     quad = ratio;
                 if (hideQuiet && BothSidesQuiet(row, quad))
                     continue;
-                lines.Add(Paint(row, quad, NormalizeShape(shape)));
+                lines.Add(Paint(row, quad, NormalizeShape(shape), rateOnCurrent));
             }
             return lines;
         }
@@ -364,11 +364,15 @@ WHERE CompanyId=@C AND ISNULL(IsDeleted,0)=0", BudgetDb.Args("C", companyId));
 
         static decimal Div(decimal left, decimal right) => right == 0m ? 0m : left / right;
 
-        static Line Paint(BudgetReportResultRow row, Quad quad, string shape)
+        static Line Paint(BudgetReportResultRow row, Quad quad, string shape, bool rateOnCurrent)
         {
             bool header = string.Equals(row.LineKind, BudgetReportLineKinds.Header, StringComparison.OrdinalIgnoreCase);
             bool monthShown = !header && (quad.MonthBudget != 0m || quad.MonthActual != 0m);
             bool periodShown = !header && (quad.PeriodBudget != 0m || quad.PeriodActual != 0m);
+            decimal monthGap = quad.MonthActual - quad.MonthBudget;
+            decimal periodGap = quad.PeriodActual - quad.PeriodBudget;
+            decimal monthBase = rateOnCurrent ? quad.MonthActual : quad.MonthBudget;
+            decimal periodBase = rateOnCurrent ? quad.PeriodActual : quad.PeriodBudget;
             string look = LookOf(row);
             string label = string.IsNullOrWhiteSpace(row.Label) ? row.LineCode : row.Label;
             if (IsBreakdown(row.LineCode))
@@ -389,28 +393,28 @@ WHERE CompanyId=@C AND ISNULL(IsDeleted,0)=0", BudgetDb.Args("C", companyId));
                 Kind = row.ValueKind,
                 MonthBudget = Text(quad.MonthBudget, row.ValueKind, monthShown),
                 MonthActual = Text(quad.MonthActual, row.ValueKind, monthShown),
-                MonthVariance = Text(quad.MonthActual - quad.MonthBudget, row.ValueKind, monthShown),
-                MonthRate = Rate(quad.MonthBudget, quad.MonthActual, monthShown),
+                MonthVariance = Text(monthGap, row.ValueKind, monthShown),
+                MonthRate = RateOf(monthGap, monthBase, monthShown),
                 PeriodBudget = Text(quad.PeriodBudget, row.ValueKind, periodShown),
                 PeriodActual = Text(quad.PeriodActual, row.ValueKind, periodShown),
-                PeriodVariance = Text(quad.PeriodActual - quad.PeriodBudget, row.ValueKind, periodShown),
-                PeriodRate = Rate(quad.PeriodBudget, quad.PeriodActual, periodShown),
+                PeriodVariance = Text(periodGap, row.ValueKind, periodShown),
+                PeriodRate = RateOf(periodGap, periodBase, periodShown),
                 MonthBudgetValue = monthShown ? quad.MonthBudget : (decimal?)null,
                 MonthActualValue = monthShown ? quad.MonthActual : (decimal?)null,
-                MonthVarianceValue = monthShown ? quad.MonthActual - quad.MonthBudget : (decimal?)null,
-                MonthRateValue = Ratio(quad.MonthBudget, quad.MonthActual, monthShown),
+                MonthVarianceValue = monthShown ? monthGap : (decimal?)null,
+                MonthRateValue = RatioOf(monthGap, monthBase, monthShown),
                 PeriodBudgetValue = periodShown ? quad.PeriodBudget : (decimal?)null,
                 PeriodActualValue = periodShown ? quad.PeriodActual : (decimal?)null,
-                PeriodVarianceValue = periodShown ? quad.PeriodActual - quad.PeriodBudget : (decimal?)null,
-                PeriodRateValue = Ratio(quad.PeriodBudget, quad.PeriodActual, periodShown),
+                PeriodVarianceValue = periodShown ? periodGap : (decimal?)null,
+                PeriodRateValue = RatioOf(periodGap, periodBase, periodShown),
                 MonthBudgetDown = monthShown && quad.MonthBudget < 0m,
                 MonthActualDown = monthShown && quad.MonthActual < 0m,
-                MonthVarianceDown = monthShown && quad.MonthActual - quad.MonthBudget < 0m,
-                MonthRateDown = monthShown && quad.MonthBudget != 0m && (quad.MonthActual - quad.MonthBudget) / quad.MonthBudget < 0m,
+                MonthVarianceDown = monthShown && monthGap < 0m,
+                MonthRateDown = monthShown && monthBase != 0m && monthGap / monthBase < 0m,
                 PeriodBudgetDown = periodShown && quad.PeriodBudget < 0m,
                 PeriodActualDown = periodShown && quad.PeriodActual < 0m,
-                PeriodVarianceDown = periodShown && quad.PeriodActual - quad.PeriodBudget < 0m,
-                PeriodRateDown = periodShown && quad.PeriodBudget != 0m && (quad.PeriodActual - quad.PeriodBudget) / quad.PeriodBudget < 0m
+                PeriodVarianceDown = periodShown && periodGap < 0m,
+                PeriodRateDown = periodShown && periodBase != 0m && periodGap / periodBase < 0m
             };
         }
 
@@ -471,9 +475,26 @@ WHERE CompanyId=@C AND ISNULL(IsDeleted,0)=0", BudgetDb.Args("C", companyId));
                 return "Kg";
             if (string.Equals(row.Section, BudgetReportSections.Sonuc, StringComparison.OrdinalIgnoreCase))
                 return "Kar";
+            string code = row.LineCode ?? "";
+            if (code.StartsWith("C:", StringComparison.OrdinalIgnoreCase))
+                return "Masraf";
+            if (code.StartsWith("D:", StringComparison.OrdinalIgnoreCase))
+                return "Hesap";
+            if (IsGroupLine(code))
+                return string.Equals(row.Section, BudgetReportSections.Gider, StringComparison.OrdinalIgnoreCase)
+                    ? "GrupGider"
+                    : "GrupGelir";
             if (string.Equals(row.Section, BudgetReportSections.Gider, StringComparison.OrdinalIgnoreCase))
                 return "Gider";
             return "GelirSatir";
+        }
+
+        static bool IsGroupLine(string lineCode)
+        {
+            return lineCode.StartsWith("I:T:", StringComparison.OrdinalIgnoreCase)
+                || lineCode.StartsWith("I:G:", StringComparison.OrdinalIgnoreCase)
+                || lineCode.StartsWith("GD:", StringComparison.OrdinalIgnoreCase)
+                || lineCode.StartsWith("G:", StringComparison.OrdinalIgnoreCase);
         }
 
         static string FillOf(string look)
@@ -490,6 +511,10 @@ WHERE CompanyId=@C AND ISNULL(IsDeleted,0)=0", BudgetDb.Args("C", companyId));
                 case "Baslik": return "#FDE047";
                 case "Toplam": return "#93C5FD";
                 case "GelirSatir": return "#E8F4FC";
+                case "GrupGelir": return "#BFDBFE";
+                case "GrupGider": return "#FDE68A";
+                case "Masraf": return "#E0E7FF";
+                case "Hesap": return "#F3E8FF";
                 default: return "#FFFFFF";
             }
         }
@@ -507,20 +532,20 @@ WHERE CompanyId=@C AND ISNULL(IsDeleted,0)=0", BudgetDb.Args("C", companyId));
             return value.ToString(spec, Tr);
         }
 
-        static string Rate(decimal budget, decimal actual, bool show)
+        static string RateOf(decimal gap, decimal basis, bool show)
         {
             if (!show)
                 return string.Empty;
-            if (budget == 0m)
+            if (basis == 0m)
                 return "—";
-            return ((actual - budget) / budget).ToString("P1", Tr);
+            return (gap / basis).ToString("P1", Tr);
         }
 
-        static decimal? Ratio(decimal budget, decimal actual, bool show)
+        static decimal? RatioOf(decimal gap, decimal basis, bool show)
         {
-            if (!show || budget == 0m)
+            if (!show || basis == 0m)
                 return null;
-            return (actual - budget) / budget;
+            return gap / basis;
         }
 
         readonly struct Quad

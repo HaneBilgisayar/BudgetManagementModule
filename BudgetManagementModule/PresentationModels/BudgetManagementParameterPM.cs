@@ -22,6 +22,8 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using DevExpress.Data.Filtering;
+using DevExpress.Xpf.Editors;
 using DevExpress.Xpf.Editors.Settings;
 using DevExpress.Xpf.Grid;
 using LiveCore.Desktop.UI.Controls;
@@ -62,12 +64,14 @@ namespace BudgetManagementModule.PresentationModels
         DataTable _budgetCover;
         DataTable _actualCover;
         DataTable _coverFields;
-
-        public DataView BudgetCoverView => _budgetCover == null ? null : _budgetCover.DefaultView;
-
-        public DataView ActualCoverView => _actualCover == null ? null : _actualCover.DefaultView;
+        DataTable _coverTitles;
 
         public DataView CoverFieldView => _coverFields == null ? null : _coverFields.DefaultView;
+
+        public DataView CoverTitleExpenseView { get; private set; }
+        public DataView CoverTitleIncomeView { get; private set; }
+        public DataView CoverTitleHeadingView { get; private set; }
+        public DataView CoverTitleTotalView { get; private set; }
 
         public ICommand PickSectionColorCommand { get; }
 
@@ -83,11 +87,8 @@ namespace BudgetManagementModule.PresentationModels
 
         public ICommand ClearFormulaCommand { get; }
 
-        public ICommand InsertBudgetCoverRowCommand { get; }
-
-        public ICommand InsertActualCoverRowCommand { get; }
-
         public ICommand CoverFieldPreviewCommand { get; }
+        public ICommand CopyBudgetCoverFieldCommand { get; }
 
         int _coverFieldPreviewMode;
         public int CoverFieldPreviewMode
@@ -206,9 +207,8 @@ namespace BudgetManagementModule.PresentationModels
             AppendOperatorCommand = new SectionColorPickCommand(AppendOperator);
             UndoFormulaCommand = new SectionColorPickCommand(p => UndoFormula());
             ClearFormulaCommand = new SectionColorPickCommand(p => ClearFormula());
-            InsertBudgetCoverRowCommand = new SectionColorPickCommand(p => InsertCoverRow(true));
-            InsertActualCoverRowCommand = new SectionColorPickCommand(p => InsertCoverRow(false));
             CoverFieldPreviewCommand = new SectionColorPickCommand(p => PreviewCoverFields());
+            CopyBudgetCoverFieldCommand = new SectionColorPickCommand(p => CopyBudgetCoverFields());
         }
 
         void PickSectionColor(object parameter)
@@ -256,8 +256,8 @@ namespace BudgetManagementModule.PresentationModels
         {
             base.Init();
             Lists = ActiveSession.LookupList.GetChild(UtilityFunctions.GetConnection(ActiveSession.dbInfo.DBProvider, ActiveSession.dbInfo.ConnectionString));
+            BudgetLookups.Ensure(Lists);
             EnsureYearRuleList();
-            EnsureCoverRowLists();
             EnsurePersonnelEntryModeList();
             EnsureRowRefs();
 
@@ -273,6 +273,7 @@ namespace BudgetManagementModule.PresentationModels
             LoadParameters();
             OnPropertyChanged("ParameterCompanyId");
             Application.Current?.Dispatcher.BeginInvoke(new Action(LockYearRules), DispatcherPriority.ContextIdle);
+            Application.Current?.Dispatcher.BeginInvoke(new Action(WatchParameterGrids), DispatcherPriority.ContextIdle);
         }
 
         const string YearRuleListName = "BudgetYearRuleList";
@@ -389,6 +390,13 @@ ORDER BY BudgetGroupCode", BudgetDb.Args("C", companyId));
         void AppendOperator(object parameter)
         {
             string symbol = parameter as string;
+            if (string.IsNullOrEmpty(symbol))
+                return;
+            if (symbol.Length == 1 && (char.IsDigit(symbol[0]) || symbol[0] == '.'))
+            {
+                AppendFormulaPiece(symbol);
+                return;
+            }
             if (symbol != "+" && symbol != "-" && symbol != "*" && symbol != "/" && symbol != "(" && symbol != ")")
                 return;
             AppendFormulaPiece(symbol);
@@ -567,29 +575,6 @@ ORDER BY BudgetGroupCode", BudgetDb.Args("C", companyId));
                 new object[] { "Sum", "Recompute", "AverageNonZero" });
         }
 
-        const string CoverKindListName = "CoverLineKindList";
-        const string CoverSectionListName = "CoverSectionList";
-
-        void EnsureCoverRowLists()
-        {
-            if (Lists == null)
-                return;
-            if (!Lists.Contains(CoverKindListName))
-            {
-                Lists.AddLookupList(CoverKindListName, "Display", typeof(string),
-                    new object[] { "Başlık", "Kalem", "Formül" },
-                    "Value", typeof(string),
-                    new object[] { "Header", "Detail", "Formula" });
-            }
-            if (!Lists.Contains(CoverSectionListName))
-            {
-                Lists.AddLookupList(CoverSectionListName, "Display", typeof(string),
-                    new object[] { "Tonaj", "Kur", "Gelir", "Gider", "Sonuç" },
-                    "Value", typeof(string),
-                    new object[] { "Tonaj", "Kur", "Gelir", "Gider", "Sonuc" });
-            }
-        }
-
         void EnsurePersonnelEntryModeList()
         {
             if (Lists == null || Lists.Contains(PersonnelEntryModeListName))
@@ -606,10 +591,8 @@ ORDER BY BudgetGroupCode", BudgetDb.Args("C", companyId));
         {
             _yearRuleTries++;
             bool formula = LockYearRule("FormulaGrid");
-            bool budgetCover = LockYearRule("BudgetCoverGrid");
-            bool actualCover = LockYearRule("ActualCoverGrid");
             WireFormulaBuilder();
-            if ((!formula || !budgetCover || !actualCover) && _yearRuleTries < 6)
+            if (!formula && _yearRuleTries < 6)
                 Application.Current?.Dispatcher.BeginInvoke(new Action(LockYearRules), DispatcherPriority.Background);
         }
 
@@ -687,6 +670,337 @@ ORDER BY BudgetGroupCode", BudgetDb.Args("C", companyId));
         {
             base.LoadCommands();
             CmdList.AddCmd(901, "SaveParametersCommand", SLanguage.GetString("Parametreleri Kaydet"), OnSaveParametersCommand, null);
+            CmdList.AddCmd(902, "RevertParametersCommand", SLanguage.GetString("Geri Al"), OnRevertParametersCommand, null);
+            CmdList.AddCmd(903, "DefaultParametersCommand", SLanguage.GetString("Öndeğer"), OnDefaultParametersCommand, null);
+            CmdList.AddCmd(904, "CancelParametersCommand", SLanguage.GetString("Vazgeç"), OnCancelParametersCommand, null);
+            CmdList.AddCmd(905, "UnlockCoverFieldCommand", SLanguage.GetString("Kilit Aç"), OnUnlockCoverFieldCommand, null);
+        }
+
+        LiveGridControl _columnGrid;
+
+        void WatchParameterGrids()
+        {
+            foreach (string name in new[] { "CoverTitleExpenseGrid", "CoverTitleIncomeGrid", "CoverTitleHeadingGrid", "FormulaGrid", "CoverFieldGrid" })
+            {
+                LiveGridControl grid = FCtrl(name) as LiveGridControl;
+                if (grid == null)
+                    continue;
+                grid.PreviewMouseDown += (sender, e) => _columnGrid = grid;
+                grid.GotKeyboardFocus += (sender, e) => _columnGrid = grid;
+            }
+            WireTitlePage("CoverTitleExpenseGrid", "Gider", BudgetManagementConsts.CDTypeExpense);
+            WireTitlePage("CoverTitleIncomeGrid", "Gelir", BudgetManagementConsts.CDTypeIncome);
+            WireTitlePage("CoverTitleHeadingGrid", "Baslik", BudgetManagementConsts.CDTypeExpense);
+            LiveGridControl fields = FCtrl("CoverFieldGrid") as LiveGridControl;
+            if (fields == null)
+                return;
+            fields.Loaded -= OnCoverFieldGridLoaded;
+            fields.Loaded += OnCoverFieldGridLoaded;
+            AllowCostCode(fields);
+            TableView view = fields.View as TableView;
+            if (view == null)
+                return;
+            view.ShowingEditor -= OnCoverFieldShowingEditor;
+            view.ShowingEditor += OnCoverFieldShowingEditor;
+            view.ShownEditor -= OnCoverFieldShownEditor;
+            view.ShownEditor += OnCoverFieldShownEditor;
+            view.HiddenEditor -= OnCoverFieldHiddenEditor;
+            view.HiddenEditor += OnCoverFieldHiddenEditor;
+            view.CellValueChanged -= OnCoverFieldValueChanged;
+            view.CellValueChanged += OnCoverFieldValueChanged;
+        }
+
+        void OnCoverFieldGridLoaded(object sender, RoutedEventArgs e)
+        {
+            AllowCostCode(sender as LiveGridControl);
+            BindCoverFieldColumns();
+        }
+
+        static void AllowCostCode(LiveGridControl grid)
+        {
+            if (grid?.Columns == null)
+                return;
+            foreach (GridColumn column in grid.Columns)
+            {
+                if (column == null || column.FieldName != "ActualField")
+                    continue;
+                ComboBoxEditSettings combo = column.EditSettings as ComboBoxEditSettings;
+                if (combo != null)
+                    combo.IsTextEditable = true;
+            }
+        }
+
+        void OnCoverFieldShowingEditor(object sender, ShowingEditorEventArgs e)
+        {
+            LiveGridControl grid = FCtrl("CoverFieldGrid") as LiveGridControl;
+            DataRowView item = grid == null ? null : grid.GetRow(e.RowHandle) as DataRowView;
+            if (item == null)
+                return;
+            if (LockedOf(item.Row))
+            {
+                e.Cancel = true;
+                return;
+            }
+            if (e.Column != null && e.Column.FieldName == "ReportTitle" && !CostField(item.Row))
+                e.Cancel = true;
+            if (e.Column != null && e.Column.FieldName == "Formula" && CoverFieldMap.DefaultFormula(Cell(item.Row, "Code")).Length == 0)
+                e.Cancel = true;
+            if (e.Cancel || e.Column == null)
+                return;
+            if (e.Column.FieldName != "BudgetField" && e.Column.FieldName != "ActualField")
+                return;
+        }
+
+        void OnCoverFieldShownEditor(object sender, EditorEventArgs e)
+        {
+            TableView view = sender as TableView;
+            if (view == null || e == null || e.Column == null)
+                return;
+            if (e.Column.FieldName != "BudgetField" && e.Column.FieldName != "ActualField")
+                return;
+            BindCoverEditor(view, e.Column);
+            PopupBaseEdit popup = view.ActiveEditor as PopupBaseEdit;
+            if (popup == null)
+                return;
+            popup.PopupOpening -= OnCoverPopupOpening;
+            popup.PopupOpening += OnCoverPopupOpening;
+        }
+
+        void OnCoverPopupOpening(object sender, OpenPopupEventArgs e)
+        {
+            LiveGridControl grid = FCtrl("CoverFieldGrid") as LiveGridControl;
+            if (grid == null)
+                return;
+            BindCoverEditor(grid.View as TableView, grid.CurrentColumn as GridColumn);
+        }
+
+        void BindCoverEditor(TableView view, GridColumn column)
+        {
+            if (view == null || column == null || view.ActiveEditor == null)
+                return;
+            if (column.FieldName != "BudgetField" && column.FieldName != "ActualField")
+                return;
+            LiveGridControl grid = FCtrl("CoverFieldGrid") as LiveGridControl;
+            DataRowView item = grid == null ? null : grid.GetRow(view.FocusedRowHandle) as DataRowView;
+            if (item == null)
+                return;
+            string group = NormalizeGroup(Cell(item.Row, "Group"));
+            LookUpEditBase lookup = view.ActiveEditor as LookUpEditBase;
+            if (lookup == null)
+                return;
+            DataTable choices = CoverChoiceTable(column.FieldName == "ActualField" ? "ActualCoverFieldList" : "BudgetCoverFieldList");
+            if (choices != null && !ReferenceEquals(lookup.ItemsSource, choices))
+            {
+                object current = lookup.EditValue;
+                lookup.ItemsSource = choices;
+                lookup.DisplayMember = "Display";
+                lookup.ValueMember = "Value";
+                lookup.EditValue = current;
+            }
+            lookup.FilterCriteria = group.Length == 0
+                ? CriteriaOperator.Parse("[Value] = ''")
+                : CriteriaOperator.Parse("[Group] = ? Or [Value] = ''", group);
+        }
+
+        void OnCoverFieldHiddenEditor(object sender, EditorEventArgs e)
+        {
+            RestoreCoverChoices(e == null ? null : e.Column);
+        }
+
+        void OnCoverFieldValueChanged(object sender, CellValueChangedEventArgs e)
+        {
+            if (_applyingReportCards || _shiftingReportSort || e.Column == null)
+                return;
+            if (e.Column.FieldName == "ReportSort")
+            {
+                ShiftReportSort(e);
+                return;
+            }
+            if (e.Column.FieldName == "Group")
+            {
+                LiveGridControl fields = FCtrl("CoverFieldGrid") as LiveGridControl;
+                DataRowView groupRow = fields == null ? null : fields.GetRow(e.RowHandle) as DataRowView;
+                if (groupRow == null)
+                    return;
+                string group = Convert.ToString(e.Value) ?? "";
+                KeepCoverChoice(groupRow.Row, "BudgetField", group);
+                KeepCoverChoice(groupRow.Row, "ActualField", group);
+                return;
+            }
+            if (e.Column.FieldName == "BudgetField")
+            {
+                OfferReportCard(e.RowHandle);
+                return;
+            }
+            if (e.Column.FieldName != "ActualField")
+                return;
+            LiveGridControl grid = FCtrl("CoverFieldGrid") as LiveGridControl;
+            DataRowView item = grid == null ? null : grid.GetRow(e.RowHandle) as DataRowView;
+            if (grid == null || item == null || !CostField(item.Row))
+                return;
+            TableView view = sender as TableView;
+            GridColumn title = null;
+            foreach (GridColumn column in grid.Columns)
+            {
+                if (column != null && column.FieldName == "ReportTitle")
+                    title = column;
+            }
+            if (view == null || title == null)
+                return;
+            int handle = e.RowHandle;
+            Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                view.FocusedRowHandle = handle;
+                grid.CurrentColumn = title;
+                view.ShowEditor();
+            }), DispatcherPriority.Input);
+        }
+
+        bool _shiftingReportSort;
+
+        void ShiftReportSort(CellValueChangedEventArgs e)
+        {
+            int next = Whole(e.Value);
+            if (next <= 0 || next == Whole(e.OldValue) || _coverFields == null)
+                return;
+            LiveGridControl grid = FCtrl("CoverFieldGrid") as LiveGridControl;
+            DataRowView item = grid == null ? null : grid.GetRow(e.RowHandle) as DataRowView;
+            DataRow current = item == null ? null : item.Row;
+            if (current == null)
+                return;
+            bool taken = false;
+            foreach (DataRow row in CurrentRows(_coverFields))
+            {
+                if (row == current)
+                    continue;
+                if (Whole(row["ReportSort"]) == next)
+                    taken = true;
+            }
+            if (!taken)
+                return;
+            _shiftingReportSort = true;
+            try
+            {
+                foreach (DataRow row in CurrentRows(_coverFields))
+                {
+                    if (row == current)
+                        continue;
+                    int sort = Whole(row["ReportSort"]);
+                    if (sort >= next)
+                        row["ReportSort"] = sort + 1;
+                }
+            }
+            finally
+            {
+                _shiftingReportSort = false;
+            }
+        }
+
+        static int Whole(object value)
+        {
+            if (value == null || value == DBNull.Value)
+                return 0;
+            if (value is int)
+                return (int)value;
+            if (value is short)
+                return (short)value;
+            if (value is long)
+                return (int)(long)value;
+            if (value is decimal)
+                return (int)(decimal)value;
+            if (value is double)
+                return (int)(double)value;
+            int number;
+            return int.TryParse(Convert.ToString(value), out number) ? number : 0;
+        }
+
+        bool CostField(DataRow row)
+        {
+            string field = Cell(row, "ActualField");
+            if (field.Length == 0 || _coverFields == null)
+                return false;
+            foreach (DataRow other in CurrentRows(_coverFields))
+            {
+                if (string.Equals(Cell(other, "Marker"), "MASRAFYERİ", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(Cell(other, "Code"), field, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
+        }
+
+        void OnRevertParametersCommand(ISysCommandParam arg)
+        {
+            if (SysMng.ActWndMng.ShowMsgYesNo(SLanguage.GetString("Yapılan değişiklikler geri alınsın mı?"), ConstantStr.Warning) != Sentez.Common.InformationMessages.MessageBoxResult.Yes)
+                return;
+            FocusParameterTab();
+            LoadParameters();
+        }
+
+        void OnDefaultParametersCommand(ISysCommandParam arg)
+        {
+            LiveGridControl grid = _columnGrid;
+            if (grid == null)
+            {
+                SysMng.ActWndMng.ShowMsg(SLanguage.GetString("Kolon öndeğeri için önce ızgaraya tıklayın."), ConstantStr.Warning);
+                return;
+            }
+            grid.OnRestoreDefaultColumns();
+        }
+
+        void OnUnlockCoverFieldCommand(ISysCommandParam arg)
+        {
+            LiveGridControl grid = FCtrl("CoverFieldGrid") as LiveGridControl;
+            DataRowView item = grid == null ? null : grid.CurrentItem as DataRowView;
+            if (item == null || item.Row == null || item.Row.RowState == DataRowState.Detached || item.Row.RowState == DataRowState.Deleted)
+            {
+                SysMng.ActWndMng.ShowMsg(SLanguage.GetString("Kilit açmak için satır seçin."), ConstantStr.Warning);
+                return;
+            }
+            if (!LockedOf(item.Row))
+                return;
+            item.Row["Locked"] = false;
+        }
+
+        void OnCancelParametersCommand(ISysCommandParam arg)
+        {
+            OnCloseCommand(null);
+        }
+
+        void FocusParameterTab()
+        {
+            TabControl focusedTab = FCtrl("TabGenel") as TabControl;
+            if (focusedTab != null)
+                focusedTab.Focus();
+        }
+
+        bool _closingScreen;
+
+        public override void OnCloseCommand(ISysCommandParam obj)
+        {
+            if (_closingScreen)
+            {
+                base.OnCloseCommand(obj);
+                return;
+            }
+            if (SysMng?.ActWndMng == null)
+            {
+                base.OnCloseCommand(obj);
+                return;
+            }
+            if (SysMng.ActWndMng.ShowMsgYesNo(SLanguage.GetString("Gerçekten çıkmak istiyor musunuz?"), ConstantStr.Warning) != Sentez.Common.InformationMessages.MessageBoxResult.Yes)
+                return;
+            if (SysMng.ActWndMng.ShowMsgYesNo(SLanguage.GetString("Değişiklikleri kayıt edecek misiniz?"), ConstantStr.Warning) == Sentez.Common.InformationMessages.MessageBoxResult.Yes
+                && !TrySaveParameters())
+                return;
+            _closingScreen = true;
+            try
+            {
+                base.OnCloseCommand(obj);
+            }
+            finally
+            {
+                _closingScreen = false;
+            }
         }
 
         void LoadParameters()
@@ -710,6 +1024,7 @@ ORDER BY BudgetGroupCode", BudgetDb.Args("C", companyId));
             LoadSectionColors();
             LoadReceiptSeries();
             LoadFormulas();
+            LoadCoverTitles();
             LoadCoverRows();
             LoadCoverFields();
         }
@@ -794,35 +1109,44 @@ ORDER BY s.ServiceCode", BudgetDb.Args("CompanyId", companyId));
 
         void OnSaveParametersCommand(ISysCommandParam arg)
         {
+            if (!TrySaveParameters())
+                return;
+            SysMng.ActWndMng.ShowMsg(SLanguage.GetString("Parametreler kaydedildi."), ConstantStr.Information);
+        }
+
+        bool TrySaveParameters()
+        {
             TabControl focusedTab = FCtrl("TabGenel") as TabControl;
             if (focusedTab != null) focusedTab.Focus();
 
             if (BudgetManagementParameters == null)
-                return;
+                return false;
             string typeError = ValidateFieldTypes();
             if (!string.IsNullOrEmpty(typeError))
             {
                 SysMng.ActWndMng.ShowMsg(typeError, ConstantStr.Warning);
-                return;
+                return false;
             }
             string formulaError = ValidateFormulas();
             if (!string.IsNullOrEmpty(formulaError))
             {
                 SysMng.ActWndMng.ShowMsg(formulaError, ConstantStr.Warning);
-                return;
+                return false;
             }
             string coverError = ValidateCoverRows();
             if (!string.IsNullOrEmpty(coverError))
             {
                 SysMng.ActWndMng.ShowMsg(coverError, ConstantStr.Warning);
-                return;
+                return false;
             }
             string fieldError = ValidateCoverFields();
             if (!string.IsNullOrEmpty(fieldError))
             {
                 SysMng.ActWndMng.ShowMsg(fieldError, ConstantStr.Warning);
-                return;
+                return false;
             }
+            if (!StoreCoverTitles())
+                return false;
 
             if (BudgetManagementParameters.PersonnelBudgetEntryMode != 1 && BudgetManagementParameters.PersonnelBudgetEntryMode != 2)
                 BudgetManagementParameters.PersonnelBudgetEntryMode = 1;
@@ -837,11 +1161,18 @@ ORDER BY s.ServiceCode", BudgetDb.Args("CompanyId", companyId));
             StoreCoverRows();
             StoreCoverFields();
             BudgetManagementParameters.Save(ParameterCompanyId, null, null, SysMng.Instance.getSession().dbInfo.Connection);
+            string replaced = ReplaceBudgetCoverParameter();
+            if (!string.IsNullOrEmpty(replaced))
+            {
+                SysMng.ActWndMng.ShowMsg(replaced, ConstantStr.Warning);
+                return false;
+            }
             WriteFieldExplanations();
             SaveSectionColors();
             SaveReceiptSeries();
             if (!SaveFormulas())
-                return;
+                return false;
+            return true;
         }
 
         string ValidateFieldTypes()
@@ -1008,9 +1339,18 @@ ORDER BY s.ServiceCode", BudgetDb.Args("CompanyId", companyId));
 
         void PreviewCoverFields()
         {
+            LiveGridControl fields = FCtrl("CoverFieldGrid") as LiveGridControl;
+            TableView open = fields == null ? null : fields.View as TableView;
+            if (open != null)
+            {
+                open.CommitEditing();
+                open.CloseEditor();
+            }
             string error = ValidateCoverRows();
             if (string.IsNullOrEmpty(error))
                 error = ValidateCoverFields();
+            if (string.IsNullOrEmpty(error))
+                error = CoverRowTitle.Validate(_coverTitles);
             if (!string.IsNullOrEmpty(error))
             {
                 SysMng.ActWndMng.ShowMsg(error, ConstantStr.Warning);
@@ -1024,7 +1364,7 @@ ORDER BY s.ServiceCode", BudgetDb.Args("CompanyId", companyId));
             try
             {
                 DataTable cover = actual ? _actualCover : _budgetCover;
-                table = CoverFieldPreview.Build(companyId, year, actual, CoverRowXml.FromTable(cover), CoverFieldMap.FromTable(_coverFields), out note);
+                table = CoverFieldPreview.Build(companyId, year, actual, CoverRowXml.FromTable(cover), CoverFieldMap.FromTable(_coverFields), CoverRowTitle.FromTable(_coverTitles), out note);
             }
             catch (Exception ex)
             {
@@ -1148,6 +1488,12 @@ ORDER BY s.ServiceCode", BudgetDb.Args("CompanyId", companyId));
                 string seeded = BudgetReportFormulaSeed.Apply(companyId, BudgetDb.UserId);
                 if (!string.IsNullOrEmpty(seeded))
                     SysMng.ActWndMng.ShowMsg(seeded, ConstantStr.Warning);
+                string missing = BudgetReportFormulaSeed.EnsureMissing(companyId, BudgetDb.UserId);
+                if (!string.IsNullOrEmpty(missing))
+                    SysMng.ActWndMng.ShowMsg(missing, ConstantStr.Warning);
+                string eboran = BudgetReportFormulaSeed.RefreshEboran(companyId, BudgetDb.UserId);
+                if (!string.IsNullOrEmpty(eboran))
+                    SysMng.ActWndMng.ShowMsg(eboran, ConstantStr.Warning);
                 DataTable loaded = BudgetDb.Query("ParameterFormulas", @"
 SELECT Code, Name, Description, Formula, YearRule, LineCode, Section, ISNULL(InUse, 1) AS InUse, ISNULL(Locked, 0) AS Locked, ISNULL(SortOrder, 0) AS SortOrder
 FROM Erp_BudgetReportTotalFormula WITH (NOLOCK)
@@ -1175,7 +1521,9 @@ ORDER BY SortOrder, Code", BudgetDb.Args("C", companyId));
             }
             _formulas.AcceptChanges();
             OnPropertyChanged(nameof(FormulaView));
+            BindTotalTitles();
             EnsureRowRefs();
+            RefreshCoverFieldLookups();
         }
 
         void LoadDefaultFormulas()
@@ -1354,8 +1702,6 @@ UPDATE Erp_BudgetReportTotal SET IsDeleted=1, DeletedAt=GETDATE(), DeletedBy=@Us
             WatchCoverFields(_budgetCover);
             WatchCoverFields(_actualCover);
             RefreshCoverFieldLookups();
-            OnPropertyChanged(nameof(BudgetCoverView));
-            OnPropertyChanged(nameof(ActualCoverView));
         }
 
         void WatchCoverFields(DataTable table)
@@ -1364,180 +1710,561 @@ UPDATE Erp_BudgetReportTotal SET IsDeleted=1, DeletedAt=GETDATE(), DeletedBy=@Us
                 return;
             table.ColumnChanged += OnCoverFieldSourceChanged;
             table.RowDeleted += OnCoverFieldSourceChanged;
-            table.RowChanged += OnCoverRowAdded;
         }
 
-        bool _coverSortLock;
-
-        void OnCoverRowAdded(object sender, DataRowChangeEventArgs e)
-        {
-            if (_coverSortLock || e.Action != DataRowAction.Add)
-                return;
-            DataRow row = e.Row;
-            List<DataRow> order = new List<DataRow>();
-            foreach (DataRow item in row.Table.Rows)
-            {
-                if (item.RowState == DataRowState.Deleted || item.RowState == DataRowState.Detached)
-                    continue;
-                order.Add(item);
-            }
-            int index = order.IndexOf(row);
-            if (index < 0)
-                return;
-            int previous = index == 0 ? 0 : SortValue(order[index - 1]);
-            int following = index + 1 < order.Count ? SortValue(order[index + 1]) : int.MaxValue;
-            int current = SortValue(row);
-            bool copied = index > 0 && current == previous && current != 0;
-            if (current > 0 && !copied && current < following)
-                return;
-            int slot = previous + 1;
-            if (following <= slot)
-            {
-                DataTable table = row.Table;
-                Application.Current?.Dispatcher.BeginInvoke(new Action(() => ShiftCoverSort(table, row, slot)));
-                return;
-            }
-            _coverSortLock = true;
-            try
-            {
-                row["SortOrder"] = slot;
-            }
-            finally
-            {
-                _coverSortLock = false;
-            }
-        }
-
-        void ShiftCoverSort(DataTable table, DataRow row, int slot)
-        {
-            if (table == null || row == null || row.RowState == DataRowState.Detached)
-                return;
-            _coverSortLock = true;
-            try
-            {
-                List<DataRow> order = new List<DataRow>();
-                foreach (DataRow item in table.Rows)
-                {
-                    if (item == row || item.RowState == DataRowState.Deleted || item.RowState == DataRowState.Detached)
-                        continue;
-                    if (SortValue(item) >= slot)
-                        order.Add(item);
-                }
-                order.Sort((left, right) => SortValue(right).CompareTo(SortValue(left)));
-                foreach (DataRow item in order)
-                    item["SortOrder"] = SortValue(item) + 1;
-                row["SortOrder"] = slot;
-            }
-            finally
-            {
-                _coverSortLock = false;
-            }
-        }
-
-        void InsertCoverRow(bool budget)
-        {
-            DataTable table = budget ? _budgetCover : _actualCover;
-            if (table == null)
-                return;
-            LiveGridControl grid = FCtrl(budget ? "BudgetCoverGrid" : "ActualCoverGrid") as LiveGridControl;
-            List<DataRow> order = new List<DataRow>();
-            foreach (DataRow item in table.Rows)
-            {
-                if (item.RowState == DataRowState.Deleted || item.RowState == DataRowState.Detached)
-                    continue;
-                order.Add(item);
-            }
-            DataRow current = null;
-            DataRowView view = grid == null ? null : grid.CurrentItem as DataRowView;
-            if (view != null && view.Row != null && view.Row.Table == table
-                && view.Row.RowState != DataRowState.Deleted && view.Row.RowState != DataRowState.Detached)
-                current = view.Row;
-            int index = current == null ? order.Count : order.IndexOf(current) + 1;
-            if (index < 0)
-                index = order.Count;
-            int previous = index == 0 ? 0 : SortValue(order[index - 1]);
-            int slot = previous + 1;
-            _coverSortLock = true;
-            try
-            {
-                List<DataRow> shift = new List<DataRow>();
-                foreach (DataRow item in order)
-                {
-                    if (SortValue(item) >= slot)
-                        shift.Add(item);
-                }
-                shift.Sort((left, right) => SortValue(right).CompareTo(SortValue(left)));
-                foreach (DataRow item in shift)
-                    item["SortOrder"] = SortValue(item) + 1;
-                DataRow row = table.NewRow();
-                row["SortOrder"] = slot;
-                row["InUse"] = true;
-                if (current != null)
-                {
-                    row["Kind"] = current["Kind"];
-                    row["Section"] = current["Section"];
-                    row["YearRule"] = current["YearRule"];
-                    row["IncludeInTotal"] = current["IncludeInTotal"];
-                }
-                int tableIndex = current == null ? table.Rows.Count : table.Rows.IndexOf(current) + 1;
-                if (tableIndex < 0 || tableIndex > table.Rows.Count)
-                    tableIndex = table.Rows.Count;
-                table.Rows.InsertAt(row, tableIndex);
-            }
-            finally
-            {
-                _coverSortLock = false;
-            }
-        }
-
-        static int SortValue(DataRow row)
-        {
-            if (row == null || row.RowState == DataRowState.Deleted || row.RowState == DataRowState.Detached)
-                return 0;
-            if (!row.Table.Columns.Contains("SortOrder") || row.IsNull("SortOrder"))
-                return 0;
-            int number;
-            if (int.TryParse(Convert.ToString(row["SortOrder"]), out number))
-                return number;
-            return 0;
-        }
+        bool _coverLookupQueued;
 
         void OnCoverFieldSourceChanged(object sender, EventArgs e)
         {
-            RefreshCoverFieldLookups();
+            if (_coverLookupQueued)
+                return;
+            _coverLookupQueued = true;
+            Dispatcher dispatcher = Application.Current == null ? null : Application.Current.Dispatcher;
+            if (dispatcher == null)
+            {
+                _coverLookupQueued = false;
+                RefreshCoverFieldLookups();
+                return;
+            }
+            dispatcher.BeginInvoke(new Action(() =>
+            {
+                _coverLookupQueued = false;
+                RefreshCoverFieldLookups();
+            }), DispatcherPriority.Background);
         }
 
         void RefreshCoverFieldLookups()
         {
-            SetCoverFieldLookup("BudgetCoverFieldList", _budgetCover);
-            SetCoverFieldLookup("ActualCoverFieldList", _actualCover);
+            EnsureCoverFieldGroupList();
+            SetCoverFieldLookup("BudgetCoverFieldList", _coverTitles, false, "Title", null);
+            SetCoverFieldLookup("ActualCoverFieldList", _actualCover, true, "Name", _coverTitles);
+            BindCoverFieldColumns();
         }
 
-        void SetCoverFieldLookup(string name, DataTable table)
+        void BindCoverFieldColumns()
+        {
+            LiveGridControl grid = FCtrl("CoverFieldGrid") as LiveGridControl;
+            if (grid == null || grid.Columns == null)
+                return;
+            foreach (GridColumn column in grid.Columns)
+                RestoreCoverChoices(column);
+        }
+
+        void FillEmptyGroups()
+        {
+            if (_coverFields == null)
+                return;
+            foreach (DataRow row in CurrentRows(_coverFields))
+            {
+                if (Cell(row, "Group").Length > 0)
+                    continue;
+                row["Group"] = DefaultCoverGroup(row);
+            }
+        }
+
+        static string DefaultCoverGroup(DataRow row)
+        {
+            string code = Cell(row, "Code");
+            if (code.Length > 0)
+                return CoverListGroup(code, Cell(row, "Name"));
+            string marker = Cell(row, "Marker");
+            if (string.Equals(marker, "Gelirler", StringComparison.OrdinalIgnoreCase))
+                return "Gelir";
+            if (string.Equals(marker, "Giderler", StringComparison.OrdinalIgnoreCase))
+                return "Gider";
+            if (string.Equals(marker, "Hizmet", StringComparison.OrdinalIgnoreCase) || string.Equals(marker, "Döviz", StringComparison.OrdinalIgnoreCase))
+                return "Baslik";
+            return "";
+        }
+
+        void KeepCoverChoice(DataRow row, string field, string group)
+        {
+            group = NormalizeGroup(group);
+            string code = Cell(row, field);
+            if (CoverChoiceInGroup(field, code, group))
+                return;
+            row[field] = "";
+        }
+
+        const string CoverFieldGroupListName = "CoverFieldGroupList";
+        List<CoverPick> _budgetCoverPicks = new List<CoverPick>();
+        List<CoverPick> _actualCoverPicks = new List<CoverPick>();
+        readonly Dictionary<string, DataTable> _coverChoiceTables = new Dictionary<string, DataTable>(StringComparer.Ordinal);
+
+        sealed class CoverPick
+        {
+            public string Code;
+            public string Text;
+            public string Group;
+            public int Order;
+        }
+
+        void SetCoverFieldLookup(string name, DataTable table, bool includeCostCodes, string labelColumn, DataTable extraTitles)
         {
             if (Lists == null)
                 return;
-            List<string> displays = new List<string>();
-            List<string> values = new List<string>();
+            List<CoverPick> picks = new List<CoverPick>();
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            displays.Add("");
-            values.Add("");
             seen.Add("");
             if (table != null)
             {
                 foreach (DataRow row in CurrentRows(table))
                 {
-                    string code = Cell(row, "Code");
-                    if (code.Length == 0 || !seen.Add(code))
+                    if (CoverHeaderRow(row))
                         continue;
-                    string label = Cell(row, "Name");
-                    displays.Add(label.Length == 0 ? code : code + " — " + label);
-                    values.Add(code);
+                    TakeCoverPick(picks, seen, Cell(row, "Code"), Cell(row, labelColumn));
                 }
             }
+            if (includeCostCodes && _coverFields != null)
+            {
+                foreach (DataRow row in CurrentRows(_coverFields))
+                {
+                    if (!string.Equals(Cell(row, "Marker"), "MASRAFYERİ", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    TakeCoverPick(picks, seen, Cell(row, "Code"), Cell(row, "Name"));
+                }
+            }
+            if (extraTitles != null)
+            {
+                foreach (DataRow row in CurrentRows(extraTitles))
+                    TakeCoverPick(picks, seen, Cell(row, "Code"), Cell(row, "Title"));
+            }
+            if (_coverFields != null)
+            {
+                foreach (DataRow row in CurrentRows(_coverFields))
+                {
+                    string code = Cell(row, "Code");
+                    string label = Cell(row, "Name");
+                    if (!StatementLine(code, label))
+                        continue;
+                    TakeCoverPick(picks, seen, code, label);
+                }
+            }
+            AddFormulaPicks(picks, seen);
+            picks.Sort(CompareCoverPick);
+            if (name == "BudgetCoverFieldList")
+                _budgetCoverPicks = picks;
+            else if (name == "ActualCoverFieldList")
+                _actualCoverPicks = picks;
+            DataTable choices;
+            if (!_coverChoiceTables.TryGetValue(name, out choices))
+            {
+                choices = new DataTable();
+                choices.Columns.Add("Display", typeof(string));
+                choices.Columns.Add("Value", typeof(string));
+                choices.Columns.Add("Group", typeof(string));
+                _coverChoiceTables[name] = choices;
+            }
+            choices.BeginLoadData();
+            choices.Rows.Clear();
+            choices.Rows.Add("", "", "");
+            List<string> displays = new List<string>();
+            List<string> values = new List<string>();
+            displays.Add("");
+            values.Add("");
+            foreach (CoverPick pick in picks)
+            {
+                choices.Rows.Add(pick.Text, pick.Code, pick.Group ?? "");
+                displays.Add(pick.Text);
+                values.Add(pick.Code);
+            }
+            choices.EndLoadData();
             if (Lists.Contains(name))
                 Lists.ClearValues(name);
             Lists.AddLookupList(name, "Display", typeof(string), displays.ToArray(), "Value", typeof(string), values.ToArray());
+        }
+
+        void AddFormulaPicks(List<CoverPick> picks, HashSet<string> seen)
+        {
+            if (_formulas != null)
+            {
+                foreach (DataRow row in CurrentRows(_formulas))
+                    TakeCoverPick(picks, seen, Cell(row, "Code"), Cell(row, "Name"));
+            }
+            foreach (CoverRowXml.Row line in CatalogFormulas())
+                TakeCoverPick(picks, seen, line.Code, line.Name);
+            foreach (BudgetReportFormulaSeed.Row line in BudgetReportFormulaSeed.Defaults)
+            {
+                if (line == null)
+                    continue;
+                TakeCoverPick(picks, seen, line.Code, line.Name);
+            }
+        }
+
+        void EnsureCoverFieldGroupList()
+        {
+            if (Lists == null || Lists.Contains(CoverFieldGroupListName))
+                return;
+            Lists.AddLookupList(CoverFieldGroupListName, "Display", typeof(string),
+                new object[] { "Başlık Alanları", "Gelirler", "Giderler", "Toplamlar" },
+                "Value", typeof(string),
+                new object[] { "Baslik", "Gelir", "Gider", "Toplam" });
+        }
+
+        static string NormalizeGroup(string group)
+        {
+            if (string.Equals(group, "Baslik", StringComparison.OrdinalIgnoreCase) || string.Equals(group, "Başlık Alanları", StringComparison.OrdinalIgnoreCase))
+                return "Baslik";
+            if (string.Equals(group, "Gelir", StringComparison.OrdinalIgnoreCase) || string.Equals(group, "Gelirler", StringComparison.OrdinalIgnoreCase))
+                return "Gelir";
+            if (string.Equals(group, "Gider", StringComparison.OrdinalIgnoreCase) || string.Equals(group, "Giderler", StringComparison.OrdinalIgnoreCase))
+                return "Gider";
+            if (string.Equals(group, "Toplam", StringComparison.OrdinalIgnoreCase) || string.Equals(group, "Toplamlar", StringComparison.OrdinalIgnoreCase))
+                return "Toplam";
+            return group ?? "";
+        }
+
+        DataTable CoverChoiceTable(string name)
+        {
+            if (string.IsNullOrEmpty(name))
+                return null;
+            DataTable table;
+            return _coverChoiceTables.TryGetValue(name, out table) ? table : null;
+        }
+
+        bool CoverChoiceInGroup(string fieldName, string code, string group)
+        {
+            if (code.Length == 0)
+                return true;
+            List<CoverPick> picks = fieldName == "ActualField" ? _actualCoverPicks : _budgetCoverPicks;
+            if (picks == null)
+                return false;
+            foreach (CoverPick pick in picks)
+            {
+                if (!string.Equals(pick.Code, code, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                return string.Equals(pick.Group, group, StringComparison.Ordinal);
+            }
+            return false;
+        }
+
+        void RestoreCoverChoices(GridColumn column)
+        {
+            if (column == null || Lists == null)
+                return;
+            string listName = column.FieldName == "ActualField" ? "ActualCoverFieldList" : column.FieldName == "BudgetField" ? "BudgetCoverFieldList" : null;
+            DataTable choices = CoverChoiceTable(listName);
+            if (choices == null)
+                return;
+            ComboBoxEditSettings combo = column.EditSettings as ComboBoxEditSettings;
+            if (combo == null)
+            {
+                combo = new ComboBoxEditSettings();
+                column.EditSettings = combo;
+            }
+            if (!ReferenceEquals(combo.ItemsSource, choices))
+                combo.ItemsSource = choices;
+            combo.DisplayMember = "Display";
+            combo.ValueMember = "Value";
+            combo.IsTextEditable = column.FieldName == "ActualField";
+        }
+
+        static void TakeCoverPick(List<CoverPick> picks, HashSet<string> seen, string code, string label)
+        {
+            if (code.Length == 0 || !seen.Add(code))
+                return;
+            if (string.Equals(code, "GELIR_HDR", StringComparison.OrdinalIgnoreCase) || string.Equals(code, "GIDER_HDR", StringComparison.OrdinalIgnoreCase))
+                return;
+            string group = CoverListGroup(code, label);
+            picks.Add(new CoverPick
+            {
+                Code = code,
+                Text = label.Length == 0 ? code : code + " — " + label,
+                Group = group,
+                Order = CoverListOrder(group, code)
+            });
+        }
+
+        static bool CoverHeaderRow(DataRow row)
+        {
+            if (row == null || !row.Table.Columns.Contains("Kind"))
+                return false;
+            return string.Equals(Cell(row, "Kind"), BudgetReportLineKinds.Header, StringComparison.OrdinalIgnoreCase);
+        }
+
+        static string CoverListGroup(string code, string name)
+        {
+            if (HeadingCode(code))
+                return "Baslik";
+            if (CoverRowTitle.PageOf(code) == "Gelir")
+                return "Gelir";
+            if (TotalCode(code, name))
+                return "Toplam";
+            return "Gider";
+        }
+
+        static bool HeadingCode(string code)
+        {
+            if (CoverRowTitle.PageOf(code) == "Baslik")
+                return true;
+            return string.Equals(code, "EUR", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(code, "Aylık Yıkama KG", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(code, "Aylık Yıkama Kg", StringComparison.OrdinalIgnoreCase);
+        }
+
+        static bool TotalCode(string code, string name)
+        {
+            if (code.EndsWith("TOP", StringComparison.OrdinalIgnoreCase))
+                return true;
+            if ((name ?? "").IndexOf("Toplam", StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+            return FormulaRank(code) >= 0;
+        }
+
+        static int CoverListOrder(string group, string code)
+        {
+            if (group == "Baslik")
+            {
+                if (string.Equals(code, "TONAJ", StringComparison.OrdinalIgnoreCase) || string.Equals(code, "Aylık Yıkama KG", StringComparison.OrdinalIgnoreCase) || string.Equals(code, "Aylık Yıkama Kg", StringComparison.OrdinalIgnoreCase))
+                    return 0;
+                return 1;
+            }
+            if (group == "Gelir")
+            {
+                int gl = NumberSuffix(code, "GL");
+                if (gl >= 0)
+                    return 1000 + gl;
+                int gd = NumberSuffix(code, "GD");
+                if (gd >= 0)
+                    return 2000 + gd;
+                return 9000;
+            }
+            if (group == "Toplam")
+            {
+                int rank = FormulaRank(code);
+                return rank >= 0 ? rank : 10000;
+            }
+            if (code.StartsWith("KP", StringComparison.OrdinalIgnoreCase))
+                return 1000;
+            if (code.StartsWith("GÇ", StringComparison.OrdinalIgnoreCase) || code.StartsWith("GC", StringComparison.OrdinalIgnoreCase))
+                return 2000;
+            if (code.Length > 0 && char.IsDigit(code[0]))
+                return 3000;
+            return 1500;
+        }
+
+        static int CompareCoverPick(CoverPick left, CoverPick right)
+        {
+            int group = CoverGroupRank(left.Group).CompareTo(CoverGroupRank(right.Group));
+            if (group != 0)
+                return group;
+            int order = left.Order.CompareTo(right.Order);
+            if (order != 0)
+                return order;
+            return string.Compare(left.Code, right.Code, StringComparison.OrdinalIgnoreCase);
+        }
+
+        static int CoverGroupRank(string group)
+        {
+            if (group == "Baslik")
+                return 0;
+            if (group == "Gelir")
+                return 1;
+            if (group == "Gider")
+                return 2;
+            return 3;
+        }
+
+        static int NumberSuffix(string code, string prefix)
+        {
+            if (code.Length <= prefix.Length || !code.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                return -1;
+            int number = 0;
+            for (int i = prefix.Length; i < code.Length; i++)
+            {
+                if (!char.IsDigit(code[i]))
+                    return -1;
+                number = number * 10 + (code[i] - '0');
+            }
+            return number;
+        }
+
+        static List<CoverRowXml.Row> _catalogFormulas;
+
+        static List<CoverRowXml.Row> CatalogFormulas()
+        {
+            if (_catalogFormulas != null)
+                return _catalogFormulas;
+            _catalogFormulas = new List<CoverRowXml.Row>();
+            foreach (CoverRowXml.Row line in CoverRowXml.Catalog())
+            {
+                if (line == null || !string.Equals(line.Kind, BudgetReportLineKinds.Formula, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                _catalogFormulas.Add(line);
+            }
+            return _catalogFormulas;
+        }
+
+        static Dictionary<string, int> _formulaRank;
+
+        static int FormulaRank(string code)
+        {
+            if (_formulaRank == null)
+            {
+                _formulaRank = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                int rank = 0;
+                foreach (CoverRowXml.Row line in CatalogFormulas())
+                {
+                    if (line == null || line.Code.Length == 0 || _formulaRank.ContainsKey(line.Code))
+                        continue;
+                    _formulaRank.Add(line.Code, rank++);
+                }
+                foreach (BudgetReportFormulaSeed.Row line in BudgetReportFormulaSeed.Defaults)
+                {
+                    if (line == null || line.Code.Length == 0 || _formulaRank.ContainsKey(line.Code))
+                        continue;
+                    _formulaRank.Add(line.Code, rank++);
+                }
+            }
+            int found;
+            return _formulaRank.TryGetValue(code, out found) ? found : -1;
+        }
+
+        void WireTitlePage(string gridName, string page, byte side)
+        {
+            LiveGridControl grid = FCtrl(gridName) as LiveGridControl;
+            TableView view = grid == null ? null : grid.View as TableView;
+            if (view == null)
+                return;
+            grid.Tag = page + "|" + side.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            view.InitNewRow -= OnTitleNewRow;
+            view.InitNewRow += OnTitleNewRow;
+        }
+
+        void OnTitleNewRow(object sender, InitNewRowEventArgs e)
+        {
+            TableView view = sender as TableView;
+            LiveGridControl grid = view == null ? null : view.DataControl as LiveGridControl;
+            string tag = grid == null ? null : grid.Tag as string;
+            if (grid == null || string.IsNullOrEmpty(tag))
+                return;
+            string[] parts = tag.Split('|');
+            byte side;
+            if (parts.Length != 2 || !byte.TryParse(parts[1], out side))
+                return;
+            grid.SetCellValue(e.RowHandle, "Page", parts[0]);
+            grid.SetCellValue(e.RowHandle, "Side", side);
+            grid.SetCellValue(e.RowHandle, "InUse", true);
+        }
+
+        void LoadCoverTitles()
+        {
+            string error;
+            _coverTitles = CoverRowTitle.Table(CoverRowTitle.Load(TitleCompanyId(), out error));
+            if (!string.IsNullOrEmpty(error))
+                SysMng.ActWndMng.ShowMsg(error, ConstantStr.Warning);
+            EnsureCoverPages();
+            _coverTitles.ColumnChanged += OnTitleColumnChanged;
+            BindTitleViews();
+            RefreshCoverFieldLookups();
+        }
+
+        void EnsureCoverPages()
+        {
+            if (_coverTitles == null)
+                return;
+            foreach (CoverRowXml.Row line in CoverRowXml.Catalog())
+            {
+                if (line == null || string.IsNullOrWhiteSpace(line.Code))
+                    continue;
+                string page = CoverRowTitle.PageOf(line.Code);
+                if (page == "Gider")
+                    continue;
+                EnsureTitle(line.Code, line.Name, page, page == "Gelir" ? BudgetManagementConsts.CDTypeIncome : BudgetManagementConsts.CDTypeExpense);
+            }
+            foreach (DataRow row in CurrentRows(_coverTitles))
+            {
+                string page = CoverRowTitle.PageOf(Cell(row, "Code"));
+                row["Page"] = page;
+                if (page == "Gelir")
+                    row["Side"] = BudgetManagementConsts.CDTypeIncome;
+            }
+        }
+
+        void EnsureTitle(string code, string title, string page, byte side)
+        {
+            foreach (DataRow row in CurrentRows(_coverTitles))
+            {
+                if (string.Equals(Cell(row, "Code"), code, StringComparison.OrdinalIgnoreCase))
+                    return;
+            }
+            DataRow data = _coverTitles.NewRow();
+            data["Code"] = code;
+            data["Title"] = title ?? "";
+            data["Page"] = page;
+            data["Side"] = side;
+            data["InUse"] = true;
+            data["SortOrder"] = (_coverTitles.Rows.Count + 1) * 10;
+            _coverTitles.Rows.Add(data);
+        }
+
+        void BindTitleViews()
+        {
+            CoverTitleExpenseView = FilterTitles("Gider");
+            CoverTitleIncomeView = FilterTitles("Gelir");
+            CoverTitleHeadingView = FilterTitles("Baslik");
+            OnPropertyChanged(nameof(CoverTitleExpenseView));
+            OnPropertyChanged(nameof(CoverTitleIncomeView));
+            OnPropertyChanged(nameof(CoverTitleHeadingView));
+        }
+
+        bool _titlePageLock;
+
+        void OnTitleColumnChanged(object sender, DataColumnChangeEventArgs e)
+        {
+            if (_titlePageLock || e == null || e.Column == null || e.Column.ColumnName != "Code")
+                return;
+            string code = Cell(e.Row, "Code");
+            if (code.Length == 0)
+                return;
+            string page = CoverRowTitle.PageOf(code);
+            _titlePageLock = true;
+            e.Row["Page"] = page;
+            if (page == "Gelir")
+                e.Row["Side"] = BudgetManagementConsts.CDTypeIncome;
+            _titlePageLock = false;
+        }
+
+        void BindTotalTitles()
+        {
+            CoverTitleTotalView = _formulas == null ? null : new DataView(_formulas) { Sort = "SortOrder, Code" };
+            OnPropertyChanged(nameof(CoverTitleTotalView));
+        }
+
+        DataView FilterTitles(string page)
+        {
+            if (_coverTitles == null)
+                return null;
+            return new DataView(_coverTitles)
+            {
+                RowFilter = "Page = '" + page + "'",
+                Sort = "SortOrder, Code"
+            };
+        }
+
+        bool StoreCoverTitles()
+        {
+            string error = CoverRowTitle.Save(TitleCompanyId(), BudgetDb.UserId, TitleWorkplaceId(), _coverTitles);
+            if (!string.IsNullOrEmpty(error))
+            {
+                SysMng.ActWndMng.ShowMsg(error, ConstantStr.Warning);
+                return false;
+            }
+            LoadCoverTitles();
+            BudgetLookups.RefreshMainGroups(Lists);
+            if (ActiveSession?.LookupList != null)
+                BudgetLookups.RefreshMainGroups(ActiveSession.LookupList);
+            return true;
+        }
+
+        int TitleCompanyId()
+        {
+            return ParameterCompanyId ?? BudgetDb.CompanyId;
+        }
+
+        int TitleWorkplaceId()
+        {
+            return ActiveSession?.Workplace?.RecId ?? 0;
         }
 
         void LoadCoverFields()
@@ -1546,12 +2273,322 @@ UPDATE Erp_BudgetReportTotal SET IsDeleted=1, DeletedAt=GETDATE(), DeletedBy=@Us
             _coverFields = CoverFieldMap.Table(CoverFieldMap.Open(BudgetManagementParameters.CoverFieldMapXml, out error));
             if (!string.IsNullOrEmpty(error))
                 SysMng.ActWndMng.ShowMsg(error, ConstantStr.Warning);
+            FillEmptyGroups();
+            if (_coverFields != null)
+                _coverFields.AcceptChanges();
+            ApplyCostCenterReportCards();
             OnPropertyChanged(nameof(CoverFieldView));
+            RefreshCoverFieldLookups();
+        }
+
+        bool _applyingReportCards;
+
+        void OfferReportCard(int rowHandle)
+        {
+            LiveGridControl grid = FCtrl("CoverFieldGrid") as LiveGridControl;
+            DataRowView item = grid == null ? null : grid.GetRow(rowHandle) as DataRowView;
+            DataRow row = item == null ? null : item.Row;
+            if (row == null || row.RowState == DataRowState.Deleted || row.RowState == DataRowState.Detached)
+                return;
+            if (!string.Equals(Cell(row, "Marker"), "MASRAFYERİ", StringComparison.OrdinalIgnoreCase))
+                return;
+            string reportCode = Cell(row, "BudgetField");
+            if (reportCode.Length == 0 || !CoverTitleCodes().Contains(reportCode))
+                return;
+            string costCode = Cell(row, "Code");
+            long reportId = CoverTitleId(reportCode);
+            if (costCode.Length == 0 || reportId <= 0)
+                return;
+            List<long> emptyCards = EmptyCostCenters(costCode);
+            if (emptyCards.Count == 0)
+                return;
+            string title = CoverTitleText(reportCode);
+            string shown = title.Length == 0 ? reportCode : reportCode + " — " + title;
+            string question = SLanguage.GetString("Masraf yeri kartında Bütçe Rapor Kartı boş. Seçilen Kapak Rapor Satırı masraf yeri kartına yazılsın mı?")
+                + "\n" + Cell(row, "Name") + "  →  " + shown;
+            if (SysMng.ActWndMng.ShowMsgYesNo(question, ConstantStr.Warning) != Sentez.Common.InformationMessages.MessageBoxResult.Yes)
+                return;
+            foreach (long id in emptyCards)
+            {
+                string error = BudgetDb.Execute(@"
+UPDATE Erp_CostCenter
+SET BudgetReportId = @Report
+WHERE RecId = @Id AND CompanyId = @C AND ISNULL(IsDeleted, 0) = 0 AND ISNULL(BudgetReportId, 0) = 0",
+                    BudgetDb.Args("Report", reportId, "Id", id, "C", TitleCompanyId()));
+                if (!string.IsNullOrEmpty(error))
+                {
+                    SysMng.ActWndMng.ShowMsg(error, ConstantStr.Warning);
+                    return;
+                }
+            }
+        }
+
+        List<long> EmptyCostCenters(string costCode)
+        {
+            List<long> ids = new List<long>();
+            int companyId = TitleCompanyId();
+            if (companyId <= 0 || string.IsNullOrWhiteSpace(costCode))
+                return ids;
+            DataTable cards;
+            try
+            {
+                cards = BudgetDb.Query("EmptyCostCenterReport", @"
+SELECT RecId, LTRIM(RTRIM(ISNULL(CostCenterCode, N''))) AS Code
+FROM Erp_CostCenter WITH (NOLOCK)
+WHERE CompanyId = @C AND ISNULL(IsDeleted, 0) = 0 AND ISNULL(BudgetReportId, 0) = 0",
+                    BudgetDb.Args("C", companyId));
+            }
+            catch
+            {
+                return ids;
+            }
+            string bare = BareCode(costCode);
+            foreach (DataRow card in cards.Rows)
+            {
+                string code = Cell(card, "Code");
+                if (!string.Equals(code, costCode, StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(BareCode(code), bare, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                long id;
+                if (long.TryParse(Cell(card, "RecId"), out id) && id > 0)
+                    ids.Add(id);
+            }
+            return ids;
+        }
+
+        static string BareCode(string code)
+        {
+            string bare = (code ?? "").Trim().TrimStart('0');
+            return bare.Length == 0 ? "0" : bare;
+        }
+
+        long CoverTitleId(string code)
+        {
+            if (_coverTitles == null)
+                return 0;
+            foreach (DataRow row in CurrentRows(_coverTitles))
+            {
+                if (!string.Equals(Cell(row, "Code"), code, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                long id;
+                if (long.TryParse(Cell(row, "RecId"), out id))
+                    return id;
+            }
+            return 0;
+        }
+
+        string CoverTitleText(string code)
+        {
+            if (_coverTitles == null)
+                return "";
+            foreach (DataRow row in CurrentRows(_coverTitles))
+            {
+                if (string.Equals(Cell(row, "Code"), code, StringComparison.OrdinalIgnoreCase))
+                    return Cell(row, "Title");
+            }
+            return "";
+        }
+
+        void ApplyCostCenterReportCards()
+        {
+            if (_coverFields == null)
+                return;
+            int companyId = TitleCompanyId();
+            if (companyId <= 0)
+                return;
+            _applyingReportCards = true;
+            try
+            {
+                ApplyCostCenterReportCardsCore(companyId);
+            }
+            finally
+            {
+                _applyingReportCards = false;
+            }
+        }
+
+        void ApplyCostCenterReportCardsCore(int companyId)
+        {
+            DataTable cards;
+            try
+            {
+                cards = BudgetDb.Query("CostCenterReportCard", @"
+SELECT LTRIM(RTRIM(ISNULL(c.CostCenterCode, N''))) AS Code,
+       LTRIM(RTRIM(ISNULL(g.BudgetGroupCode, N''))) AS ReportCode
+FROM Erp_CostCenter c WITH (NOLOCK)
+INNER JOIN Erp_BudgetMainGroup g WITH (NOLOCK)
+    ON g.RecId = c.BudgetReportId AND ISNULL(g.IsDeleted, 0) = 0
+WHERE c.CompanyId = @C AND ISNULL(c.IsDeleted, 0) = 0
+  AND ISNULL(c.BudgetReportId, 0) <> 0",
+                    BudgetDb.Args("C", companyId));
+            }
+            catch
+            {
+                return;
+            }
+            Dictionary<string, string> byCode = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (DataRow card in cards.Rows)
+            {
+                string code = Cell(card, "Code");
+                string report = Cell(card, "ReportCode");
+                if (code.Length == 0 || report.Length == 0)
+                    continue;
+                byCode[code] = report;
+                string bare = code.TrimStart('0');
+                if (bare.Length == 0)
+                    bare = "0";
+                if (!byCode.ContainsKey(bare))
+                    byCode[bare] = report;
+            }
+            HashSet<string> titles = CoverTitleCodes();
+            foreach (DataRow row in CurrentRows(_coverFields))
+            {
+                if (!string.Equals(Cell(row, "Marker"), "MASRAFYERİ", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                string current = Cell(row, "BudgetField");
+                if (current.Length > 0 && titles.Contains(current))
+                    continue;
+                string code = Cell(row, "Code");
+                string report;
+                if (!byCode.TryGetValue(code, out report))
+                {
+                    string bare = code.TrimStart('0');
+                    if (bare.Length == 0)
+                        bare = "0";
+                    if (!byCode.TryGetValue(bare, out report))
+                        continue;
+                }
+                if (titles.Count > 0 && !titles.Contains(report))
+                    continue;
+                if (!string.Equals(current, report, StringComparison.OrdinalIgnoreCase))
+                    row["BudgetField"] = report;
+            }
+        }
+
+        HashSet<string> CoverTitleCodes()
+        {
+            HashSet<string> codes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (_coverTitles == null)
+                return codes;
+            foreach (DataRow row in CurrentRows(_coverTitles))
+            {
+                string code = Cell(row, "Code");
+                if (code.Length > 0)
+                    codes.Add(code);
+            }
+            return codes;
         }
 
         string ValidateCoverFields()
         {
-            return CoverFieldMap.Validate(_coverFields, CoverCodes(_budgetCover), CoverCodes(_actualCover));
+            List<string> budget = CoverCodes(_budgetCover);
+            List<string> actual = CoverCodes(_actualCover);
+            foreach (string code in CoverTitleCodes())
+            {
+                budget.Add(code);
+                actual.Add(code);
+            }
+            foreach (string code in StatementCodes())
+            {
+                budget.Add(code);
+                actual.Add(code);
+            }
+            foreach (string code in FormulaCodes())
+            {
+                budget.Add(code);
+                actual.Add(code);
+            }
+            return CoverFieldMap.Validate(_coverFields, budget, actual);
+        }
+
+        static bool StatementLine(string code, string name)
+        {
+            string key = (code ?? "").Trim();
+            if (key.Length == 0)
+                return false;
+            if (key.StartsWith("GL", StringComparison.OrdinalIgnoreCase) || key.StartsWith("GD", StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (key.EndsWith("TOP", StringComparison.OrdinalIgnoreCase))
+                return true;
+            return (name ?? "").IndexOf("Toplam", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        List<string> FormulaCodes()
+        {
+            List<string> codes = new List<string>();
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (_formulas != null)
+            {
+                foreach (DataRow row in CurrentRows(_formulas))
+                {
+                    string code = Cell(row, "Code");
+                    if (code.Length > 0 && seen.Add(code))
+                        codes.Add(code);
+                }
+            }
+            foreach (CoverRowXml.Row line in CatalogFormulas())
+            {
+                if (line == null || string.IsNullOrEmpty(line.Code) || !seen.Add(line.Code))
+                    continue;
+                codes.Add(line.Code);
+            }
+            foreach (BudgetReportFormulaSeed.Row line in BudgetReportFormulaSeed.Defaults)
+            {
+                if (line == null || string.IsNullOrEmpty(line.Code) || !seen.Add(line.Code))
+                    continue;
+                codes.Add(line.Code);
+            }
+            return codes;
+        }
+
+        List<string> StatementCodes()
+        {
+            List<string> codes = new List<string>();
+            if (_coverFields == null)
+                return codes;
+            foreach (DataRow row in CurrentRows(_coverFields))
+            {
+                string code = Cell(row, "Code");
+                if (StatementLine(code, Cell(row, "Name")))
+                    codes.Add(code);
+            }
+            return codes;
+        }
+
+        void CopyBudgetCoverFields()
+        {
+            LiveGridControl fields = FCtrl("CoverFieldGrid") as LiveGridControl;
+            TableView view = fields == null ? null : fields.View as TableView;
+            if (view != null)
+            {
+                view.CommitEditing();
+                view.CloseEditor();
+            }
+            if (_coverFields == null)
+                return;
+            int copied = 0;
+            int locked = 0;
+            foreach (DataRow row in CurrentRows(_coverFields))
+            {
+                string budget = Cell(row, "BudgetField");
+                if (budget.Length == 0)
+                    continue;
+                if (LockedOf(row))
+                {
+                    locked++;
+                    continue;
+                }
+                if (string.Equals(Cell(row, "ActualField"), budget, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                row["ActualField"] = budget;
+                copied++;
+            }
+            string message = copied.ToString(System.Globalization.CultureInfo.InvariantCulture) + " " + SLanguage.GetString("satırın bütçe kapak alanı fiili alana yazıldı.");
+            if (locked > 0)
+                message += " " + locked.ToString(System.Globalization.CultureInfo.InvariantCulture) + " " + SLanguage.GetString("kilitli satır durdu.");
+            if (copied == 0 && locked == 0)
+                message = SLanguage.GetString("Kopyalanacak dolu bütçe kapak alanı yok.");
+            SysMng.ActWndMng.ShowMsg(message, ConstantStr.Warning);
         }
 
         void StoreCoverFields()
@@ -1587,6 +2624,25 @@ UPDATE Erp_BudgetReportTotal SET IsDeleted=1, DeletedAt=GETDATE(), DeletedBy=@Us
                 return;
             BudgetManagementParameters.BudgetCoverRowXml = CoverRowXml.Write(CoverRowXml.FromTable(_budgetCover), CoverRowXml.Budget);
             BudgetManagementParameters.ActualCoverRowXml = CoverRowXml.Write(CoverRowXml.FromTable(_actualCover), CoverRowXml.Actual);
+        }
+
+        string ReplaceBudgetCoverParameter()
+        {
+            if (BudgetManagementParameters == null)
+                return null;
+            int companyId = ParameterCompanyId ?? BudgetDb.CompanyId;
+            string label = BudgetManagementParameters.FieldLabel(28) ?? "Bütçe Kapak Satır Tanımı";
+            return BudgetDb.Execute(@"
+DELETE FROM Erp_Parameter
+ WHERE PrmGroup = @Group AND PrmId = 28
+   AND ((@Company IS NULL AND CompanyId IS NULL) OR (@Company IS NOT NULL AND (CompanyId = @Company OR CompanyId IS NULL)));
+INSERT INTO Erp_Parameter (PrmGroup, PrmId, CompanyId, WorkplaceId, PrmValue, Explanation, IsDeleted, InsertedAt)
+VALUES (@Group, 28, @Company, NULL, @Value, @Explanation, 0, GETDATE());",
+                BudgetDb.Args(
+                    "Group", (int)Modules.ExternalModule37,
+                    "Company", BudgetDb.DbValue(companyId),
+                    "Value", BudgetManagementParameters.BudgetCoverRowXml ?? "",
+                    "Explanation", SLanguage.GetString(label)));
         }
 
         List<DataRow> CurrentFormulaRows()

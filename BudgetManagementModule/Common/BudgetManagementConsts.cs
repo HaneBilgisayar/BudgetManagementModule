@@ -18,6 +18,8 @@ namespace BudgetManagementModule.Common
         public const short ForexBudgetType = 10;
         /// <summary>Sabit kıymet bütçesi. Numara SKB0yyyyMM. Salt okunur tip listesindedir.</summary>
         public const short FixedAssetBudgetType = 33;
+        /// <summary>Bütçe kapak kartı. Masraf yeri kartındaki bütçe rapor kartı listesi bu tipi okur.</summary>
+        public const short CoverBudgetType = 50;
         public const short OtherBudgetType = 99;
 
         /// <summary>Bütçe departman kartı. Erp_Department.DepartmentType değeri.</summary>

@@ -51,6 +51,7 @@ namespace BudgetManagementModule.Services
             rows.Add(Money("GELIR_TOP", "GGTOP", "GELİRLER TOPLAMI", SumIncome(book, false), SumIncome(book, true)));
             rows.Add(Formula("BRUT_KG", "GGKG", "Brüt Gelir Kg", "PerKg"));
             rows.Add(Formula("SATIS_KG", "SFKG", "Satış Fiyat Kg", "PerKg"));
+            rows.Add(Formula("NET_GELIR", "NETGELIR", "Net Gelir", "Money"));
             rows.Add(Formula("NET_KG", "NETKG", "Net Gelir Kg", "PerKg"));
             rows.Add(Formula("FX_GELIR", "DVKG", "Döviz Gelir", "Fx"));
             rows.Add(Header("GIDER_HDR", "GİDERLER"));
@@ -367,6 +368,8 @@ namespace BudgetManagementModule.Services
             decimal[] kurA = MonthsOf(Find(rows, "KUR"), true);
             decimal[] satis = new decimal[13];
             decimal[] satisA = new decimal[13];
+            decimal[] netGelir = new decimal[13];
+            decimal[] netGelirA = new decimal[13];
             decimal[] net = new decimal[13];
             decimal[] netA = new decimal[13];
             decimal[] kar = new decimal[13];
@@ -379,6 +382,8 @@ namespace BudgetManagementModule.Services
             {
                 satis[month] = gelir[month] - gl13[month];
                 satisA[month] = gelirA[month] - gl13A[month];
+                netGelir[month] = gelir[month] - gd01[month] - gd02[month] - gd09[month];
+                netGelirA[month] = gelirA[month] - gd01A[month] - gd02A[month] - gd09A[month];
                 net[month] = satis[month] - gd01[month] - gd02[month];
                 netA[month] = satisA[month] - gd01A[month] - gd02A[month];
                 kar[month] = gelir[month] - gc[month];
@@ -393,6 +398,7 @@ namespace BudgetManagementModule.Services
             Set(rows, "EBITDA", ebitda, ebitdaA);
             Set(rows, "BRUT_KG", Per(gelir, kg), Per(gelirA, kgA));
             Set(rows, "SATIS_KG", Per(satis, kg), Per(satisA, kgA));
+            Set(rows, "NET_GELIR", netGelir, netGelirA);
             Set(rows, "NET_KG", Per(net, kg), Per(netA, kgA));
             Set(rows, "GIDER_KG", Per(gc, kg), Per(gcA, kgA));
             decimal[] amortHaric = new decimal[13];
@@ -411,7 +417,7 @@ namespace BudgetManagementModule.Services
             Set(rows, "FX_GIDER_KG", Per(MonthsOf(Find(rows, "EBITDA_KG"), false), kur), Per(MonthsOf(Find(rows, "EBITDA_KG"), true), kurA));
             Set(rows, "FX_GELIR", Per(MonthsOf(Find(rows, "SATIS_KG"), false), kur), Per(MonthsOf(Find(rows, "SATIS_KG"), true), kurA));
             Set(rows, "EBITDA_EUR", Per(ebitda, kur), Per(ebitdaA, kurA));
-            Set(rows, "EBITDA_PCT", Percent(ebitda, gelir), Percent(ebitdaA, gelirA));
+            Set(rows, "EBITDA_PCT", Percent(ebitda, netGelir), Percent(ebitdaA, netGelirA));
         }
 
         static decimal[] SumIncome(Book book, bool actual)
@@ -550,6 +556,7 @@ namespace BudgetManagementModule.Services
                 case "KUR": return "KUR";
                 case "BRUT_KG": return "GGTOP / Aylık Yıkama KG";
                 case "SATIS_KG": return "(GGTOP − GL13) / Aylık Yıkama KG";
+                case "NET_GELIR": return "GELIR_TOP − GD01 − GD02 − GD09";
                 case "NET_KG": return "(GGTOP − GL13 − GD01 − GD02) / Aylık Yıkama KG";
                 case "FX_GELIR": return "SFKG / KUR";
                 case "GIDER_KG": return "GÇTOP / Aylık Yıkama KG";
@@ -560,7 +567,7 @@ namespace BudgetManagementModule.Services
                 case "KAR_AMORT": return "GGTOP-(GÇTOP-GÇ32)";
                 case "EBITDA": return "AHKAR + GÇ33 + GÇ34 + GD03 + GD09 − GL13";
                 case "EBITDA_EUR": return "EBITDA / KUR";
-                case "EBITDA_PCT": return "EBITDA / GGTOP";
+                case "EBITDA_PCT": return "EBITDA / NETGELIR * 100";
                 default: return "";
             }
         }
@@ -613,6 +620,7 @@ namespace BudgetManagementModule.Services
             {
                 case "BRUT_KG": return "GGKG";
                 case "SATIS_KG": return "SFKG";
+                case "NET_GELIR": return "NETGELIR";
                 case "NET_KG": return "NETKG";
                 case "FX_GELIR": return "DVKG";
                 case "GIDER_KG": return "GÇKG";

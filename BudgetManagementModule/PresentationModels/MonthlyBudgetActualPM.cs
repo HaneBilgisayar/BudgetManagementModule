@@ -24,7 +24,7 @@ using Sentez.Common.Report;
 namespace BudgetManagementModule.PresentationModels
 {
     /// <summary>Aylık bütçe-fiili. Ay ve sekme fişi yeniden okumaz.</summary>
-    public sealed class MonthlyBudgetActualPM : BudgetPMBase
+    public class MonthlyBudgetActualPM : BudgetPMBase
     {
         const string GridName = "gridAylikBody";
 
@@ -37,7 +37,7 @@ namespace BudgetManagementModule.PresentationModels
 
         public ObservableCollection<MonthlyBudgetActualEngine.Tab> Tabs => _tabs;
         public ReportBase ActivePolicy => _policy;
-        public string Banner => BudgetTitle.Words(MonthlyBudgetActualEngine.Title(Year, _month, _selected?.Header, _selected == null || _selected.IsGroup));
+        public string Banner => BudgetTitle.Words(Heading(_selected == null || _selected.IsGroup, _selected?.Header));
 
         int _month = DateTime.Today.Month;
         public int SelectedMonth
@@ -113,7 +113,7 @@ namespace BudgetManagementModule.PresentationModels
         {
             base.Init();
             Year = BudgetSettings.WorkingYear;
-            PmTitle = Text(MonthlyBudgetActualEngine.Menu);
+            PmTitle = Text(ScreenMenu);
             EnsurePolicy();
         }
 
@@ -149,7 +149,7 @@ namespace BudgetManagementModule.PresentationModels
         {
             if (_policy != null)
                 return;
-            _policy = new MonthlyBudgetActualPolicy(_container);
+            _policy = CreatePolicy();
             _policy.LoadOptions();
             HashSet<RepOps> hooked = new HashSet<RepOps>();
             _policy.VisitAllOptions(ops =>
@@ -202,7 +202,7 @@ namespace BudgetManagementModule.PresentationModels
         void Load(bool reload = false)
         {
             if (reload)
-                ActualSnapshot.Forget(BudgetDb.CompanyId, Year);
+                ForgetSources();
             _ready = false;
             _sheets.Clear();
             int companyId = BudgetDb.CompanyId;
@@ -214,9 +214,9 @@ namespace BudgetManagementModule.PresentationModels
                 _ready = true;
                 return;
             }
-            if (!PrepareActuals())
+            if (!EnsureFacts())
             {
-                StatusText = Text(ActualSnapshot.EmptyText);
+                StatusText = Text(FactsNote);
                 InfoText = string.Empty;
                 Bind(new List<MonthlyBudgetActualEngine.Line>());
                 _ready = true;
@@ -236,12 +236,12 @@ namespace BudgetManagementModule.PresentationModels
                 return;
             }
 
-            FillTabs(BudgetDetailEngine.ExpenseProjectCodes(companyId, Year), MonthlyBudgetActualEngine.ProjectNames(companyId));
+            FillTabs(TabCodes(companyId), MonthlyBudgetActualEngine.ProjectNames(companyId));
             _ready = true;
             Present();
         }
 
-        BudgetReportRunResult DetailSheet(IReadOnlyCollection<string> projects, string shape)
+        protected virtual BudgetReportRunResult DetailSheet(IReadOnlyCollection<string> projects, string shape)
         {
             BudgetReportRunResult result = new BudgetReportRunResult { ShowCostCenter = true };
             try
@@ -279,14 +279,14 @@ namespace BudgetManagementModule.PresentationModels
             MonthlyBudgetActualEngine.Tab tab = _selected;
             bool group = tab == null || tab.IsGroup;
             AyNoText = "Ay No = " + month.ToString(CultureInfo.InvariantCulture);
-            TitleText = MonthlyBudgetActualEngine.Title(Year, month, tab?.Header, group);
+            TitleText = Heading(group, tab?.Header);
             OnPropertyChanged(nameof(Banner));
             PeriodCaption = MonthlyBudgetActualEngine.PeriodCaption(month);
             string shape = Shape();
             BudgetReportRunResult sheet = Sheet(tab, shape);
             _lines.Clear();
             if (sheet != null && string.IsNullOrEmpty(sheet.Error))
-                _lines.AddRange(MonthlyBudgetActualEngine.Compose(sheet, month, shape, group, _policy == null || _policy.HideQuietRows));
+                _lines.AddRange(MonthlyBudgetActualEngine.Compose(sheet, month, shape, group, _policy == null || _policy.HideQuietRows, RateOnCurrent));
             Bind(_lines);
             if (sheet != null && !string.IsNullOrEmpty(sheet.Error))
             {
@@ -297,7 +297,7 @@ namespace BudgetManagementModule.PresentationModels
 
             string monthName = BudgetManagementConsts.MonthName(month);
             string lead = TitleText + ". Ay toplamı " + monthName + ". Dönem toplamı " + PeriodCaption
-                + ". Sapma, fiili eksi bütçedir. Yüzde, sapmanın bütçeye bölümüdür. Satır " + shape + " düzenindedir. Grup kodu her bütçe grubunun satırında durur.";
+                + ". " + CompareSentence + " Satır " + shape + " düzenindedir. Grup kodu her bütçe grubunun satırında durur.";
             if (!group && tab != null)
                 lead += " Yıkama KG, gelirler ve gider grupları yalnız Grup sekmesindedir. Bu sayfa " + tab.Header + " projesinin gider çeşidi satırlarıdır.";
             InfoText = lead;
@@ -341,12 +341,28 @@ namespace BudgetManagementModule.PresentationModels
                 else if (shape == MonthlyBudgetActualEngine.ShapeAccount)
                     AddText(grid, "DetailCode", "Hesap Kodu", 140, false, null, false);
                 AddText(grid, "Label", "Tanımlar", 280, false, null, false);
-                AddText(grid, "MonthBudget", "Ay Bütçe", 110, true, "MonthBudgetDown", false);
-                AddText(grid, "MonthActual", "Ay Fiili", 110, true, "MonthActualDown", false);
+                if (LeadWithActual)
+                {
+                    AddText(grid, "MonthActual", RightMonthCaption, 110, true, "MonthActualDown", false);
+                    AddText(grid, "MonthBudget", LeftMonthCaption, 110, true, "MonthBudgetDown", false);
+                }
+                else
+                {
+                    AddText(grid, "MonthBudget", LeftMonthCaption, 110, true, "MonthBudgetDown", false);
+                    AddText(grid, "MonthActual", RightMonthCaption, 110, true, "MonthActualDown", false);
+                }
                 AddText(grid, "MonthVariance", "Ay Sapma", 110, true, "MonthVarianceDown", true);
                 AddText(grid, "MonthRate", "Ay %", 90, true, "MonthRateDown", true);
-                AddText(grid, "PeriodBudget", "Dönem Bütçe", 120, true, "PeriodBudgetDown", false);
-                AddText(grid, "PeriodActual", "Dönem Fiili", 120, true, "PeriodActualDown", false);
+                if (LeadWithActual)
+                {
+                    AddText(grid, "PeriodActual", RightPeriodCaption, 120, true, "PeriodActualDown", false);
+                    AddText(grid, "PeriodBudget", LeftPeriodCaption, 120, true, "PeriodBudgetDown", false);
+                }
+                else
+                {
+                    AddText(grid, "PeriodBudget", LeftPeriodCaption, 120, true, "PeriodBudgetDown", false);
+                    AddText(grid, "PeriodActual", RightPeriodCaption, 120, true, "PeriodActualDown", false);
+                }
                 AddText(grid, "PeriodVariance", "Dönem Sapma", 120, true, "PeriodVarianceDown", true);
                 AddText(grid, "PeriodRate", "Dönem %", 90, true, "PeriodRateDown", true);
                 BudgetGridMenu.Bind(grid, table.DefaultView);
@@ -463,6 +479,10 @@ namespace BudgetManagementModule.PresentationModels
             Look(sb, "Baslik", "#FDE047", true);
             Look(sb, "Toplam", "#93C5FD", true);
             Look(sb, "GelirSatir", "#E8F4FC", false);
+            Look(sb, "GrupGelir", "#BFDBFE", true);
+            Look(sb, "GrupGider", "#FDE68A", true);
+            Look(sb, "Masraf", "#E0E7FF", false);
+            Look(sb, "Hesap", "#F3E8FF", false);
             Look(sb, "Gider", "#FFFFFF", false);
             Look(sb, "Tonaj", "#FFFFFF", false);
             sb.Append("<DataTrigger Binding=\"{Binding Row.Bold}\" Value=\"True\"><Setter Property=\"FontWeight\" Value=\"Bold\"/></DataTrigger>");
@@ -510,7 +530,31 @@ namespace BudgetManagementModule.PresentationModels
                         headers.Add("Masraf Yeri");
                     else if (shape == MonthlyBudgetActualEngine.ShapeAccount)
                         headers.Add("Hesap Kodu");
-                    headers.AddRange(new[] { "Tanımlar", "Ay Bütçe", "Ay Fiili", "Ay Sapma", "Ay %", "Dönem Bütçe", "Dönem Fiili", "Dönem Sapma", "Dönem %" });
+                    headers.Add("Tanımlar");
+                    if (LeadWithActual)
+                    {
+                        headers.Add(RightMonthCaption);
+                        headers.Add(LeftMonthCaption);
+                    }
+                    else
+                    {
+                        headers.Add(LeftMonthCaption);
+                        headers.Add(RightMonthCaption);
+                    }
+                    headers.Add("Ay Sapma");
+                    headers.Add("Ay %");
+                    if (LeadWithActual)
+                    {
+                        headers.Add(RightPeriodCaption);
+                        headers.Add(LeftPeriodCaption);
+                    }
+                    else
+                    {
+                        headers.Add(LeftPeriodCaption);
+                        headers.Add(RightPeriodCaption);
+                    }
+                    headers.Add("Dönem Sapma");
+                    headers.Add("Dönem %");
                     ws.Range(1, 1, 1, headers.Count).Merge();
                     for (int c = 0; c < headers.Count; c++)
                     {
@@ -536,10 +580,19 @@ namespace BudgetManagementModule.PresentationModels
                         numbers.Add(null);
                         rate.Add(false);
                         down.Add(false);
-                        texts.AddRange(new[] { line.MonthBudget, line.MonthActual, line.MonthVariance, line.MonthRate, line.PeriodBudget, line.PeriodActual, line.PeriodVariance, line.PeriodRate });
-                        numbers.AddRange(new decimal?[] { line.MonthBudgetValue, line.MonthActualValue, line.MonthVarianceValue, line.MonthRateValue, line.PeriodBudgetValue, line.PeriodActualValue, line.PeriodVarianceValue, line.PeriodRateValue });
+                        if (LeadWithActual)
+                        {
+                            texts.AddRange(new[] { line.MonthActual, line.MonthBudget, line.MonthVariance, line.MonthRate, line.PeriodActual, line.PeriodBudget, line.PeriodVariance, line.PeriodRate });
+                            numbers.AddRange(new decimal?[] { line.MonthActualValue, line.MonthBudgetValue, line.MonthVarianceValue, line.MonthRateValue, line.PeriodActualValue, line.PeriodBudgetValue, line.PeriodVarianceValue, line.PeriodRateValue });
+                            down.AddRange(new[] { line.MonthActualDown, line.MonthBudgetDown, line.MonthVarianceDown, line.MonthRateDown, line.PeriodActualDown, line.PeriodBudgetDown, line.PeriodVarianceDown, line.PeriodRateDown });
+                        }
+                        else
+                        {
+                            texts.AddRange(new[] { line.MonthBudget, line.MonthActual, line.MonthVariance, line.MonthRate, line.PeriodBudget, line.PeriodActual, line.PeriodVariance, line.PeriodRate });
+                            numbers.AddRange(new decimal?[] { line.MonthBudgetValue, line.MonthActualValue, line.MonthVarianceValue, line.MonthRateValue, line.PeriodBudgetValue, line.PeriodActualValue, line.PeriodVarianceValue, line.PeriodRateValue });
+                            down.AddRange(new[] { line.MonthBudgetDown, line.MonthActualDown, line.MonthVarianceDown, line.MonthRateDown, line.PeriodBudgetDown, line.PeriodActualDown, line.PeriodVarianceDown, line.PeriodRateDown });
+                        }
                         rate.AddRange(new[] { false, false, false, true, false, false, false, true });
-                        down.AddRange(new[] { line.MonthBudgetDown, line.MonthActualDown, line.MonthVarianceDown, line.MonthRateDown, line.PeriodBudgetDown, line.PeriodActualDown, line.PeriodVarianceDown, line.PeriodRateDown });
                         int textColumns = shape == MonthlyBudgetActualEngine.ShapeGroup ? 2 : 3;
                         for (int c = 0; c < textColumns; c++)
                         {
@@ -608,23 +661,11 @@ namespace BudgetManagementModule.PresentationModels
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(16),
                 FontSize = 14,
-                Text =
-                    (string.IsNullOrWhiteSpace(InfoText) ? "" : InfoText.Trim() + "\r\n\r\n") +
-                    "Ay ve dönem toplamında bütçe ile fiili\r\n\r\n" +
-                    "Giriş\r\n\r\n" +
-                    "Bu tablo, seçili ayın bütçesini ve fiiliyi yan yana koyar. Sağdaki dönem toplamı Ocak’tan seçili aya kadardır. Satır listesi Bütçe Detay iskeletidir. Ocak seçilince ay toplamı ile dönem toplamı aynıdır. Üstte sekmeler durur. Grup, şirket raporudur. Aylık Yıkama KG, gelirler ve gider grupları yalnız bu sekmededir. Ardından Yönetim, Üretim ve Satış Pazarlama gelir. Projeler onların ardından 6100, 6200 sırasında durur. Bu sayfalarda yıkama KG, gelir ve gider grubu yazılmaz. Görünen satırlar o sayfanın projelerine ait gider çeşitleridir.\r\n\r\n" +
-                    "Satır\r\n\r\n" +
-                    "Seçeneklerde Satır, satırın tanımını seçer. Grup Kodu, her bütçe grubunu tek satırda toplar ve Grup Kodu kolonuna GL, GD veya GÇ kodunu yazar. Masraf yeri, gider grubunun altına masraf yerlerini açar. Muhasebe Hesap, grubun altına hesapları açar. İki ayrıntıda da Grup Kodu kolonu o satırın bütçe grubunu gösterir. Toplam satırları ayrıntıyı ikinci kez toplamaz.\r\n\r\n" +
-                    "Kolon\r\n\r\n" +
-                    "Her iki grup dört kolondur: Bütçe, Fiili, Sapma ve yüzde. Sapma, fiili eksi bütçedir. Yüzde, sapmanın bütçeye bölümüdür. Bütçe sıfırsa yüzde çizgi olur. Kg satırı, dönemin gelirini Aylık Yıkama KG’ye böler. E Bitda kg, amortisman, finansman ve kur farkı düşülmüş giderin Aylık Yıkama KG’ye bölümüdür.\r\n\r\n" +
-                    "Ay\r\n\r\n" +
-                    "Ay listesinden ay seçilir. Veri Güncelle, bütçe ve fiiliyi yeniden okur.\r\n\r\n" +
-                    "Excel\r\n\r\n" +
-                    "Excel Aktar, ekrandaki tabloyu dosyaya yazar ve açar."
+                Text = HelpBody()
             };
             Window window = new Window
             {
-                Title = MonthlyBudgetActualEngine.Menu,
+                Title = ScreenMenu,
                 Width = 720,
                 Height = 560,
                 WindowStartupLocation = WindowStartupLocation.CenterScreen,
@@ -635,7 +676,68 @@ namespace BudgetManagementModule.PresentationModels
 
         new void Warn(string message)
         {
-            MessageBox.Show(message ?? string.Empty, MonthlyBudgetActualEngine.Menu, MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(message ?? string.Empty, ScreenMenu, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+
+        protected virtual string ScreenMenu => MonthlyBudgetActualEngine.Menu;
+
+        protected virtual string LeftMonthCaption => "Ay Bütçe";
+
+        protected virtual string RightMonthCaption => "Ay Fiili";
+
+        protected virtual string LeftPeriodCaption => "Dönem Bütçe";
+
+        protected virtual string RightPeriodCaption => "Dönem Fiili";
+
+        protected virtual string CompareSentence => "Sapma, fiili eksi bütçedir. Yüzde, sapmanın bütçeye bölümüdür.";
+
+        /// <summary>Geçmiş yıl raporunda ilk kolon seçilen yılın fiilisidir. Yüzde bu kolona bölünür.</summary>
+        protected virtual bool LeadWithActual => false;
+
+        protected virtual bool RateOnCurrent => false;
+
+        protected string FactsNote = ActualSnapshot.EmptyText;
+
+        protected virtual string Heading(bool group, string tabHeader)
+        {
+            return MonthlyBudgetActualEngine.Title(Year, _month, tabHeader, group);
+        }
+
+        protected virtual MonthlyBudgetActualPolicy CreatePolicy()
+        {
+            return new MonthlyBudgetActualPolicy(_container);
+        }
+
+        protected virtual void ForgetSources()
+        {
+            ActualSnapshot.Forget(BudgetDb.CompanyId, Year);
+        }
+
+        protected virtual bool EnsureFacts()
+        {
+            FactsNote = ActualSnapshot.EmptyText;
+            return PrepareActuals();
+        }
+
+        protected virtual IEnumerable<string> TabCodes(int companyId)
+        {
+            return BudgetDetailEngine.ExpenseProjectCodes(companyId, Year);
+        }
+
+        protected virtual string HelpBody()
+        {
+            return (string.IsNullOrWhiteSpace(InfoText) ? "" : InfoText.Trim() + "\r\n\r\n") +
+                "Ay ve dönem toplamında bütçe ile fiili\r\n\r\n" +
+                "Giriş\r\n\r\n" +
+                "Bu tablo, seçili ayın bütçesini ve fiiliyi yan yana koyar. Sağdaki dönem toplamı Ocak’tan seçili aya kadardır. Satır listesi Bütçe Detay iskeletidir. Ocak seçilince ay toplamı ile dönem toplamı aynıdır. Üstte sekmeler durur. Grup, şirket raporudur. Aylık Yıkama KG, gelirler ve gider grupları yalnız bu sekmededir. Ardından Yönetim, Üretim ve Satış Pazarlama gelir. Projeler onların ardından 6100, 6200 sırasında durur. Bu sayfalarda yıkama KG, gelir ve gider grubu yazılmaz. Görünen satırlar o sayfanın projelerine ait gider çeşitleridir.\r\n\r\n" +
+                "Satır\r\n\r\n" +
+                "Seçeneklerde Satır, satırın tanımını seçer. Grup Kodu, her bütçe grubunu tek satırda toplar ve Grup Kodu kolonuna GL, GD veya GÇ kodunu yazar. Masraf yeri, gider grubunun altına masraf yerlerini açar. Muhasebe Hesap, grubun altına hesapları açar. İki ayrıntıda da Grup Kodu kolonu o satırın bütçe grubunu gösterir. Toplam satırları ayrıntıyı ikinci kez toplamaz.\r\n\r\n" +
+                "Kolon\r\n\r\n" +
+                "Her iki grup dört kolondur: Bütçe, Fiili, Sapma ve yüzde. Sapma, fiili eksi bütçedir. Yüzde, sapmanın bütçeye bölümüdür. Bütçe sıfırsa yüzde çizgi olur. Kg satırı, dönemin gelirini Aylık Yıkama KG’ye böler. E Bitda kg, amortisman, finansman ve kur farkı düşülmüş giderin Aylık Yıkama KG’ye bölümüdür.\r\n\r\n" +
+                "Ay\r\n\r\n" +
+                "Ay listesinden ay seçilir. Yenile, bütçe ve fiiliyi yeniden okur.\r\n\r\n" +
+                "Excel\r\n\r\n" +
+                "Excel Aktar, ekrandaki tabloyu dosyaya yazar ve açar.";
         }
     }
 }

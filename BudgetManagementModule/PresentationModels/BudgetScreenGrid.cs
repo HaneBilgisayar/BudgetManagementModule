@@ -11,6 +11,7 @@ using System.Windows.Media;
 using BudgetManagementModule.Common;
 using BudgetManagementModule.Services;
 using ClosedXML.Excel;
+using DevExpress.Xpf.Core.ConditionalFormatting;
 using DevExpress.Xpf.Editors.Settings;
 using DevExpress.Xpf.Grid;
 
@@ -50,6 +51,7 @@ namespace BudgetManagementModule.PresentationModels
                 var rowStyle = view.GetType().GetProperty("RowStyle");
                 if (rowStyle != null && rowStyle.CanWrite && typeof(Style).IsAssignableFrom(rowStyle.PropertyType))
                     rowStyle.SetValue(view, BuildRowStyle());
+                PaintNegativeAmounts(view);
             }
 
             foreach (GridColumn column in grid.Columns)
@@ -289,6 +291,47 @@ namespace BudgetManagementModule.PresentationModels
                 range.Style.Font.FontColor = XLColor.FromHtml(look.Fore);
             if (look.Bold)
                 range.Style.Font.Bold = true;
+        }
+
+        static void PaintNegativeAmounts(TableView view)
+        {
+            foreach (FormatConditionBase condition in view.FormatConditions)
+            {
+                FormatCondition known = condition as FormatCondition;
+                if (known != null && known.Expression != null && known.Expression.IndexOf(BudgetGridTone.Plain, StringComparison.Ordinal) >= 0)
+                    return;
+            }
+            Format format = new Format { Foreground = BrushOf("#DC2626") };
+            foreach (string field in AmountFields())
+            {
+                view.FormatConditions.Add(new FormatCondition
+                {
+                    FieldName = field,
+                    Expression = "[" + BudgetGridTone.ToneColumn + "] = '" + BudgetGridTone.Plain + "' And [" + field + "] < 0",
+                    Format = format
+                });
+            }
+        }
+
+        static IEnumerable<string> AmountFields()
+        {
+            for (int month = 1; month <= 12; month++)
+            {
+                yield return "M" + month.ToString(CultureInfo.InvariantCulture);
+                yield return "A" + month.ToString(CultureInfo.InvariantCulture);
+                yield return "D" + month.ToString(CultureInfo.InvariantCulture);
+            }
+            yield return "Total";
+            yield return "ActualTotal";
+            yield return "DiffTotal";
+        }
+
+        /// <summary>Düz satırda eksi tutarın yazısı kırmızıdır. Zemin değişmez.</summary>
+        public static void PaintNegativeExcel(IXLCell cell, string tone, decimal number)
+        {
+            if (cell == null || number >= 0m || !string.Equals(tone, BudgetGridTone.Plain, StringComparison.Ordinal))
+                return;
+            cell.Style.Font.FontColor = XLColor.FromHtml("#DC2626");
         }
 
         static Style BuildRowStyle()

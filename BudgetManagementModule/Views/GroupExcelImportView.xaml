@@ -1,0 +1,90 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:system="clr-namespace:System;assembly=mscorlib"
+    xmlns:lange="clr-namespace:Sentez.Common.Localization;assembly=LiveCore.Desktop"
+    xmlns:sye="clr-namespace:Sentez.Common.Extension;assembly=LiveCore.Desktop"
+    xmlns:UtilCore="clr-namespace:Sentez.Common.Utilities;assembly=LiveCore"
+    xmlns:live="clr-namespace:LiveCore.Desktop.UI.Controls;assembly=LiveCore.Desktop"
+    x:Name="GroupExcelImportView"
+    Tag="GroupExcelImportViewW">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="5">
+            <live:LiveButton MinWidth="90" Margin="0,0,6,0" Content="{lange:TranslateExtension Dosya Seç}" Command="{Binding CmdList[GroupExcelSelectFileCommand]}"/>
+            <live:LiveTextEdit Width="360" Margin="0,0,10,0" IsReadOnly="True" EditValue="{Binding FilePath, Mode=OneWay}"/>
+            <live:LiveButton MinWidth="80" Margin="0,0,6,0" Content="{lange:TranslateExtension Şablon}" Command="{Binding CmdList[GroupExcelTemplateCommand]}"/>
+            <live:LiveButton MinWidth="80" Content="{lange:TranslateExtension Aktar}" Command="{Binding CmdList[GroupExcelTransferCommand]}"/>
+        </WrapPanel>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="5,0,5,4">
+            <RadioButton Margin="0,0,16,0" VerticalAlignment="Center" Content="{lange:TranslateExtension Grup Kartları}"
+                         IsChecked="{Binding IsGroupPage, Mode=TwoWay}"/>
+            <RadioButton VerticalAlignment="Center" Content="{lange:TranslateExtension Bütçe Kapak}"
+                         IsChecked="{Binding IsCoverPage, Mode=TwoWay}"/>
+        </StackPanel>
+
+        <live:LiveGridControl x:Name="gridGroupExcelImport"
+                              Grid.Row="2"
+                              Margin="5,0,5,0"
+                              Visibility="{Binding GroupVisibility}"
+                              ShowBorder="False"
+                              SelectionMode="Row"
+                              AllowNewRow="False"
+                              AllowDeleteRow="False"
+                              EnableSaveLayout="True"
+                              TableName="GroupExcelImport"
+                              ItemsSource="{Binding GroupView}"
+                              Lookups="{sye:SBinding Lists}">
+            <live:LiveGridControl.View>
+                <live:ReceiptView/>
+            </live:LiveGridControl.View>
+            <live:LiveGridControl.ColumnDefinitions>
+                <UtilCore:ReceiptColumn ColumnName="Row" Caption="Satır" Width="55" EditorType="ReadOnlyTextEditor" UdtType="UdtInt32"/>
+                <UtilCore:ReceiptColumn ColumnName="Code" Caption="Grup Kodu" Width="120" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Name" Caption="Grup Adı" Width="240" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="BudgetType" Caption="Bütçe Tipi" Width="160" EditorType="ComboBox" ComboLookup="BudgetModuleTypeList" ComboDisplayMember="Display" ComboValueMember="Value"/>
+                <UtilCore:ReceiptColumn ColumnName="CDType" Caption="Gelir / Gider" Width="110" EditorType="ComboBox" ComboLookup="BudgetCDTypeList" ComboDisplayMember="Display" ComboValueMember="Value"/>
+                <UtilCore:ReceiptColumn ColumnName="IncomeOrder" Caption="Gelir Sıra No" Width="90" EditorType="TextEditor" UdtType="UdtInt32"/>
+                <UtilCore:ReceiptColumn ColumnName="ExpenseOrder" Caption="Gider Sıra No" Width="90" EditorType="TextEditor" UdtType="UdtInt32"/>
+                <UtilCore:ReceiptColumn ColumnName="WorkplaceCode" Caption="İşyeri" Width="100" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Explanation" Caption="Açıklama" Width="220" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="InUse" Caption="Kullanımda" Width="90" EditorType="CheckBox" DataType="{x:Type system:Boolean}" UdtType="UdtBool"/>
+                <UtilCore:ReceiptColumn ColumnName="Status" Caption="Durum" Width="260" EditorType="ReadOnlyTextEditor"/>
+            </live:LiveGridControl.ColumnDefinitions>
+        </live:LiveGridControl>
+
+        <live:LiveGridControl x:Name="gridCoverExcelImport"
+                              Grid.Row="2"
+                              Margin="5,0,5,0"
+                              Visibility="{Binding CoverVisibility}"
+                              ShowBorder="False"
+                              SelectionMode="Row"
+                              AllowNewRow="False"
+                              AllowDeleteRow="False"
+                              EnableSaveLayout="True"
+                              TableName="CoverExcelImport"
+                              ItemsSource="{Binding CoverView}"
+                              Lookups="{sye:SBinding Lists}">
+            <live:LiveGridControl.View>
+                <live:ReceiptView/>
+            </live:LiveGridControl.View>
+            <live:LiveGridControl.ColumnDefinitions>
+                <UtilCore:ReceiptColumn ColumnName="Row" Caption="No" Width="50" EditorType="ReadOnlyTextEditor" UdtType="UdtInt32"/>
+                <UtilCore:ReceiptColumn ColumnName="Sort" Caption="Sıra" Width="70" EditorType="TextEditor" UdtType="UdtInt32"/>
+                <UtilCore:ReceiptColumn ColumnName="Code" Caption="Kod" Width="110" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Report" Caption="Rapor" Width="280" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Line" Caption="Satır" Width="220" EditorType="TextEditor"/>
+                <UtilCore:ReceiptColumn ColumnName="Status" Caption="Durum" Width="260" EditorType="ReadOnlyTextEditor"/>
+            </live:LiveGridControl.ColumnDefinitions>
+        </live:LiveGridControl>
+
+        <TextBlock Grid.Row="3" Margin="6,4,6,6" TextWrapping="Wrap" Text="{Binding StatusText}"/>
+    </Grid>
+</UserControl>

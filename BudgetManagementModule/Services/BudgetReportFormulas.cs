@@ -103,6 +103,8 @@ WHERE CompanyId = @C AND ISNULL(IsDeleted, 0) = 0", BudgetDb.Args("C", companyId
                     ByCompany[companyId] = set;
                 return list;
             }
+            BudgetReportFormulaSeed.EnsureMissing(companyId, BudgetDb.UserId);
+            BudgetReportFormulaSeed.RefreshEboran(companyId, BudgetDb.UserId);
             DataTable table = BudgetDb.Query("ReportFormula", @"
 SELECT Code, Formula, YearRule, LineCode, ISNULL(SortOrder, 0) AS SortOrder
 FROM Erp_BudgetReportTotalFormula WITH (NOLOCK)

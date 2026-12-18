@@ -38,6 +38,12 @@ namespace BudgetManagementModule.Reports
         {
         }
 
+        public override void Init()
+        {
+            base.Init();
+            ReportTitleChrome.Apply(Title);
+        }
+
         protected virtual string FactTableName => "#IncomeYearFact";
 
         protected virtual string AccountFrom => "N'6'";

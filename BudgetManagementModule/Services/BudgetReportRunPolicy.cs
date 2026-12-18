@@ -69,11 +69,6 @@ namespace BudgetManagementModule.Services
             AddMonthChecks(MonthGroup);
             MonthsOps.Visibility = Visibility.Visible;
 
-            RepOps hide = AddOptionGroup(HideUnbudgetedOption, SLanguage.GetString("Bakiye"), false, EditorType.ComboBox);
-            hide.AddItem(0, SLanguage.GetString("Hepsi"));
-            hide.AddItem(1, SLanguage.GetString("Bakiyeli"));
-            hide.SelItem(0);
-
             RepOps mode = AddOptionGroup(ValueModeOption, SLanguage.GetString("Veri Değerleri"), false, EditorType.ComboBox);
             mode.AddItem(3, SLanguage.GetString("Fiili Değerler"));
             mode.AddItem(2, SLanguage.GetString("Bütçe Değerler"));
@@ -89,6 +84,11 @@ namespace BudgetManagementModule.Services
             _rateOps.AddItem(1, SLanguage.GetString("Evet"));
             _rateOps.AddItem(0, SLanguage.GetString("Hayır"));
             _rateOps.SelItem(1);
+
+            RepOps hide = AddOptionGroup(HideUnbudgetedOption, SLanguage.GetString("Bakiye"), false, EditorType.ComboBox);
+            hide.AddItem(0, SLanguage.GetString("Hepsi"));
+            hide.AddItem(1, SLanguage.GetString("Bakiyeli"));
+            hide.SelItem(0);
 
             if (_isGenel)
             {
@@ -233,6 +233,7 @@ namespace BudgetManagementModule.Services
             bool paired = mode == 1;
             SetListed(_varianceOps, paired, ValueModeOption);
             SetListed(_rateOps, paired, paired ? VarianceOption : ValueModeOption);
+            PlaceAfter(FindOption(HideUnbudgetedOption), paired ? RateOption : ValueModeOption);
         }
 
         void SetListed(RepOps ops, bool include, string insertAfterName)

@@ -12,7 +12,7 @@ namespace BudgetManagementModule.Services
     /// </summary>
     public static class SalesTonnageEngine
     {
-        public const string Menu = "Satış Tonaj";
+        public const string Menu = "Cari Hesap Satış Yıkama Bütçe";
         public const string ShapeCari = "Cari tonaj bütçe";
         public const string ShapeSales = "Satış tonaj bütçe";
         const string Dash = "—";

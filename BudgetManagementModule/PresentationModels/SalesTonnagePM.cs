@@ -57,7 +57,7 @@ namespace BudgetManagementModule.PresentationModels
 
         protected virtual string ExcelSheet => "Satış tonaj";
 
-        protected virtual string DialogTitle => "Satış Tonaj";
+        protected virtual string DialogTitle => "Cari Hesap Satış Yıkama Bütçe";
 
         protected virtual string BudgetQtyNote => "Satış bütçesi miktarı";
 

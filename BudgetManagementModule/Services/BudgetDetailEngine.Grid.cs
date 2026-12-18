@@ -172,7 +172,7 @@ namespace BudgetManagementModule.Services
                         if (year != null && year.Length > 0)
                             return year[0];
                     }
-                    return PercentOf(Sum(math.Find("EBITDA"), window, actual), Sum(math.Find("GELIR_TOP"), window, actual));
+                    return PercentOf(Sum(math.Find("EBITDA"), window, actual), Sum(math.Find("NET_GELIR"), window, actual));
                 default:
                     return Sum(line, window, actual);
             }

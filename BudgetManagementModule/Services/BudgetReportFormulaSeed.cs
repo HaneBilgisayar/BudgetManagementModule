@@ -39,6 +39,7 @@ namespace BudgetManagementModule.Services
             new Row("GGTOP", "Gelirler Toplamı", "", "GLXX", "Sum", "GELIR_TOP", "Formulas", 10),
             new Row("BRUT_KG", "Brüt Kg", "", "GGTOP/TONAJ", "Recompute", "BRUT_KG", "Formulas", 20),
             new Row("SATIS_KG", "Satış Kg", "", "(GGTOP-GL13)/TONAJ", "Recompute", "SATIS_KG", "Formulas", 30),
+            new Row("NETGELIR", "Net Gelir", "", "GELIR_TOP-GD01-GD02-GD09", "Sum", "NET_GELIR", "Formulas", 35),
             new Row("NET_KG", "Net Kg", "", "(GGTOP-GL13-GD01-GD02)/TONAJ", "Recompute", "NET_KG", "Formulas", 40),
             new Row("FX_GELIR", "Döviz Gelir", "", "SATIS_KG/KUR", "AverageNonZero", "FX_GELIR", "Formulas", 50),
             new Row("GDTOP", "GD Giderler Toplamı", "", "GDXX", "Sum", "GIDER_TOP", "Formulas", 60),
@@ -51,10 +52,11 @@ namespace BudgetManagementModule.Services
             new Row("AHKAR", "Amortisman Hariç Kar-Zarar", "Gelirler toplamı eksi (Giderler toplamı eksi GÇ32)", "GGTOP-(GÇTOP-GÇ32)", "Sum", "KAR_AMORT", "Sonuç", 120),
             new Row("EBITDA", "E Bitda", "", "AHKAR+GÇ33+GÇ34+GD03+GD09-GL13", "Sum", "EBITDA", "Formulas", 130),
             new Row("EBDVZ", "E Bitda Döviz", "", "EBITDA/KUR", "AverageNonZero", "EBITDA_EUR", "Formulas", 140),
-            new Row("EBORAN", "E Bitda Oran", "", "EBITDA/GGTOP*100", "Recompute", "EBITDA_PCT", "Formulas", 150)
+            new Row("EBORAN", "E Bitda Oran", "", "EBITDA/NETGELIR*100", "Recompute", "EBITDA_PCT", "Formulas", 150)
         };
 
-        static readonly string InsertSql = BuildInsert();
+        static readonly string InsertSql = BuildInsert(false);
+        static readonly string MissingSql = BuildInsert(true);
 
         /// <summary>Kayıt varsa dokunmaz. Yazılacak satır yoksa null döner. Hata metni dönerse kayıt yazılmamıştır.</summary>
         public static string Apply(int companyId, int userId)
@@ -66,7 +68,33 @@ namespace BudgetManagementModule.Services
             return BudgetDb.Execute(InsertSql, BudgetDb.Args("C", companyId, "User", userId));
         }
 
-        static string BuildInsert()
+        /// <summary>Tabloda olmayan varsayılan satırı ekler. Var olan formüle dokunmaz.</summary>
+        public static string EnsureMissing(int companyId, int userId)
+        {
+            if (companyId <= 0 || !BudgetReportFormulas.TableExists())
+                return null;
+            return BudgetDb.Execute(MissingSql, BudgetDb.Args("C", companyId, "User", userId));
+        }
+
+        /// <summary>Eski E Bitda oranı, gelir toplamı yerine net gelire bölünür.</summary>
+        public static string RefreshEboran(int companyId, int userId)
+        {
+            if (companyId <= 0 || !BudgetReportFormulas.TableExists())
+                return null;
+            return BudgetDb.Execute(@"
+UPDATE Erp_BudgetReportTotalFormula
+SET Formula = N'EBITDA/NETGELIR*100', UpdatedAt = GETDATE(), UpdatedBy = @User
+WHERE CompanyId = @C AND Code = N'EBORAN' AND ISNULL(IsDeleted, 0) = 0
+  AND REPLACE(REPLACE(REPLACE(REPLACE(Formula, N' ', N''), N'−', N'-'), N'–', N'-'), N'—', N'-') = N'EBITDA/GGTOP*100';
+IF OBJECT_ID(N'Erp_BudgetReportTotal', N'U') IS NOT NULL
+UPDATE Erp_BudgetReportTotal
+SET Formula = N'EBITDA/NETGELIR*100', UpdatedAt = GETDATE(), UpdatedBy = @User
+WHERE CompanyId = @C AND Code = N'EBORAN' AND ISNULL(IsDeleted, 0) = 0
+  AND REPLACE(REPLACE(REPLACE(REPLACE(Formula, N' ', N''), N'−', N'-'), N'–', N'-'), N'—', N'-') = N'EBITDA/GGTOP*100';",
+                BudgetDb.Args("C", companyId, "User", userId));
+        }
+
+        static string BuildInsert(bool onlyMissing)
         {
             StringBuilder values = new StringBuilder();
             for (int i = 0; i < Defaults.Length; i++)
@@ -92,17 +120,26 @@ namespace BudgetManagementModule.Services
                 values.Append(row.SortOrder.ToString(CultureInfo.InvariantCulture));
                 values.Append(")");
             }
-            return @"
+            string guard = onlyMissing
+                ? ""
+                : @"
 IF EXISTS (
     SELECT 1 FROM Erp_BudgetReportTotalFormula WITH (UPDLOCK, HOLDLOCK)
     WHERE CompanyId = @C AND ISNULL(IsDeleted, 0) = 0)
     RETURN;
-
+";
+            string missing = onlyMissing
+                ? @"
+WHERE NOT EXISTS (
+    SELECT 1 FROM Erp_BudgetReportTotalFormula f
+    WHERE f.CompanyId = @C AND f.Code = v.Code AND ISNULL(f.IsDeleted, 0) = 0)"
+                : "";
+            return guard + @"
 INSERT INTO Erp_BudgetReportTotalFormula (CompanyId, Code, Name, Description, Formula, YearRule, LineCode, Section, SortOrder, InUse, Locked, InsertedAt, InsertedBy, IsDeleted)
 SELECT @C, v.Code, v.Name, v.Description, v.Formula, v.YearRule, v.LineCode, v.Section, v.SortOrder, 1, 0, GETDATE(), @User, 0
 FROM (VALUES
 " + values + @"
-) v(Code, Name, Description, Formula, YearRule, LineCode, Section, SortOrder);
+) v(Code, Name, Description, Formula, YearRule, LineCode, Section, SortOrder)" + missing + @";
 
 IF OBJECT_ID(N'Erp_BudgetReportTotal', N'U') IS NOT NULL
 EXEC sp_executesql N'INSERT INTO Erp_BudgetReportTotal (CompanyId, Code, Name, Description, Formula, Step, ParentCode, Section, ValueKind, SortOrder, YearRule, LineCode, InUse, InsertedAt, InsertedBy, IsDeleted)

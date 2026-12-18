@@ -22,6 +22,12 @@ namespace BudgetManagementModule.Services
             public string Name = "";
             public string BudgetField = "";
             public string ActualField = "";
+            public string ReportTitle = "";
+            public string Group = "";
+            public string Formula = "";
+            public int ReportSort;
+            public bool Locked;
+            public bool FormulaSaved;
 
             public bool CostCenter
             {
@@ -37,6 +43,14 @@ namespace BudgetManagementModule.Services
         public static string KeyOf(string marker, string code)
         {
             return (marker ?? "").Trim() + "|" + (code ?? "").Trim();
+        }
+
+        /// <summary>Finansman ve kur farkı toplamı. Tutar satır kodundadır; kapak alanı kodu ayrıca seçilir.</summary>
+        public static bool FinanceTotal(string code)
+        {
+            string key = (code ?? "").Trim().Replace('Ç', 'C').Replace('ç', 'C');
+            return string.Equals(key, "GC33", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(key, "GC34", StringComparison.OrdinalIgnoreCase);
         }
 
         public static List<Row> Open(string xml, out string error)
@@ -60,6 +74,13 @@ namespace BudgetManagementModule.Services
                     continue;
                 row.BudgetField = known.BudgetField ?? "";
                 row.ActualField = known.ActualField ?? "";
+                row.ReportTitle = known.ReportTitle ?? "";
+                row.Group = known.Group ?? "";
+                if (known.ReportSort > 0)
+                    row.ReportSort = known.ReportSort;
+                row.Locked = known.Locked;
+                if (known.FormulaSaved)
+                    row.Formula = CoverAmortization(row.Code, known.Formula);
             }
             return rows;
         }
@@ -89,7 +110,13 @@ namespace BudgetManagementModule.Services
                         Code = Text(reader.GetAttribute("Code")),
                         Name = Text(reader.GetAttribute("Name")),
                         BudgetField = Text(reader.GetAttribute("Budget")),
-                        ActualField = Text(reader.GetAttribute("Actual"))
+                        ActualField = Text(reader.GetAttribute("Actual")),
+                        ReportTitle = Text(reader.GetAttribute("ReportTitle")),
+                        Group = Text(reader.GetAttribute("Group")),
+                        ReportSort = IntOf(reader.GetAttribute("ReportSort")),
+                        Locked = Flag(reader.GetAttribute("Locked")),
+                        Formula = Text(reader.GetAttribute("Formula")),
+                        FormulaSaved = reader.GetAttribute("Formula") != null
                     });
                 }
             }
@@ -121,6 +148,11 @@ namespace BudgetManagementModule.Services
                         writer.WriteAttributeString("Name", row.Name ?? "");
                         writer.WriteAttributeString("Budget", row.BudgetField ?? "");
                         writer.WriteAttributeString("Actual", row.ActualField ?? "");
+                        writer.WriteAttributeString("ReportTitle", row.ReportTitle ?? "");
+                        writer.WriteAttributeString("Group", row.Group ?? "");
+                        writer.WriteAttributeString("ReportSort", row.ReportSort.ToString(CultureInfo.InvariantCulture));
+                        writer.WriteAttributeString("Locked", row.Locked ? "1" : "0");
+                        writer.WriteAttributeString("Formula", row.Formula ?? "");
                         writer.WriteEndElement();
                     }
                 }
@@ -162,11 +194,21 @@ namespace BudgetManagementModule.Services
             table.Columns.Add("Name", typeof(string));
             table.Columns.Add("BudgetField", typeof(string));
             table.Columns.Add("ActualField", typeof(string));
+            table.Columns.Add("ReportTitle", typeof(string));
+            table.Columns.Add("Group", typeof(string));
+            table.Columns.Add("ReportSort", typeof(int));
+            table.Columns.Add("Formula", typeof(string));
+            table.Columns.Add("Locked", typeof(bool));
             table.Columns["Marker"].DefaultValue = "";
             table.Columns["Code"].DefaultValue = "";
             table.Columns["Name"].DefaultValue = "";
             table.Columns["BudgetField"].DefaultValue = "";
             table.Columns["ActualField"].DefaultValue = "";
+            table.Columns["ReportTitle"].DefaultValue = "";
+            table.Columns["Group"].DefaultValue = "";
+            table.Columns["Formula"].DefaultValue = "";
+            table.Columns["ReportSort"].DefaultValue = 0;
+            table.Columns["Locked"].DefaultValue = false;
             if (rows != null)
             {
                 foreach (Row row in rows)
@@ -178,6 +220,11 @@ namespace BudgetManagementModule.Services
                     data["Name"] = row.Name ?? "";
                     data["BudgetField"] = row.BudgetField ?? "";
                     data["ActualField"] = row.ActualField ?? "";
+                    data["ReportTitle"] = row.ReportTitle ?? "";
+                    data["Group"] = row.Group ?? "";
+                    data["Formula"] = row.Formula ?? "";
+                    data["ReportSort"] = row.ReportSort;
+                    data["Locked"] = row.Locked;
                     table.Rows.Add(data);
                 }
             }
@@ -207,7 +254,12 @@ namespace BudgetManagementModule.Services
                     Code = code,
                     Name = name,
                     BudgetField = Cell(data, "BudgetField"),
-                    ActualField = Cell(data, "ActualField")
+                    ActualField = Cell(data, "ActualField"),
+                    ReportTitle = Cell(data, "ReportTitle"),
+                    Group = Cell(data, "Group"),
+                    Formula = Cell(data, "Formula"),
+                    ReportSort = IntOf(Cell(data, "ReportSort")),
+                    Locked = Flag(data, "Locked")
                 });
             }
             return rows;
@@ -217,15 +269,145 @@ namespace BudgetManagementModule.Services
         {
             HashSet<string> budget = new HashSet<string>(budgetCodes ?? new string[0], StringComparer.OrdinalIgnoreCase);
             HashSet<string> actual = new HashSet<string>(actualCodes ?? new string[0], StringComparer.OrdinalIgnoreCase);
-            foreach (Row row in FromTable(table))
+            List<Row> rows = FromTable(table);
+            string duplicate = DuplicateSort(rows);
+            if (duplicate != null)
+                return duplicate;
+            foreach (Row row in rows)
             {
                 string label = row.Code.Length == 0 ? row.Name : row.Code;
                 if (row.BudgetField.Length > 0 && !budget.Contains(row.BudgetField))
-                    return "Bütçe Alan, Bütçe Kapak satırlarında yok: " + label + " / " + row.BudgetField;
-                if (row.ActualField.Length > 0 && !actual.Contains(row.ActualField))
-                    return "Kapak Alan, Fiili Kapak satırlarında yok: " + label + " / " + row.ActualField;
+                    return "Bütçe Kapak Alan Tanımları, Bütçe Kapak satırlarında yok: " + label + " / " + row.BudgetField;
+                if (row.ActualField.Length > 0 && !actual.Contains(row.ActualField) && !CostCode(row.ActualField, rows))
+                    return "Fiili Kapak Alan Tanımları, fiili kapak satırı veya masraf kodu değil: " + label + " / " + row.ActualField;
             }
             return null;
+        }
+
+        static string DuplicateSort(IList<Row> rows)
+        {
+            Dictionary<int, List<string>> used = new Dictionary<int, List<string>>();
+            foreach (Row row in rows)
+            {
+                if (row == null || row.ReportSort <= 0)
+                    continue;
+                List<string> names;
+                if (!used.TryGetValue(row.ReportSort, out names))
+                {
+                    names = new List<string>();
+                    used[row.ReportSort] = names;
+                }
+                string label = (row.Code ?? "").Trim();
+                if (label.Length == 0)
+                    label = (row.Name ?? "").Trim();
+                names.Add(label.Length == 0 ? row.ReportSort.ToString(CultureInfo.InvariantCulture) : label);
+            }
+            foreach (KeyValuePair<int, List<string>> pair in used)
+            {
+                if (pair.Value.Count < 2)
+                    continue;
+                return "Aynı rapor sıra numarası birden fazla satırda: "
+                    + pair.Key.ToString(CultureInfo.InvariantCulture)
+                    + " (" + string.Join(", ", pair.Value.ToArray()) + ")";
+            }
+            return null;
+        }
+
+        public static int ReportSequence(IList<Row> rows, string code)
+        {
+            string key = (code ?? "").Trim();
+            if (key.Length == 0 || rows == null)
+                return 0;
+            int own = 0;
+            int mapped = 0;
+            foreach (Row row in rows)
+            {
+                if (row == null || row.ReportSort <= 0)
+                    continue;
+                if (string.Equals((row.Code ?? "").Trim(), key, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (own == 0 || row.ReportSort < own)
+                        own = row.ReportSort;
+                    continue;
+                }
+                if (string.Equals((row.BudgetField ?? "").Trim(), key, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals((row.ActualField ?? "").Trim(), key, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (mapped == 0 || row.ReportSort < mapped)
+                        mapped = row.ReportSort;
+                }
+            }
+            return own > 0 ? own : mapped;
+        }
+
+        public static bool CostCode(string code, IList<Row> rows)
+        {
+            string text = (code ?? "").Trim();
+            if (text.Length == 0 || rows == null)
+                return false;
+            foreach (Row row in rows)
+            {
+                if (row != null && row.CostCenter && string.Equals((row.Code ?? "").Trim(), text, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>Kapak raporunun kendi formülü. Toplam Formülü sekmesindeki hesaplama kullanılmaz.</summary>
+        public static string DefaultFormula(string code)
+        {
+            switch (Fold(code))
+            {
+                case "GGTOP": return "GELIR";
+                case "GGKG": return "GGTOP/TONAJ";
+                case "SFKG": return "(GGTOP-GL13)/TONAJ";
+                case "NETGELIR": return "GELIR_TOP-GD01-GD02-GD09";
+                case "NETKG": return "(GGTOP-GL13-GD01-GD02)/TONAJ";
+                case "DVKG": return "SFKG/KUR";
+                case "GDTOP": return "GDXX";
+                case "GCTOP": return "KPXX+GÇ33+GÇ34+GD01+GD02+GD09";
+                case "GCKG": return "GÇTOP/TONAJ";
+                case "AHKG": return "(GÇTOP-KP038)/TONAJ";
+                case "EBKG": return "(GÇTOP-KP038-GÇ33)/TONAJ";
+                case "DGKG": return "EBKG/KUR";
+                case "KAR": return "GGTOP-GÇTOP";
+                case "AHKAR": return "GGTOP-(GÇTOP-KP038)";
+                case "EBITDA": return "AHKAR+GÇ33+GÇ34+GD03+GD09-GL13";
+                case "EBDVZ": return "EBITDA/KUR";
+                case "EBORAN": return "EBITDA/NETGELIR*100";
+                default: return "";
+            }
+        }
+
+        /// <summary>Amortisman tutarı kapak alanında KP038 satırındadır. GÇ32 bu raporda boş kalır.</summary>
+        static string CoverAmortization(string code, string formula)
+        {
+            switch (Fold(code))
+            {
+                case "AHKG":
+                case "EBKG":
+                case "AHKAR":
+                    if (string.IsNullOrWhiteSpace(formula))
+                        return DefaultFormula(code);
+                    return formula.Replace("GÇ32", "KP038").Replace("GC32", "KP038");
+                case "EBORAN":
+                    if (string.IsNullOrWhiteSpace(formula) || OldEboran(formula))
+                        return DefaultFormula(code);
+                    return formula;
+                default:
+                    return formula ?? "";
+            }
+        }
+
+        static bool OldEboran(string formula)
+        {
+            string text = (formula ?? "").Replace(" ", "").Replace("−", "-").Replace("–", "-").Replace("—", "-");
+            return text.Equals("EBITDA/GGTOP*100", StringComparison.OrdinalIgnoreCase);
+        }
+
+        static string Fold(string code)
+        {
+            return (code ?? "").Trim().Replace('Ç', 'C').Replace('ç', 'C');
         }
 
         public static List<Row> Catalog()
@@ -233,12 +415,16 @@ namespace BudgetManagementModule.Services
             List<Row> rows = new List<Row>();
             void Add(string marker, string code, string name)
             {
+                int sequence = rows.Count + 1;
+                string lineCode = code ?? "";
                 rows.Add(new Row
                 {
-                    Sort = (rows.Count + 1) * 10,
+                    Sort = sequence * 10,
+                    ReportSort = sequence,
                     Marker = marker ?? "",
-                    Code = code ?? "",
-                    Name = name ?? ""
+                    Code = lineCode,
+                    Name = name ?? "",
+                    Formula = DefaultFormula(lineCode)
                 });
             }
             Add("Hizmet", "Aylık Yıkama KG", "Aylık Yıkama Kg");
@@ -262,6 +448,7 @@ namespace BudgetManagementModule.Services
             Add("", "GGTOP", "Gelirler Toplamı");
             Add("", "GGKG", "Brüt Gelir Kg");
             Add("", "SFKG", "Satış Fiyat Kg");
+            Add("", "NETGELIR", "Net Gelir");
             Add("", "NETKG", "Net Gelir Kg");
             Add("", "DVKG", "Döviz Gelir");
             Add("Giderler", "", "");
@@ -398,6 +585,13 @@ namespace BudgetManagementModule.Services
             Add("", "EBITDA", "E Bitda");
             Add("", "EBDVZ", "E Bitda Döviz");
             Add("", "EBORAN", "E Bitda Oran");
+            foreach (Row row in rows)
+            {
+                if (row == null || !string.Equals(row.Code, "NETGELIR", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                row.ReportSort = 35;
+                row.Group = "Toplam";
+            }
 
             return rows;
         }
@@ -406,15 +600,30 @@ namespace BudgetManagementModule.Services
         {
             if (amounts == null || string.IsNullOrWhiteSpace(code))
                 return 0m;
-            decimal amount;
-            if (amounts.TryGetValue(code, out amount))
-                return amount;
+            string key = code.Trim();
+            decimal exact;
+            if (amounts.TryGetValue(key, out exact))
+                return exact;
+            string bare = Bare(key);
+            decimal total = 0m;
+            bool found = false;
             foreach (KeyValuePair<string, decimal> pair in amounts)
             {
-                if (string.Equals((pair.Key ?? "").Trim(), code.Trim(), StringComparison.OrdinalIgnoreCase))
-                    return pair.Value;
+                string other = (pair.Key ?? "").Trim();
+                if (string.Equals(other, key, StringComparison.OrdinalIgnoreCase)
+                    || (bare.Length > 0 && string.Equals(Bare(other), bare, StringComparison.OrdinalIgnoreCase)))
+                {
+                    total += pair.Value;
+                    found = true;
+                }
             }
-            return 0m;
+            return found ? total : 0m;
+        }
+
+        static string Bare(string code)
+        {
+            string bare = (code ?? "").Trim().TrimStart('0');
+            return bare.Length == 0 ? "0" : bare;
         }
 
         static string Text(string value)
@@ -437,6 +646,22 @@ namespace BudgetManagementModule.Services
             if (int.TryParse(Text(value), NumberStyles.Integer, CultureInfo.CurrentCulture, out number))
                 return number;
             return 0;
+        }
+
+        static bool Flag(string value)
+        {
+            string text = Text(value);
+            return text == "1" || string.Equals(text, "true", StringComparison.OrdinalIgnoreCase);
+        }
+
+        static bool Flag(DataRow row, string column)
+        {
+            if (row == null || !row.Table.Columns.Contains(column) || row.IsNull(column))
+                return false;
+            object value = row[column];
+            if (value is bool bit)
+                return bit;
+            return Flag(Convert.ToString(value));
         }
     }
 }
