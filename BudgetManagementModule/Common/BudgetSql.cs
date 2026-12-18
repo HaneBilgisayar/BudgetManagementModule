@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace BudgetManagementModule.Common
 {
@@ -9,6 +10,17 @@ namespace BudgetManagementModule.Common
     /// </summary>
     public static class BudgetSql
     {
+        static readonly Regex NoLockHint = new Regex(@"[ \t]*WITH[ \t]*\([ \t]*NOLOCK[ \t]*\)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        /// <summary>
+        /// Kalıcı kopya yazan betikler (fiili Veri Al) için tablo ipucunu kaldırır. NOLOCK kirli okuma yapar;
+        /// fiş girişi sürerken alınan kopyada toplamlar tutarsız çıkabilir. Raporlar NOLOCK kullanmaya devam eder.
+        /// </summary>
+        public static string WithoutNoLock(string sql)
+        {
+            return string.IsNullOrEmpty(sql) ? sql : NoLockHint.Replace(sql, string.Empty);
+        }
+
         /// <summary>Onaylı muhasebe fiili. Kalem tipi 2 ve 3. Alias çağıran sorgudadır.</summary>
         public const string ApprovedActual =
             "(SELECT i.RecId, a.RecId AS GLReceiptId, a.CompanyId, i.AccountId, ISNULL(i.ProjectId, 0) AS ProjectId, ISNULL(i.CostCenterId, 0) AS CostCenterId, ISNULL(i.Debit, 0) AS Debit, ISNULL(i.Credit, 0) AS Credit, DATEFROMPARTS(a.FiscalYear, CASE WHEN ISNULL(i.FiscalMonth, 1) BETWEEN 1 AND 12 THEN ISNULL(i.FiscalMonth, 1) ELSE 1 END, 1) AS ReceiptDate, CAST(1 AS tinyint) AS IsApproved, CAST(0 AS tinyint) AS IsDeleted, CAST(0 AS tinyint) AS IsCancelled, CAST(0 AS tinyint) AS IsReflecting, ISNULL(i.ItemOrderNo, 0) AS ItemOrderNo, ISNULL(i.Explanation, N'') AS Explanation, CAST(1 AS smallint) AS ReceiptType FROM Erp_BudgetActualItem i WITH (NOLOCK) INNER JOIN Erp_BudgetActual a WITH (NOLOCK) ON a.RecId = i.BudgetActualId WHERE ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0 AND i.ItemType IN (" + BudgetManagementConsts.ActualItemIncome + ", " + BudgetManagementConsts.ActualItemExpense + "))";

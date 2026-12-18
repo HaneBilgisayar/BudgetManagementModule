@@ -48,6 +48,16 @@ namespace BudgetManagementModule.Common
             }
         }
 
+        /// <summary>SQL LIKE önekine yazılan gelir hesap öneki. Yalnız rakam, en çok 4 hane; aksi halde varsayılan.</summary>
+        public static string IncomePrefixDigits
+        {
+            get
+            {
+                string value = IncomeAccountPrefix;
+                return value.Length < 1 || value.Length > 4 ? BudgetManagementConsts.IncomeAccountPrefix : value;
+            }
+        }
+
         public static short InvoiceTonnageReceiptType
         {
             get

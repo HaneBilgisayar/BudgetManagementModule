@@ -61,3 +61,4 @@
 0060  2026-12-16  Kapak satırında araya satır ekleme  docs/changes/0060-kapak-satirinda-araya-satir-ekleme.doc
 0061  2026-12-16  Kapak rapor alan önizlemesi  docs/changes/0061-kapak-rapor-alan-onizlemesi.doc
 0062  2026-12-16  Kapak alan önizlemesi bütçe rapor formatında  docs/changes/0062-kapak-alan-onizlemesi-butce-rapor-formatinda.doc
+0105  2026-12-18  Fiili önbelleği başlık damgasıyla yenilenir  docs/changes/0105-fiili-onbellegi-baslik-damgasiyla-yenilenir.doc

@@ -435,8 +435,8 @@ WHERE CompanyId=@C AND ReportCode=@Code AND ISNULL(IsDeleted,0)=0",
             string ask = string.Format(CultureInfo.InvariantCulture, SLanguage.GetString("{0} yılı fiili verisi silinip yeniden yazılacak. Devam edilsin mi?"), Year);
             if (!Confirm(ask))
                 return;
-            ActualSnapshot.Forget(BudgetDb.CompanyId, Year);
             string error = ActualValueStore.Take(BudgetDb.CompanyId, Year, BudgetDb.UserId);
+            ActualSnapshot.Forget(BudgetDb.CompanyId, Year);
             if (!string.IsNullOrEmpty(error))
             {
                 Warn(error);

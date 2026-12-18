@@ -680,16 +680,7 @@ WHERE s.name = N'dbo' AND t.name = N'" + table + "' AND c.name = N'" + column + 
 
         static string IncomePrefix()
         {
-            string digits = BudgetSettings.IncomeAccountPrefix ?? string.Empty;
-            StringBuilder clean = new StringBuilder();
-            foreach (char ch in digits)
-            {
-                if (ch >= '0' && ch <= '9')
-                    clean.Append(ch);
-            }
-            if (clean.Length < 1 || clean.Length > 4)
-                return "6";
-            return clean.ToString();
+            return BudgetSettings.IncomePrefixDigits;
         }
 
         static Dictionary<string, object> Args(int sourceCompanyId, int targetCompanyId, int year)

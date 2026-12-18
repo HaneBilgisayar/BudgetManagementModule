@@ -83,7 +83,8 @@ namespace BudgetManagementModule.Services
             sql.AppendLine("   SET IsApproved = 1, ApprovedAt = GETDATE(), ApprovedBy = @UserId");
             sql.AppendLine(" WHERE RecId = @Id;");
 
-            return BudgetDb.Execute(sql.ToString(), BudgetDb.Args(
+            // Kalıcı kopya: onaylı okuma. NOLOCK ipuçları betikten çıkarılır.
+            return BudgetDb.Execute(BudgetSql.WithoutNoLock(sql.ToString()), BudgetDb.Args(
                 "CompanyId", companyId,
                 "Year", year,
                 "UserId", userId,
@@ -266,10 +267,7 @@ UPDATE Erp_BudgetActual
 
         static string IncomePrefix()
         {
-            string digits = BudgetSettings.IncomeAccountPrefix ?? string.Empty;
-            if (digits.Length < 1 || digits.Length > 4)
-                return "6";
-            return digits;
+            return BudgetSettings.IncomePrefixDigits;
         }
 
         static void AppendForex(StringBuilder sql)

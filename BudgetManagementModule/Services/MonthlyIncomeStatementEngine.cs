@@ -100,6 +100,7 @@ namespace BudgetManagementModule.Services
             Source source = new Source();
             if (companyId <= 0 || year < 2000 || year > 2100)
                 return source;
+            ActualStamp.Refresh(companyId, year);
             string key = companyId.ToString(CultureInfo.InvariantCulture) + "|" + year.ToString(CultureInfo.InvariantCulture);
             lock (CacheGate)
             {

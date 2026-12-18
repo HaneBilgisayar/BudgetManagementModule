@@ -78,6 +78,7 @@ namespace BudgetManagementModule.Services
         {
             if (companyId <= 0 || year <= 0)
                 return new Book { Year = year, ActualReady = actualReady };
+            ActualStamp.Refresh(companyId, year);
             string projects = ProjectKey(expenseProjects);
             int stamp;
             lock (BookGate)

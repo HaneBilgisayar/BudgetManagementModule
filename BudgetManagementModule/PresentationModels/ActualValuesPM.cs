@@ -136,8 +136,8 @@ namespace BudgetManagementModule.PresentationModels
             string ask = string.Format(Text("{0} yılı fiili verisi silinip yeniden yazılacak. Devam edilsin mi?"), Year);
             if (!Confirm(ask))
                 return;
-            ActualSnapshot.Forget(BudgetDb.CompanyId, Year);
             string error = ActualValueStore.Take(BudgetDb.CompanyId, Year, BudgetDb.UserId);
+            ActualSnapshot.Forget(BudgetDb.CompanyId, Year);
             if (!string.IsNullOrEmpty(error))
             {
                 Warn(error);
@@ -162,8 +162,9 @@ namespace BudgetManagementModule.PresentationModels
             }
             if (!Confirm(Text("Seçilen fiili küme silinsin mi?")))
                 return;
-            ActualSnapshot.Forget(BudgetDb.CompanyId, Convert.ToInt32(row["FiscalYear"]));
+            int deletedYear = Convert.ToInt32(row["FiscalYear"]);
             string error = ActualValueStore.Delete(BudgetDb.CompanyId, Convert.ToInt64(row["RecId"]), BudgetDb.UserId);
+            ActualSnapshot.Forget(BudgetDb.CompanyId, deletedYear);
             if (!string.IsNullOrEmpty(error))
             {
                 Warn(error);

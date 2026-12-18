@@ -102,20 +102,20 @@ SELECT c.RecId,
             string ready = Ensure();
             if (!string.IsNullOrEmpty(ready))
                 return ready;
-            object source = BudgetDb.Scalar(@"
-SELECT RecId FROM Erp_BudgetActual WITH (NOLOCK)
- WHERE CompanyId = @CompanyId AND FiscalYear = @Year AND ISNULL(IsApproved, 0) = 1 AND ISNULL(IsDeleted, 0) = 0",
-                BudgetDb.Args("CompanyId", companyId, "Year", year));
-            if (source == null || source == System.DBNull.Value)
-                return "Bu yıl için hazır fiili küme yok. Önce gerçek değerler alınmalı.";
-            long sourceId = System.Convert.ToInt64(source);
             if (computer != null && computer.Length > 50)
                 computer = computer.Substring(0, 50);
             if (note != null && note.Length > 100)
                 note = note.Substring(0, 100);
 
             return BudgetDb.Execute(@"
-DECLARE @Ver SMALLINT, @Id BIGINT;
+DECLARE @Ver SMALLINT, @Id BIGINT, @Source BIGINT;
+-- Kaynak küme işlemin içinde ve kilitle seçilir; aynı anda çalışan Veri Al, kümeyi bu işlem bitene kadar değiştiremez.
+SELECT @Source = RecId
+  FROM Erp_BudgetActual WITH (UPDLOCK, HOLDLOCK)
+ WHERE CompanyId = @CompanyId AND FiscalYear = @Year AND ISNULL(IsApproved, 0) = 1 AND ISNULL(IsDeleted, 0) = 0;
+IF @Source IS NULL
+    THROW 50001, N'Bu yıl için hazır fiili küme yok. Önce gerçek değerler alınmalı.', 1;
+
 SELECT @Ver = ISNULL(MAX(VersionNo), 0) + 1
   FROM Erp_BudgetActualClose WITH (UPDLOCK, HOLDLOCK)
  WHERE CompanyId = @CompanyId AND FiscalYear = @Year AND FiscalMonth = @Month AND ISNULL(IsDeleted, 0) = 0;
@@ -159,8 +159,7 @@ SELECT i.CompanyId, @Id, i.RecId, i.ItemOrderNo, i.ItemType, i.FiscalMonth, i.St
                     "Month", month,
                     "User", userId,
                     "Computer", computer ?? string.Empty,
-                    "Note", note ?? string.Empty,
-                    "Source", sourceId));
+                    "Note", note ?? string.Empty));
         }
 
         /// <summary>

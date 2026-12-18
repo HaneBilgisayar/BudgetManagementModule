@@ -101,6 +101,7 @@ namespace BudgetManagementModule.Services
 
         static FactBundle CachedLiveActual(int companyId, int year)
         {
+            ActualStamp.Refresh(companyId, year);
             string key = LiveKey(companyId, year);
             int epoch;
             lock (LiveGate)
@@ -164,6 +165,7 @@ namespace BudgetManagementModule.Services
         {
             if (options.Reload)
                 Forget(options.CompanyId, options.Year);
+            ActualStamp.Refresh(options.CompanyId, options.Year);
 
             string key = LiveKey(options.CompanyId, options.Year);
             PreparedFacts current = null;

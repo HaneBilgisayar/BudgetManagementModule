@@ -121,6 +121,7 @@ namespace BudgetManagementModule.Services
             scope = scope ?? Scope.Income;
             if (companyId <= 0 || year <= 0)
                 return Read(companyId, year, scope);
+            ActualStamp.Refresh(companyId, year);
             string key = companyId.ToString(CultureInfo.InvariantCulture) + "|"
                 + year.ToString(CultureInfo.InvariantCulture) + "|"
                 + (scope.QueryName ?? "");

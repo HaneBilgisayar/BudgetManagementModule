@@ -9,7 +9,9 @@
     0  küme yazılıyor
     1  hazır küme
   Aynı şirket ve yılda IsApproved = 1 ve IsDeleted = 0 olan tek satır durur.
-  Eski hazır küme IsDeleted = 1 olur. Tip 1, 2, 10, 20, 21 ve 30 fişlerine yazılmaz.
+  Veri Sil eski hazır kümeyi IsDeleted = 1 yapar.
+  Veri Al aynı işlem içinde o yılın başlık ve satırlarını siler, sonra yenisini yazar. Eski satır geri gelmez.
+  Tip 1, 2, 10, 20, 21 ve 30 fişlerine yazılmaz.
 
   Satırda ItemType tanenin türüdür.
     1  Fatura tonajı     Quantity, Amount, UnitPrice, CurrentAccountId. Kaynak Erp_Invoice.UD_Kilo ve SubTotal, fiş tipi 138, özel kod Laundry. UnitPrice = Amount / Quantity.

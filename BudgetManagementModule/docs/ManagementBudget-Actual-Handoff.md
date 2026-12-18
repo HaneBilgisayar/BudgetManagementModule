@@ -18,14 +18,16 @@ Canlı fiili dört okumadır: satış kilogramı, gelir yevmiyesi, gider yevmiye
 
 | Tablo | Şema Id | Anahtar | Başlık |
 |-------|---------|---------|--------|
-| `Erp_BudgetActual` | 3509 | `BudgetNo` | Bütçe Fiili |
-| `Erp_BudgetActualItem` | 3510 | `ItemOrderNo` | satır |
+| `Erp_BudgetActual` | 3509 | `RecId` | Bütçe Fiili |
+| `Erp_BudgetActualItem` | 3510 | `RecId` | satır |
 
 Kaynak DDL: `BudgetManagementModule/Sql/Erp_BudgetActual.sql`  
 Şema: `BudgetManagementModuleDataSchema.xml` sürüm `1.0.8`  
 Güncelleme: `BudgetManagementModuleDbUpdateScripts.xml` Build `8`. `CreateScript` Build değeri de `8`.
 
-Başlıkta şirket ve yıl için tek hazır küme durur. `IsApproved = 0` küme yazılıyor, `IsApproved = 1` hazır küme demektir. `ApprovedAt` / `ApprovedBy` yayın damgasıdır. Benzersiz süzülmüş indeks `Erp_BudgetActual_IX0`, `(CompanyId, FiscalYear)` üzerinde `IsApproved = 1 AND IsDeleted = 0` koşulundadır. Eski hazır küme, yenisi hazır olduktan sonra `IsDeleted = 1` olur. Önce silip sonra tarama yapılmaz.
+Başlıkta şirket ve yıl için tek hazır küme durur. `IsApproved = 0` küme yazılıyor, `IsApproved = 1` hazır küme demektir. `ApprovedAt` / `ApprovedBy` yayın damgasıdır. Benzersiz süzülmüş indeks `Erp_BudgetActual_IX0`, `(CompanyId, FiscalYear)` üzerinde `IsApproved = 1 AND IsDeleted = 0` koşulundadır. Veri Sil eski kümeyi `IsDeleted = 1` yapar. Veri Al aynı işlem içinde o yılın başlığını ve satırlarını siler, sonra tarar. İşlem bitmeden aradaki okuma boş küme görmez. Silinen satır geri gelmez.
+
+`ItemOrderNo` satır sırasıdır. Her yazım kendi `INSERT` içinde 1'den başlar; başlık içinde tekil anahtar değildir. Fiili okuması buna bağlı değildir.
 
 Plan tipleri 1, 2 ve 10 canlı `Erp_BudgetItem` okuması olarak kalır. Tip 20, 21 ve 30 önceki yıl aktarımı ve elle fiili giriştir. Bu tablolar onların yerine geçmez.
 
@@ -33,12 +35,15 @@ Satır türü `ItemType`:
 
 | Değer | Okuma | Tutar |
 |-------|--------|--------|
-| 1 | Satış kilogramı | `Quantity`. Hizmet `ServiceCardId`, cari `CurrentAccountId` |
+| 1 | Fatura tonajı | `Quantity`. Hizmet `ServiceCardId`, cari `CurrentAccountId` |
 | 2 | Gelir yevmiyesi | `Credit − Debit`. `CDType = 0`, `AccountId` |
 | 3 | Gider yevmiyesi | `Debit − Credit`. `CDType = 1`, masraf yeri ve proje |
 | 4 | Döviz kuru | `ForexRate`, `ForexId`. Döviz tutarı `ForexDebit` ve `ForexCredit` |
+| 5 | İrsaliye tonajı | `Quantity`, `CategoryId`. Fiş tipi 125 |
+| 6 | Sabit kıymet | Dönem amortismanı. `InventoryId`, `Amount` |
+| 7 | Personel kişi | `Pax`. Proje ve ay |
 
-`InventoryId` ve `CategoryId` sonraki okumalar için durur, şimdilik boş kalır. `Pax` kişi sayısıdır, `UdtInt32`. Döviz kodu kolon değildir; kart `ForexId` ile okunur. `ItemId` tek karta bağlı değildir, tipi `UdtRecId`dir, yabancı anahtarı yoktur.
+`Pax` kişi sayısıdır, `UdtInt32`. Döviz kodu kolon değildir; kart `ForexId` ile okunur. `ItemId` tek karta bağlı değildir, tipi `UdtRecId`dir, yabancı anahtarı yoktur.
 
 Kod ve ad kolonları tarama anının kart metnidir. `AccountGroupCode` gider satırında hesabın kendi bütçe grup kodudur. `BudgetGroupCode` satırın ana grubudur. `BudgetReportId` hizmet veya masraf yerinin bütçe rapor kartıdır.
 

@@ -92,6 +92,7 @@ namespace BudgetManagementModule.Services
                 source.Note = "Şirket seçili değil.";
                 return source;
             }
+            ActualStamp.Refresh(companyId, year);
             string key = companyId.ToString(CultureInfo.InvariantCulture) + "|" + year.ToString(CultureInfo.InvariantCulture);
             lock (CacheGate)
             {

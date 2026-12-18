@@ -225,6 +225,7 @@ namespace BudgetManagementModule.Services
 
         static CoverData Cached(int companyId, int year, string side, Func<CoverData> read)
         {
+            ActualStamp.Refresh(companyId, year);
             string key = companyId.ToString(CultureInfo.InvariantCulture) + "|" + year.ToString(CultureInfo.InvariantCulture) + "|" + side;
             lock (CoverGate)
             {
