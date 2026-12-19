@@ -93,17 +93,8 @@ namespace BudgetManagementModule.PresentationModels
             for (int m = 1; m <= 12; m++)
                 MonthList.Add(new KeyValuePair<int, string>(m, BudgetManagementConsts.MonthName(m)));
 
-            DateTime session = DateTime.Today;
-            try
-            {
-                if (ActiveSession?.ActiveCompany != null)
-                    session = DateTime.Today;
-            }
-            catch
-            {
-            }
             Year = BudgetSettings.WorkingYear;
-            Month = session.Month;
+            Month = DateTime.Today.Month;
         }
 
         public override void LoadCommands()
@@ -289,8 +280,9 @@ namespace BudgetManagementModule.PresentationModels
             {
                 column.HeaderTemplate = HeaderTemplate(caption, headerBack, headerFore);
             }
-            catch
+            catch (Exception)
             {
+                // Şablon kurulamazsa kolon düz başlıkla kalır. Tutar değişmez.
             }
             grid.Columns.Add(column);
         }

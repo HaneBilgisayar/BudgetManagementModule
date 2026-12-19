@@ -175,6 +175,7 @@ SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
             AddView("ExpenseExcelImportViewW", "ExpenseExcelImportView");
             AddView("SalesBudgetImportViewW", "SalesBudgetImportView");
             AddView("BudgetGLAccountTabViewW", "BudgetGLAccountTabView");
+            AddView("BudgetCurrentAccountTabViewW", "BudgetCurrentAccountTabView");
             AddView("BudgetCostCenterTabViewW", "BudgetCostCenterTabView");
             AddView("BudgetDepartmentTabViewW", "BudgetDepartmentTabView");
             AddView("DepartmentProjectViewW", "DepartmentProjectView");
@@ -288,12 +289,9 @@ SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
             _container.Register<IPMBase, BudgetReportKapakPM>("BudgetReportKapakPM");
             _container.Register<IPMBase, BudgetDetailReportAccountPM>("BudgetDetailReportAccountPM");
             _container.Register<IPMBase, BudgetDetailReportCostPM>("BudgetDetailReportCostPM");
-            _container.Register<IPMBase, EstimatedBudgetPM>("EstimatedBudgetPM");
             _container.Register<IPMBase, ArchiveBudgetReportPM>("ArchiveBudgetReportPM");
             _container.Register<IPMBase, ActualIcmalPM>("ActualIcmalPM");
-            _container.Register<IPMBase, EstimatedBudgetCoverPM>("EstimatedBudgetCoverPM");
             _container.Register<IPMBase, CoverFieldReportPM>("CoverFieldReportPM");
-            _container.Register<IPMBase, EstimatedForecastPM>("EstimatedForecastPM");
             _container.Register<IPMBase, ActualValuesPM>("ActualValuesPM");
             _container.Register<IPMBase, LaundryGroupPM>("LaundryGroupPM");
             _container.Register<IPMBase, ExpenseBudgetReviewPM>("ExpenseBudgetReviewPM");

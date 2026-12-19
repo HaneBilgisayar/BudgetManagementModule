@@ -289,6 +289,8 @@ VALUES (@Group, @Id, @Company, NULL, @Value, @Explanation, 0, GETDATE());",
             string family = NumberedFamily(c, group);
             if (family != null)
                 return family;
+            if (IsAccountOrCost(c, k))
+                return DetailTone(c, k, group);
             if (IsAlt(c, name, k, fmt))
                 return "ALT";
             if (Starts(name, "GELİR"))
@@ -394,6 +396,68 @@ VALUES (@Group, @Id, @Company, NULL, @Value, @Explanation, 0, GETDATE());",
                     return null;
             }
             return "#" + raw.ToUpper(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Hesap ve masraf yeri satırı. Kalem adındaki kelime rengi değiştirmez.</summary>
+        static bool IsAccountOrCost(string code, string kind)
+        {
+            if (kind.Equals("Hesap", StringComparison.OrdinalIgnoreCase)
+                || kind.Equals("Account", StringComparison.OrdinalIgnoreCase)
+                || kind.Equals("Masraf", StringComparison.OrdinalIgnoreCase)
+                || kind.Equals("Detail", StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (code.StartsWith("D:", StringComparison.OrdinalIgnoreCase)
+                || code.StartsWith("A:", StringComparison.OrdinalIgnoreCase)
+                || code.StartsWith("C:", StringComparison.OrdinalIgnoreCase)
+                || code.StartsWith("K:", StringComparison.OrdinalIgnoreCase)
+                || code.StartsWith("IGA:", StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (code.StartsWith("I:", StringComparison.OrdinalIgnoreCase)
+                && !code.StartsWith("I:T:", StringComparison.OrdinalIgnoreCase)
+                && !code.StartsWith("I:G:", StringComparison.OrdinalIgnoreCase))
+                return true;
+            if ((code.StartsWith("IADE:", StringComparison.OrdinalIgnoreCase) && !code.StartsWith("IADE:T:", StringComparison.OrdinalIgnoreCase))
+                || (code.StartsWith("ISKONTO:", StringComparison.OrdinalIgnoreCase) && !code.StartsWith("ISKONTO:T:", StringComparison.OrdinalIgnoreCase)))
+                return true;
+            return false;
+        }
+
+        /// <summary>Hesap ve masraf yeri, bağlı olduğu numaralı grubun rengindedir.</summary>
+        static string DetailTone(string code, string kind, string group)
+        {
+            string familyGroup = group.Length > 0 ? group : GroupToken(code);
+            string family = NumberedFamily(code, familyGroup);
+            if (family != null)
+                return family;
+            if (code.StartsWith("I:", StringComparison.OrdinalIgnoreCase))
+                return "GL_SATIR";
+            if (code.StartsWith("IGA:", StringComparison.OrdinalIgnoreCase)
+                || code.StartsWith("IADE:", StringComparison.OrdinalIgnoreCase)
+                || code.StartsWith("ISKONTO:", StringComparison.OrdinalIgnoreCase))
+                return "GD_SATIR";
+            if (code.StartsWith("C:", StringComparison.OrdinalIgnoreCase)
+                || code.StartsWith("K:", StringComparison.OrdinalIgnoreCase)
+                || kind.Equals("Masraf", StringComparison.OrdinalIgnoreCase))
+                return "MASRAF";
+            return "HESAP";
+        }
+
+        static string GroupToken(string code)
+        {
+            if (string.IsNullOrEmpty(code))
+                return string.Empty;
+            if (!(code.StartsWith("D:", StringComparison.OrdinalIgnoreCase)
+                || code.StartsWith("A:", StringComparison.OrdinalIgnoreCase)
+                || code.StartsWith("C:", StringComparison.OrdinalIgnoreCase)
+                || code.StartsWith("K:", StringComparison.OrdinalIgnoreCase)
+                || code.StartsWith("G:", StringComparison.OrdinalIgnoreCase)))
+                return string.Empty;
+            int start = code.IndexOf(':');
+            if (start < 0 || start == code.Length - 1)
+                return string.Empty;
+            int end = code.IndexOf('|', start + 1);
+            string body = end > start ? code.Substring(start + 1, end - start - 1) : code.Substring(start + 1);
+            return body.Trim();
         }
 
         static bool IsAlt(string code, string name, string kind, string format)

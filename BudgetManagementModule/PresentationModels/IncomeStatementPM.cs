@@ -282,7 +282,7 @@ namespace BudgetManagementModule.PresentationModels
                     PaintExcel(ws.Range(rowNo, 1, rowNo, _page.Columns.Count), line.Look);
                     rowNo++;
                 }
-                book.SaveAs(path);
+                ReportStamp.Save(book, path);
             }
             Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
         }

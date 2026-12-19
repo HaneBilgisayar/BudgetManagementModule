@@ -708,7 +708,7 @@ namespace BudgetManagementModule.PresentationModels
                         cell.Style.Font.Bold = true;
                     }
                 }
-                book.SaveAs(path);
+                ReportStamp.Save(book, path);
             }
             Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
         }

@@ -61,6 +61,7 @@ namespace BudgetManagementModule.Models
             }
             catch (System.Exception)
             {
+                // Katalog hazır değilse kart, ValueFiller kuralıyla bütçe departman tipini yazar.
             }
         }
     }

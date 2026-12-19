@@ -51,13 +51,13 @@ namespace BudgetManagementModule.PresentationModels
             set { _status = value ?? ""; OnPropertyChanged(nameof(StatusText)); }
         }
 
-        public string Banner => BudgetTitle.Words((_readYear > 0 ? _readYear : Year).ToString(CultureInfo.InvariantCulture) + " " + ReportTitle + " — " + ShapeCaption());
+        public virtual string Banner => StandardReportName();
 
         protected virtual string ReportTitle => SalesTonnageEngine.Menu;
 
         protected virtual string ExcelSheet => "Satış tonaj";
 
-        protected virtual string DialogTitle => "Cari Hesap Satış Yıkama Bütçe";
+        protected virtual string DialogTitle => SalesTonnageEngine.Menu;
 
         protected virtual string BudgetQtyNote => "Satış bütçesi miktarı";
 
@@ -176,11 +176,16 @@ namespace BudgetManagementModule.PresentationModels
             return SalesTonnageEngine.Load(companyId, year);
         }
 
-        string ShapeCaption()
+        protected string ShapeCaption()
         {
             return _policy != null && _policy.ReadInt(SalesTonnagePolicy.ShapeOption, 1) == 0
                 ? ShapeRollup
                 : ShapeDetail;
+        }
+
+        protected string ShapeBanner()
+        {
+            return BudgetTitle.Words((_readYear > 0 ? _readYear : Year).ToString(CultureInfo.InvariantCulture) + " " + ReportTitle + " — " + ShapeCaption());
         }
 
         protected void Load()
@@ -254,7 +259,7 @@ namespace BudgetManagementModule.PresentationModels
             return FinishOptions(new SalesTonnageEngine.Options
             {
                 ByAccount = _policy.ReadInt(SalesTonnagePolicy.ShapeOption, 1) != 0,
-                Period = _policy.ReadString(SalesTonnagePolicy.PeriodOption, "Yıllık"),
+                Period = _policy.ReadString(SalesTonnagePolicy.PeriodOption, "Aylık"),
                 Beside = _policy.ReadInt(SalesTonnagePolicy.BesideOption, 1) != 0,
                 HideZeroBudget = _policy.ReadInt(SalesTonnagePolicy.HideBudgetOption, 0) == 1,
                 HideZeroActual = _policy.ReadInt(SalesTonnagePolicy.HideActualOption, 0) == 1,
@@ -262,6 +267,7 @@ namespace BudgetManagementModule.PresentationModels
                 ShowTutar = _policy.ReadChecked(SalesTonnagePolicy.ShowTutarOption, true),
                 ShowTonaj = _policy.ReadChecked(SalesTonnagePolicy.ShowTonajOption, true),
                 ShowFiyat = _policy.ReadChecked(SalesTonnagePolicy.ShowFiyatOption, true),
+                ShowContractDates = _policy.ReadInt(SalesTonnagePolicy.ShapeOption, 1) != 0,
                 Months = _policy.ReadMonths()
             });
         }
@@ -325,6 +331,8 @@ namespace BudgetManagementModule.PresentationModels
             table.Columns.Add("Name");
             table.Columns.Add("AccountCode");
             table.Columns.Add("AccountName");
+            table.Columns.Add("ContractStart");
+            table.Columns.Add("ContractEnd");
             table.Columns.Add("Kalem");
             table.Columns.Add("Look");
             if (page?.Columns != null)
@@ -345,6 +353,8 @@ namespace BudgetManagementModule.PresentationModels
                 row["Name"] = line.Name;
                 row["AccountCode"] = line.AccountCode;
                 row["AccountName"] = line.AccountName;
+                row["ContractStart"] = line.ContractStart;
+                row["ContractEnd"] = line.ContractEnd;
                 row["Kalem"] = line.Kalem;
                 row["Look"] = line.Look;
                 if (page.Columns != null)
@@ -496,7 +506,7 @@ namespace BudgetManagementModule.PresentationModels
                     }
                     ws.SheetView.FreezeRows(3);
                     ws.Columns().AdjustToContents();
-                    book.SaveAs(path);
+                    ReportStamp.Save(book, path);
                 }
             }
             catch (Exception ex)
@@ -565,6 +575,10 @@ namespace BudgetManagementModule.PresentationModels
                 return line.AccountCode ?? "";
             if (column.Field == "AccountName")
                 return line.AccountName ?? "";
+            if (column.Field == "ContractStart")
+                return line.ContractStart ?? "";
+            if (column.Field == "ContractEnd")
+                return line.ContractEnd ?? "";
             if (column.Field == "Kalem")
                 return line.Kalem ?? "";
             if (column.ValueIndex >= 0 && line.Values != null && column.ValueIndex < line.Values.Length)
@@ -657,6 +671,14 @@ namespace BudgetManagementModule.PresentationModels
             window.ShowDialog();
         }
 
+        protected string StandardReportName()
+        {
+            string code = (BudgetDb.Session?.ActiveCompany?.CompanyCode ?? string.Empty).Trim();
+            string company = (BudgetDb.Session?.ActiveCompany?.CompanyName ?? string.Empty).Trim();
+            string report = ReportTitle ?? string.Empty;
+            return string.Join(" ", new[] { code, company, report }.Where(part => part.Length > 0));
+        }
+
         static string CalcLabel(SalesTonnageEngine.Line line)
         {
             string code = (line.Code ?? "").Trim();
@@ -669,9 +691,9 @@ namespace BudgetManagementModule.PresentationModels
         protected virtual string HelpText =>
             "Cari bazında tonaj\r\n\r\n" +
             "Giriş\r\n\r\n" +
-            "Bu rapor ana sayfadaki Cari Hesap Satış Bütçe düğmesinin altından açılır. Satış bütçesini cari hesaba göre döker. Satır bir müşteridir. Yıkama KG, özel kodu Laundry olan onaylı faturanın kilosudur. Tutar, aynı faturanın ara toplamından iskontonun düşülmüş halidir.\r\n\r\n" +
+            "Bu rapor ana sayfadaki Satış Pazarlama Bütçeleri menüsünden açılır. Satış bütçesini cari hesaba göre döker. Satır bir müşteridir. Cari hesap adının sağında sözleşme başlangıç ve bitiş tarihi durur. Yıkama KG, özel kodu Laundry olan onaylı faturanın kilosudur. Tutar, aynı faturanın ara toplamından iskontonun düşülmüş halidir.\r\n\r\n" +
             "Dönem\r\n\r\n" +
-            "Aylık görünüm on iki ayı açar. Yıllık görünüm cari toplamını verir. Dönemselde işaretli aylarda fiili tutarı olmayan cari, Bütçesi olup fiili olmayan cariler grubuna alınır. Üst liste, seçilen dönemde fiili tutarı olan carileri gösterir. Fişin kendisi Satış Bütçe Tanımları listesindedir.";
+            "Ekran aylık açılır. On iki ay kolon olarak durur. Her ayda Bütçe, Fiili, Fark ve yüzde yan yanadır. Yıllık görünüm cari toplamını verir. Dönemselde işaretli aylar kolon olur. İşaretli aylarda fiili tutarı olmayan cari, Bütçesi olup fiili olmayan cariler grubuna alınır. Üst liste, seçilen dönemde fiili tutarı olan carileri gösterir. Fişin kendisi Satış Bütçe Tanımları listesindedir.";
 
         void ShowHelp()
         {

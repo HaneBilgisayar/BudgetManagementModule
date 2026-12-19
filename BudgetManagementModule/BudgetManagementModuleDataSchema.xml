@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<SentezMetaData Application="3035" Version="1.0.22" >
+<SentezMetaData Application="3035" Version="1.0.1" >
   <Tables>
     <Table Id="3501" Name="Erp_BudgetMainGroup" Description="Bütçe Ana Grup Tanımları" PrimaryKey="RecId" KeyField="BudgetGroupCode" Caption="Bütçe Ana Grup">
       <Fields>
@@ -202,6 +202,16 @@
             <RelationField Id="1" Name="BudgetGroupId" DestinationField="RecId" />
           </RelationFields>
         </Relation>
+      </Relations>
+    </Table>
+    <Table Id="61" Name="Erp_CurrentAccount" Description="Cari Hesap Kartları" PrimaryKey="RecId" KeyField="CurrentAccountCode" Caption="Cari Hesap">
+      <Fields>
+        <Field Id="500" Name="ContractStartDate" Description="Sözleşme Başlangıç Tarihi" DataType="DateTime" Ordinal="500" UdtType="UdtDateTime" FieldUsage="Date" Caption="Sözleşme Başlangıç" />
+        <Field Id="501" Name="ContractEndDate" Description="Sözleşme Bitiş Tarihi" DataType="DateTime" Ordinal="501" UdtType="UdtDateTime" FieldUsage="Date" Caption="Sözleşme Bitiş" />
+      </Fields>
+      <Indexes>
+      </Indexes>
+      <Relations>
       </Relations>
     </Table>
     <Table Id="58" Name="Erp_CostCenter" Description="Masraf Yeri Kartları" PrimaryKey="RecId" KeyField="CostCenterCode" Caption="Masraf">

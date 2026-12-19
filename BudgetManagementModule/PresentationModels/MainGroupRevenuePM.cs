@@ -280,7 +280,7 @@ namespace BudgetManagementModule.PresentationModels
                     }
                     rowNo++;
                 }
-                book.SaveAs(path);
+                ReportStamp.Save(book, path);
             }
             Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
         }

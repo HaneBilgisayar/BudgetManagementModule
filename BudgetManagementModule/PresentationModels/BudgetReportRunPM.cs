@@ -27,7 +27,7 @@ namespace BudgetManagementModule.PresentationModels
     public class BudgetReportRunPM : BudgetPMBase
     {
         const string GridName = "gridBudgetReportRun";
-        static readonly string[] PinnedFields = { "Sira", "GroupCode", "Label" };
+        static readonly string[] PinnedFields = { "Sira", "GroupCode", "Label", "CostCenter", "Account" };
 
         protected string ReportCode { get; }
 
@@ -55,8 +55,17 @@ namespace BudgetManagementModule.PresentationModels
         /// <summary>Fiili icmal bütçe, fark ve oran seçeneklerini kapatır.</summary>
         protected virtual bool ActualValuesOnly => false;
 
+        /// <summary>Fiili Detay Raporu bütçe karşılaştırması. Evet ise fiili, bütçe, fark ve oran yan yana durur.</summary>
+        protected virtual bool BudgetCompare => false;
+
         /// <summary>Yalnız fiili ızgarada Ana Grup kolonunu açık tutar.</summary>
         protected virtual bool ShowGroupCode => false;
+
+        /// <summary>Masraf yeri kolonunu açar.</summary>
+        protected virtual bool ShowCostCenterColumn => false;
+
+        /// <summary>Hesap kolonunu açar.</summary>
+        protected virtual bool ShowAccountColumn => false;
 
         /// <summary>Seçenek kaydı rapor kodundan ayrılır. Motor yine rapor kodunu okur.</summary>
         protected virtual string PolicyCode => ReportCode;
@@ -76,6 +85,12 @@ namespace BudgetManagementModule.PresentationModels
         protected virtual string ActualWord => "Fiili";
 
         public virtual bool ShowLiveActualStamp => true;
+
+        /// <summary>Seçilen veri değeri, rapor adının devamına yazılır.</summary>
+        protected virtual bool ShowValueModeOnBanner => false;
+
+        /// <summary>Toplamın sağında gelir ve gider dağılım oranı durur.</summary>
+        protected virtual bool ShowShareColumn => false;
 
         protected virtual string ExtraStatus => null;
 
@@ -106,11 +121,19 @@ namespace BudgetManagementModule.PresentationModels
 
         bool NeedsActual => KeepActual || ValueMode != 2;
 
-        int ValueMode => _policy?.ReadInt(BudgetReportRunPolicy.ValueModeOption, DefaultValueMode) ?? DefaultValueMode;
+        int ValueMode
+        {
+            get
+            {
+                if (ActualValuesOnly)
+                    return BudgetCompare ? 1 : 3;
+                return _policy?.ReadInt(BudgetReportRunPolicy.ValueModeOption, DefaultValueMode) ?? DefaultValueMode;
+            }
+        }
 
-        bool ShowVariance => _policy == null || _policy.ReadInt(BudgetReportRunPolicy.VarianceOption, 1) == 1;
+        bool ShowVariance => BudgetCompare || _policy == null || _policy.ReadInt(BudgetReportRunPolicy.VarianceOption, 1) == 1;
 
-        bool ShowRate => _policy == null || _policy.ReadInt(BudgetReportRunPolicy.RateOption, 1) == 1;
+        bool ShowRate => BudgetCompare || _policy == null || _policy.ReadInt(BudgetReportRunPolicy.RateOption, 1) == 1;
 
         string Period => _policy?.ReadString(BudgetReportRunPolicy.PeriodOption, "Aylık") ?? "Aylık";
 
@@ -120,7 +143,7 @@ namespace BudgetManagementModule.PresentationModels
 
         bool GroupByReportCard => IsGenel && (_policy?.ReadChecked(BudgetReportRunPolicy.GroupByOption, false) ?? false);
 
-        bool HideUnbudgeted => (_policy?.ReadInt(BudgetReportRunPolicy.HideUnbudgetedOption, 0) ?? 0) == 1;
+        bool HideUnbudgeted => (_policy?.ReadInt(BudgetReportRunPolicy.HideUnbudgetedOption, 1) ?? 1) == 1;
 
         string _statusText;
         public string StatusText
@@ -514,6 +537,7 @@ WHERE CompanyId=@C AND ReportCode=@Code AND ISNULL(IsDeleted,0)=0",
             StackValueHeaders(FCtrl<LiveGridControl>(GridName));
             ResultView = _result.DefaultView;
             OnPropertyChanged(nameof(ResultView));
+            OnPropertyChanged(nameof(ReportBanner));
             RefreshGrid(GridName);
         }
 
@@ -543,7 +567,8 @@ WHERE CompanyId=@C AND ReportCode=@Code AND ISNULL(IsDeleted,0)=0",
                 MonthSelected = _policy?.ReadMonths() ?? AllMonthsSelected(),
                 HasActual = _hasActual,
                 ShowCostCenter = _cached == null || _cached.ShowCostCenter,
-                OnlyDifferences = _policy != null && _policy.DifferentRowsOnly
+                OnlyDifferences = _policy != null && _policy.DifferentRowsOnly,
+                ShowShare = ShowShareColumn
             };
         }
 
@@ -594,8 +619,20 @@ WHERE CompanyId=@C AND ReportCode=@Code AND ISNULL(IsDeleted,0)=0",
                 string line = string.IsNullOrEmpty(company)
                     ? Year + " " + heading
                     : Year + " " + company + " " + heading;
+                if (ShowValueModeOnBanner)
+                    line = line + " " + ValueModeCaption();
                 return BudgetTitle.Words(line);
             }
+        }
+
+        string ValueModeCaption()
+        {
+            int mode = ValueMode;
+            if (mode == 3)
+                return "Fiili Değerler";
+            if (mode == 2)
+                return "Bütçe Değerler";
+            return "Fiili - Bütçe";
         }
 
         static string CompanyLabel()
@@ -682,7 +719,9 @@ WHERE CompanyId=@C AND ReportCode=@Code AND ISNULL(IsDeleted,0)=0",
                 string field = column.FieldName ?? string.Empty;
                 column.HeaderTemplate = null;
                 string caption = BudgetReportOptionGrid.Caption(field, ValueMode, Period, BudgetWord, ActualWord);
-                if (ActualValuesOnly)
+                if (BudgetCompare)
+                    caption = CompareCaption(field, caption);
+                else if (ActualValuesOnly)
                     caption = ActualCaption(field, caption);
                 if (!string.IsNullOrEmpty(caption) && !string.Equals(caption, field, StringComparison.Ordinal))
                     column.Header = caption;
@@ -705,20 +744,90 @@ WHERE CompanyId=@C AND ReportCode=@Code AND ISNULL(IsDeleted,0)=0",
                     visible = diff;
                 else if (field == "SapmaTotal")
                     visible = rate;
-                else if (field == "SharePct" || field.StartsWith("Q", StringComparison.Ordinal) || field.StartsWith("AQ", StringComparison.Ordinal))
+                else if (field == "SharePct")
+                    visible = ShowShareColumn;
+                else if (field.StartsWith("Q", StringComparison.Ordinal) || field.StartsWith("AQ", StringComparison.Ordinal))
                     visible = false;
                 else if (ActualValuesOnly && field == "Sira")
                     visible = false;
                 else if (ActualValuesOnly && field == "GroupCode")
                     visible = ShowGroupCode;
+                else if (field == "Account")
+                    visible = ShowAccountColumn;
+                else if (field == "CostCenter")
+                    visible = ShowCostCenterColumn;
                 else
                     continue;
                 column.Visible = visible;
             }
             PinIdentity(grid);
+            OrderBudgetCompare(grid);
         }
 
-        /// <summary>Sıra, Ana Grup ve Kalem yatay kaydırmada solda kalır.</summary>
+        /// <summary>Karşılaştırmada ay kolonları Fiili, Bütçe, Fark, Oran sırasındadır. Toplamlar en sondadır.</summary>
+        void OrderBudgetCompare(LiveGridControl grid)
+        {
+            if (!BudgetCompare || grid == null)
+                return;
+            var rest = new List<GridColumn>();
+            int pinned = 0;
+            foreach (GridColumn column in grid.Columns)
+            {
+                if (column == null || !column.Visible)
+                    continue;
+                if (column.Fixed == FixedStyle.Left)
+                    pinned++;
+                else
+                    rest.Add(column);
+            }
+            rest.Sort((left, right) => CompareRank(left).CompareTo(CompareRank(right)));
+            grid.Columns.BeginUpdate();
+            try
+            {
+                int index = pinned;
+                foreach (GridColumn column in rest)
+                    column.VisibleIndex = index++;
+            }
+            finally
+            {
+                grid.Columns.EndUpdate();
+            }
+        }
+
+        static int CompareRank(GridColumn column)
+        {
+            string field = column.FieldName ?? string.Empty;
+            int month;
+            if (BudgetReportOptionGrid.TryMonth(field, 'A', out month))
+                return month * 10;
+            if (BudgetReportOptionGrid.TryMonth(field, 'M', out month))
+                return month * 10 + 1;
+            if (BudgetReportOptionGrid.TryMonth(field, 'D', out month))
+                return month * 10 + 2;
+            if (BudgetReportOptionGrid.TryMonth(field, 'S', out month))
+                return month * 10 + 3;
+            if (field == "ActualTotal")
+                return 1000;
+            if (field == "Total")
+                return 1001;
+            if (field == "DiffTotal")
+                return 1002;
+            if (field == "SapmaTotal")
+                return 1003;
+            return 2000 + column.VisibleIndex;
+        }
+
+        static string CompareCaption(string field, string caption)
+        {
+            int month;
+            if (BudgetReportOptionGrid.TryMonth(field, 'S', out month))
+                return BudgetReportOptionGrid.MonthNames[month] + " Oran";
+            if (field == "SapmaTotal")
+                return "Toplam Oran";
+            return caption;
+        }
+
+        /// <summary>Sıra, Ana Grup, Kalem, Masraf ve Hesap yatay kaydırmada solda kalır. Hesap Ocak ayının solundadır.</summary>
         static void PinIdentity(LiveGridControl grid)
         {
             var pinned = new List<GridColumn>();
@@ -843,6 +952,8 @@ WHERE CompanyId=@C AND ReportCode=@Code AND ISNULL(IsDeleted,0)=0",
                             string format = row.Table.Columns.Contains(BudgetGridTone.FormatColumn)
                                 ? BudgetDb.Str(row[BudgetGridTone.FormatColumn])
                                 : "N2";
+                            if (string.Equals(field, "SharePct", StringComparison.Ordinal))
+                                format = BudgetGridTone.Percent;
                             cell.Value = number;
                             cell.Style.NumberFormat.Format = format == "N0" ? "#,##0" : format == "N3" ? "#,##0.000" : format == BudgetGridTone.Percent ? "0.00\"%\"" : "#,##0.00";
                             if (row.Table.Columns.Contains(BudgetGridTone.ToneColumn))

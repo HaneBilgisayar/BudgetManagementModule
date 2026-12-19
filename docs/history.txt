@@ -114,3 +114,28 @@
 0113  2026-12-18  Kapak ve toplam formülüne net gelir eklendi  docs/changes/0113-kapak-ve-toplam-formulune-net-gelir-eklendi.doc
 0114  2026-12-18  Kapak rapor sira numarasi kaydirilir  docs/changes/0114-kapak-rapor-sira-numarasi-kaydirilir.doc
 0115  2026-12-18  E Bitda oranı net gelire bölünür  docs/changes/0115-e-bitda-orani-net-gelire-bolunur.doc
+0116  2026-12-19  Kapak Alan Raporu seçenek öndeğerleri  docs/changes/0116-kapak-alan-raporu-secenek-ondegerleri.doc
+0117  2026-12-19  Bütçe Kapak raporu menüden kaldırıldı  docs/changes/0117-butce-kapak-raporu-menuden-kaldirildi.doc
+0118  2026-12-19  Kapak Alan Raporu adı Kapak Raporu oldu  docs/changes/0118-kapak-alan-raporu-adi-kapak-raporu-oldu.doc
+0119  2026-12-19  Kapak Raporu başlığına veri değeri ve fiili okuma tarihi  docs/changes/0119-kapak-raporu-basligina-veri-degeri-ve-fiili-okum.doc
+0120  2026-12-19  Kapak Raporuna dağılım oranı kolonu  docs/changes/0120-kapak-raporuna-dagilim-orani-kolonu.doc
+0121  2026-12-19  Rapor çıktısına oluşturma ve fiili tarihi  docs/changes/0121-rapor-ciktisina-olusturma-ve-fiili-tarihi.doc
+0122  2026-12-19  Tahmini Bütçe Raporu menüden kaldırıldı  docs/changes/0122-tahmini-butce-raporu-menuden-kaldirildi.doc
+0123  2026-12-19  Excel başlığı iki satır oldu  docs/changes/0123-excel-basligi-iki-satir-oldu.doc
+0124  2026-12-19  Bütçe Raporu menüden kaldırıldı  docs/changes/0124-butce-raporu-menuden-kaldirildi.doc
+0125  2026-12-19  Fiili İcmal Raporu adı Fiili Detay Rapor oldu  docs/changes/0125-fiili-icmal-raporu-adi-fiili-detay-rapor-oldu.doc
+0126  2026-12-19  Fiili Detay Rapor Raporlar seçeneği üç şekil oldu  docs/changes/0126-fiili-detay-rapor-raporlar-secenegi-uc-sekil-old.doc
+0127  2026-12-19  Rapor seçeneklerinde Bakiye Bakiyeli açılır  docs/changes/0127-rapor-seceneklerinde-bakiye-bakiyeli-acilir.doc
+0128  2026-12-19  Fiili Detay Raporu adı ve Hesap kolonu  docs/changes/0128-fiili-detay-raporu-adi-ve-hesap-kolonu.doc
+0129  2026-12-19  Hesap ve masraf satırı grup renginde  docs/changes/0129-hesap-ve-masraf-satiri-grup-renginde.doc
+0130  2026-12-19  Rapor satır renkleri standart oldu  docs/changes/0130-rapor-satir-renkleri-standart-oldu.doc
+0131  2026-12-19  Fiili Detay Raporuna bütçe karşılaştırma seçeneği  docs/changes/0131-fiili-detay-raporuna-butce-karsilastirma-seceneg.doc
+0132  2026-12-19  Bütçe Detay Raporuna fiili karşılaştır seçeneği  docs/changes/0132-butce-detay-raporuna-fiili-karsilastir-secenegi.doc
+0133  2026-12-19  Dönemsel ay seçimi ekranı yeniler  docs/changes/0133-donemsel-ay-secimi-ekrani-yeniler.doc
+0134  2026-12-19  Geçmiş yıl fiili seçenekleri ve kolon başlıkları  docs/changes/0134-gecmis-yil-fiili-secenekleri-ve-kolon-basliklari.doc
+0135  2026-12-19  Geçmiş yıl fiili tutar küsuratı iki hane  docs/changes/0135-gecmis-yil-fiili-tutar-kusurati-iki-hane.doc
+0136  2026-12-19  Karşılaştırma Sonuçlarına Kapak Raporu tablosu  docs/changes/0136-karsilastirma-sonuclarina-kapak-raporu-tablosu.doc
+0137  2026-12-19  Boş catch temizliği  docs/changes/0137-bos-catch-temizligi.doc
+0138  2026-12-20  Bütçe modülü tek kurulum sürümü  docs/changes/0138-butce-modulu-tek-kurulum-surumu.doc
+0139  2026-12-20  Cari hesap satış yıkama bütçe aylık açılır  docs/changes/0139-cari-hesap-satis-yikama-butce-aylik-acilir.doc
+0140  2026-12-20  Cari hesap yıkama karşılaştırma adı ve sözleşme tarihleri  docs/changes/0140-cari-hesap-yikama-karsilastirma-adi-ve-sozlesme.doc

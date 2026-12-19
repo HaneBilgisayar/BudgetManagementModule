@@ -33,7 +33,7 @@ namespace BudgetManagementModule.Services
                     }
                     if (workbook.Worksheets.Count == 0)
                         workbook.Worksheets.Add("Sayfa");
-                    workbook.SaveAs(path);
+                    ReportStamp.Save(workbook, path);
                 }
                 return null;
             }

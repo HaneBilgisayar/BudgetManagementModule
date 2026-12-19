@@ -20,6 +20,7 @@ namespace BudgetManagementModule.Services
         public const int SalesTonnage = 19;
         public const int MainGroup = 20;
         public const int BudgetGroup = 21;
+        public const int CoverReport = 22;
 
         public static string Load(int companyId, int year, int kind, out DataTable grid)
         {
@@ -44,6 +45,8 @@ namespace BudgetManagementModule.Services
                 return DefinedReport(companyId, year, compareYear, BudgetReportCodes.Kapak, valueMode, grid);
             if (kind == CustomerTonnage || kind == SalesTonnage || kind == Income)
                 return LoadTonnage(companyId, year, compareYear, kind, valueMode, grid);
+            if (kind == CoverReport)
+                return CoverFieldCompare(companyId, year, compareYear, grid);
             if (kind == CompareResult)
                 return CoverCompare(companyId, year, compareYear, grid);
             if (IsVariance(kind))
@@ -89,6 +92,94 @@ namespace BudgetManagementModule.Services
             WriteCover(grid, companyId, compareYear, false);
             Finish(grid);
             return null;
+        }
+
+        /// <summary>Kapak Raporu satırları. Seçilen yıl ve karşılaştırma yılı bütçe ile fiiliyi taşır.</summary>
+        static string CoverFieldCompare(int companyId, int year, int compareYear, DataTable grid)
+        {
+            string error = WriteCoverField(grid, companyId, year, true);
+            if (error != null)
+                return error;
+            error = WriteCoverField(grid, companyId, compareYear, false);
+            if (error != null)
+                return error;
+            Finish(grid);
+            return null;
+        }
+
+        static string WriteCoverField(DataTable grid, int companyId, int year, bool current)
+        {
+            BudgetReportRunResult result = CoverFieldReport.Run(companyId, year, true);
+            if (result == null)
+                return "Kapak raporu okunamadı.";
+            if (!string.IsNullOrEmpty(result.Error))
+                return result.Error;
+            foreach (BudgetReportResultRow row in result.Rows)
+            {
+                if (row == null)
+                    continue;
+                string code = CoverFieldCode(row);
+                string label = row.Label ?? "";
+                bool any = false;
+                for (int month = 1; month <= 12; month++)
+                {
+                    decimal budget = row.Months[month];
+                    decimal actual = row.ActualMonths[month];
+                    if (budget == 0m && actual == 0m)
+                        continue;
+                    any = true;
+                    DataRow target = Touch(grid, month, code, label, "");
+                    CopyYear(grid, target, code, "");
+                    if (current)
+                    {
+                        target["BudgetThis"] = BudgetDb.Dec(target["BudgetThis"]) + budget;
+                        target["ActualThis"] = BudgetDb.Dec(target["ActualThis"]) + actual;
+                    }
+                    else
+                    {
+                        target["BudgetPrior"] = BudgetDb.Dec(target["BudgetPrior"]) + budget;
+                        target["ActualPrior"] = BudgetDb.Dec(target["ActualPrior"]) + actual;
+                    }
+                }
+                if (!any)
+                {
+                    DataRow holder = Touch(grid, 0, code, label, "");
+                    CopyYear(grid, holder, code, "");
+                }
+                if (current)
+                {
+                    Stamp(grid, code, "", "YearBudget", row.YearValue);
+                    Stamp(grid, code, "", "YearActual", row.ActualYear);
+                }
+                else
+                {
+                    Stamp(grid, code, "", "YearBudgetPrior", row.YearValue);
+                    Stamp(grid, code, "", "YearPrior", row.ActualYear);
+                }
+                string display = string.IsNullOrWhiteSpace(row.LineCode) ? "" : (row.MainGroupCode ?? row.LineCode);
+                PaintCover(grid, code, row.Sira, display, label, row.Tone, current);
+                StampText(grid, code, "LineKind", row.LineKind ?? "");
+            }
+            return null;
+        }
+
+        static string CoverFieldCode(BudgetReportResultRow row)
+        {
+            string code = (row.LineCode ?? "").Trim();
+            if (code.Length > 0)
+                return code;
+            return "HDR:" + row.Sira.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        static void StampText(DataTable grid, string code, string column, string value)
+        {
+            if (!grid.Columns.Contains(column) || string.IsNullOrEmpty(value))
+                return;
+            foreach (DataRow row in grid.Rows)
+            {
+                if (SameLine(row, code, ""))
+                    row[column] = value;
+            }
         }
 
         static void WriteCover(DataTable grid, int companyId, int year, bool current)
@@ -614,6 +705,7 @@ GROUP BY " + code + ", " + name + ", " + detailGroup + splitGroup + " s.Mon";
             row["Sira"] = 0;
             row["DisplayCode"] = "";
             row["Tone"] = "";
+            row["LineKind"] = "";
             grid.Rows.Add(row);
             return row;
         }
@@ -687,6 +779,7 @@ GROUP BY " + code + ", " + name + ", " + detailGroup + splitGroup + " s.Mon";
             table.Columns.Add("Sira", typeof(int));
             table.Columns.Add("DisplayCode", typeof(string));
             table.Columns.Add("Tone", typeof(string));
+            table.Columns.Add("LineKind", typeof(string));
             return table;
         }
     }

@@ -15,26 +15,35 @@ namespace BudgetManagementModule.PresentationModels
         {
         }
 
-        protected override int DefaultValueMode => 1;
+        protected override int DefaultValueMode => 3;
 
         protected override bool KeepActual => true;
 
         protected override bool RequiresLiveActual => false;
 
-        public override bool ShowLiveActualStamp => false;
+        protected override bool ShowValueModeOnBanner => true;
+
+        protected override bool ShowShareColumn => true;
 
         protected override string PolicyCode => "CoverFieldReport";
 
-        protected override string BannerHeading => "KAPAK ALAN";
+        protected override string BannerHeading => "KAPAK RAPORU";
 
         protected override string GridTableName => "CoverFieldReport";
+
+        protected override string GridLayoutVersion => "CoverShare1";
 
         protected override string ExtraStatus => SLanguage.GetString("Yalnızca parametrede seçilen kapak alanları gelir.");
 
         public override void Init()
         {
             base.Init();
-            PmTitle = SLanguage.GetString("Kapak Alan Raporu");
+            PmTitle = SLanguage.GetString("Kapak Raporu");
+        }
+
+        protected override void CustomizePolicy()
+        {
+            _policy?.FindOption(BudgetReportRunPolicy.HideUnbudgetedOption)?.SelItem(1);
         }
 
         protected override BudgetReportRunResult CustomReport(bool includeActual)

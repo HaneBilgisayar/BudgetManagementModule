@@ -26,6 +26,7 @@ namespace BudgetManagementModule.PresentationModels
         static OptionsTemplateSelector _selector;
         static bool _installed;
         static bool _installWarned;
+        static bool _applyWarned;
 
         public static void Install()
         {
@@ -56,6 +57,7 @@ namespace BudgetManagementModule.PresentationModels
                 if (tree.ItemTemplateSelector is OptionsTemplateSelector)
                     tree.ItemTemplateSelector = Selector();
             }
+            MonthOptionMark.Watch(root);
             foreach (LiveLayoutPanel panel in Find<LiveLayoutPanel>(root))
             {
                 if (panel.Name == "WorkListOptionsPanel")
@@ -82,14 +84,25 @@ namespace BudgetManagementModule.PresentationModels
                     {
                         Apply(visual);
                     }
-                    catch (Exception)
+                    catch (Exception ex)
                     {
+                        WarnApply(ex);
                     }
                 }), DispatcherPriority.ApplicationIdle);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                WarnApply(ex);
             }
+        }
+
+        static void WarnApply(Exception ex)
+        {
+            if (_applyWarned || ex == null)
+                return;
+            _applyWarned = true;
+            string message = SLanguage.GetString("Liste seçenekleri yerleşimi uygulanamadı.") + " " + ex.GetType().Name + ": " + ex.Message;
+            SysMng.Instance?.ActWndMng?.ShowMsg(message, ConstantStr.Warning);
         }
 
         static OptionsTemplateSelector Selector()
@@ -175,13 +188,9 @@ namespace BudgetManagementModule.PresentationModels
     <DataTemplate x:Key=""BudgetOpsCheckedComboBoxTemplate"">
         <StackPanel Orientation=""Horizontal"">
             <TextBlock Style=""{StaticResource BudgetOpsCaption}"" Text=""{Binding Caption}""/>
-            <dxe:ComboBoxEdit Width=""120"" ItemsSource=""{Binding Items}"" SelectedIndex=""{Binding Path=selindex}""
+            <live:LiveCheckedComboBoxEdit Width=""120"" ItemsSource=""{Binding Items}"" SelectedIndex=""{Binding Path=selindex}""
                               EditValue=""{Binding Path=selectedItem}"" DisplayMember=""Display""
-                              Visibility=""{Binding Path=Visibility}"" VerticalAlignment=""Center"">
-                <dxe:ComboBoxEdit.StyleSettings>
-                    <dxe:CheckedComboBoxStyleSettings/>
-                </dxe:ComboBoxEdit.StyleSettings>
-            </dxe:ComboBoxEdit>
+                              Visibility=""{Binding Path=Visibility}"" VerticalAlignment=""Center""/>
         </StackPanel>
     </DataTemplate>
     <DataTemplate x:Key=""BudgetOpsMaskEditorTemplate"">

@@ -55,6 +55,7 @@ namespace Sentez.BudgetManagementModule
             BusinessObjectBase.AddCustomInit("CostCenterBO", CostCenterBo_CustomInit);
 
             PMBase.AddCustomViewLoaded("GLAccountPM", (sender, e) => AddBudgetTab(sender as PMBase, "Erp_GLAccount", "BudgetGLAccountTabViewW", SLanguage.GetString("Bütçe")));
+            PMBase.AddCustomViewLoaded("CurrentAccountPM", CurrentAccountPm_CustomViewLoaded);
             PMBase.AddCustomCommandExecutes("GLAccountPM", GLAccountPm_OnCommand);
             PMBase.AddCustomViewLoaded("CostCenterPM", (sender, e) => AddBudgetTab(sender as PMBase, "Erp_CostCenter", "BudgetCostCenterTabViewW", SLanguage.GetString("Bütçe")));
             PMBase.AddCustomViewLoaded("CardPM", DepartmentPm_CustomViewLoaded);
@@ -963,31 +964,122 @@ namespace Sentez.BudgetManagementModule
             return null;
         }
 
+        static LiveTabControl FindLiveTabControl(DependencyObject root)
+        {
+            if (root == null)
+                return null;
+            if (root is LiveTabControl tab)
+                return tab;
+            int count = VisualTreeHelper.GetChildrenCount(root);
+            for (int i = 0; i < count; i++)
+            {
+                LiveTabControl found = FindLiveTabControl(VisualTreeHelper.GetChild(root, i));
+                if (found != null)
+                    return found;
+            }
+            return null;
+        }
+
+        static bool addingCurrentAccountContractPage;
+
+        static void CurrentAccountPm_CustomViewLoaded(object sender, RoutedEventArgs e)
+        {
+            PMBase pm = sender as PMBase;
+            EnsureCurrentAccountContractPage(pm);
+            FrameworkElement view = (pm as PMDesktop)?.ActiveViewControl;
+            if (view == null)
+                return;
+            view.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => EnsureCurrentAccountContractPage(pm)));
+        }
+
+        static void EnsureCurrentAccountContractPage(PMBase pm)
+        {
+            if (addingCurrentAccountContractPage)
+                return;
+            addingCurrentAccountContractPage = true;
+            try
+            {
+                AddBudgetTab(pm, "Erp_CurrentAccount", "BudgetCurrentAccountTabViewW", SLanguage.GetString("Sözleşme"));
+                RemoveExtraContractPanels(pm);
+            }
+            finally
+            {
+                addingCurrentAccountContractPage = false;
+            }
+        }
+
+        static void RemoveExtraContractPanels(PMBase pm)
+        {
+            LiveDocumentGroup documentGroup = pm?.FCtrl("GenelDocumentPanel") as LiveDocumentGroup;
+            if (documentGroup == null)
+                return;
+            List<LiveDocumentPanel> panels = documentGroup.Items.OfType<LiveDocumentPanel>().Where(IsContractPanel).ToList();
+            for (int i = 1; i < panels.Count; i++)
+                documentGroup.Items.Remove(panels[i]);
+        }
+
+        static bool IsContractPanel(LiveDocumentPanel panel)
+        {
+            if (panel == null)
+                return false;
+            if (Equals(panel.Tag, BudgetTabTag))
+                return true;
+            if (string.Equals(panel.Name, "BudgetManagementPanel", StringComparison.Ordinal))
+                return true;
+            string caption = Convert.ToString(panel.Caption);
+            return string.Equals(caption, "Sözleşme", StringComparison.CurrentCultureIgnoreCase)
+                || string.Equals(caption, SLanguage.GetString("Sözleşme"), StringComparison.CurrentCultureIgnoreCase);
+        }
+
         static void AddBudgetTab(PMBase pm, string baseTable, string viewName, string header)
         {
             if (pm == null || !(pm.ActiveBO is BusinessObjectBase bo) || bo.BaseTable != baseTable)
                 return;
 
-            if (!(pm.FCtrl("GenelTab") is LiveTabControl tabControl))
+            LiveTabControl tabControl = pm.FCtrl("GenelTab") as LiveTabControl;
+            LiveDocumentGroup documentGroup = null;
+            if (tabControl == null)
+                documentGroup = pm.FCtrl("GenelDocumentPanel") as LiveDocumentGroup;
+            if (tabControl == null && documentGroup == null)
+                tabControl = FindLiveTabControl((pm as PMDesktop)?.ActiveViewControl);
+            if (tabControl == null && documentGroup == null)
                 return;
-            if (tabControl.Items.OfType<LiveTabItem>().Any(i => Equals(i.Tag, BudgetTabTag)))
+            if (tabControl != null && tabControl.Items.OfType<LiveTabItem>().Any(i => Equals(i.Tag, BudgetTabTag)))
+                return;
+            if (documentGroup != null && documentGroup.Items.OfType<LiveDocumentPanel>().Any(IsContractPanel))
                 return;
 
             if (pm.GetType().GetProperty("Lists")?.GetValue(pm) is LookupList lists)
                 BudgetLookups.Ensure(lists);
 
-            LiveTabItem item = new LiveTabItem { Header = header, Tag = BudgetTabTag };
             var view = pm.container.Resolve<PMDesktop>().LoadXamlRes(viewName);
-            if (view?._view is UserControl userControl)
+            if (!(view?._view is UserControl userControl))
+                return;
+
+            userControl.DataContext = pm;
+            if (documentGroup != null)
             {
-                userControl.DataContext = pm;
+                LiveDocumentPanel panel = new LiveDocumentPanel
+                {
+                    Caption = header,
+                    Name = "BudgetManagementPanel",
+                    Tag = BudgetTabTag,
+                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                    VerticalContentAlignment = VerticalAlignment.Stretch,
+                    Content = userControl
+                };
+                documentGroup.Items.Add(panel);
+            }
+            else
+            {
+                LiveTabItem item = new LiveTabItem { Header = header, Tag = BudgetTabTag };
                 item.Content = userControl;
                 tabControl.Items.Add(item);
-                if (viewName == "BudgetGLAccountTabViewW")
-                    WireGLAccountGroup(pm, userControl);
-                if (viewName == "BudgetCostCenterTabViewW")
-                    WireCostCenterBudget(pm, userControl);
             }
+            if (viewName == "BudgetGLAccountTabViewW")
+                WireGLAccountGroup(pm, userControl);
+            if (viewName == "BudgetCostCenterTabViewW")
+                WireCostCenterBudget(pm, userControl);
         }
 
         /// <summary>

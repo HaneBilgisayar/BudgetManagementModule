@@ -36,8 +36,9 @@ namespace BudgetManagementModule.Services
                         return ((long)rounded).ToString(CultureInfo.InvariantCulture);
                 }
             }
-            catch
+            catch (Exception)
             {
+                // Sayı hücresi okunamazsa kod, hücrenin metninden alınır.
             }
             return Text(cell);
         }
@@ -51,8 +52,9 @@ namespace BudgetManagementModule.Services
                 if (cell.DataType == XLDataType.Number && cell.TryGetValue(out double number))
                     return (decimal)number;
             }
-            catch
+            catch (Exception)
             {
+                // Sayı tipi okunamazsa tutar, hücrenin metninden çözülür.
             }
 
             string text = Text(cell);

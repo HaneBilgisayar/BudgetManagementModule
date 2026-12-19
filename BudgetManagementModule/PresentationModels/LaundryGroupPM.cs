@@ -594,14 +594,14 @@ namespace BudgetManagementModule.PresentationModels
             {
                 if (File.Exists(path))
                     File.Delete(path);
-                book.SaveAs(path);
+                ReportStamp.Save(book, path);
             }
             catch (IOException)
             {
                 string folder = Path.GetDirectoryName(path) ?? Path.GetTempPath();
                 string name = Path.GetFileNameWithoutExtension(path);
                 path = Path.Combine(folder, name + " " + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".xlsx");
-                book.SaveAs(path);
+                ReportStamp.Save(book, path);
             }
         }
 

@@ -163,8 +163,10 @@ SELECT TOP 1 ReleaseNo, UpdatedAt FROM Meta_DBVersion WHERE ProgramNo = " + Prog
                 if (int.TryParse(File.ReadAllText(path).Trim(), out release))
                     return release;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                if (string.IsNullOrEmpty(LastError))
+                    LastError = "Sürüm damgası okunamadı. " + ex.Message;
             }
             return null;
         }
@@ -177,8 +179,10 @@ SELECT TOP 1 ReleaseNo, UpdatedAt FROM Meta_DBVersion WHERE ProgramNo = " + Prog
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 File.WriteAllText(path, release.ToString(), new UTF8Encoding(false));
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                if (string.IsNullOrEmpty(LastError))
+                    LastError = "Sürüm damgası yazılamadı. " + ex.Message;
             }
         }
 

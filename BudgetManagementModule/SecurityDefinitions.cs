@@ -42,11 +42,8 @@ namespace Sentez.BudgetManagementModule
             SecurityDefinition reports = Group("Raporlar", MenuSubRoots.Reports);
 
             SecurityDefinition budgetReports = Group("Bütçe Raporları", MenuSubRoots.BudgetReports);
-            Add(budgetReports, "Bütçe Kapak", BudgetManagementModuleSecurityItems.EstimatedBudgetCover, Privileges.Select);
-            Add(budgetReports, "Kapak Alan Raporu", BudgetManagementModuleSecurityItems.CoverFieldReport, Privileges.Select);
-            Add(budgetReports, "Tahmini Bütçe Raporu", BudgetManagementModuleSecurityItems.EstimatedForecast, Privileges.Select);
-            Add(budgetReports, "Bütçe Raporu", BudgetManagementModuleSecurityItems.EstimatedBudget, Privileges.Select);
-            Add(budgetReports, "Fiili İcmal Raporu", BudgetManagementModuleSecurityItems.ActualIcmal, Privileges.Select);
+            Add(budgetReports, "Kapak Raporu", BudgetManagementModuleSecurityItems.CoverFieldReport, Privileges.Select);
+            Add(budgetReports, "Fiili Detay Raporu", BudgetManagementModuleSecurityItems.ActualIcmal, Privileges.Select);
             Add(budgetReports, "Bütçe Detay Raporu", BudgetManagementModuleSecurityItems.BudgetDetailReport, Privileges.Select);
             Add(budgetReports, "Laundry Grup Bütçe Raporu", BudgetManagementModuleSecurityItems.LaundryGroupReport, Privileges.Select);
             Add(budgetReports, "Gider Bütçe Raporu", BudgetManagementModuleSecurityItems.ExpenseBudgetReviewReport, Privileges.Select);
@@ -58,7 +55,7 @@ namespace Sentez.BudgetManagementModule
             reports.AddChild(budgetReports);
 
             SecurityDefinition salesMarketing = Group("Satış Pazarlama Bütçeleri", MenuSubRoots.SalesMarketingReports);
-            Add(salesMarketing, "Cari Hesap Satış Yıkama Bütçe", BudgetManagementModuleSecurityItems.SalesTonnageReport, Privileges.Select);
+            Add(salesMarketing, "Cari Hesap Yıkama (Fiili - Bütçe) Karşılaştırma", BudgetManagementModuleSecurityItems.SalesTonnageReport, Privileges.Select);
             Add(salesMarketing, "Cari Hesap Tonaj Karşılaştırma Raporu", BudgetManagementModuleSecurityItems.CustomerTonnageReport, Privileges.Select);
             Add(salesMarketing, "Satış Kategori (İrsaliye)", BudgetManagementModuleSecurityItems.SalesCategoryReport, Privileges.Select);
             reports.AddChild(salesMarketing);

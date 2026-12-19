@@ -193,6 +193,7 @@ namespace BudgetManagementModule.PresentationModels
                 }
                 catch (InvalidOperationException)
                 {
+                    // Izgara henüz satırı göstermiyorsa ilk satır seçimi bir sonraki yenilemede yapılır.
                 }
             }
             ShowVoucher();

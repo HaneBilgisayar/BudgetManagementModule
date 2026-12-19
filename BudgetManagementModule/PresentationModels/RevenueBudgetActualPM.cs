@@ -313,7 +313,7 @@ namespace BudgetManagementModule.PresentationModels
                 ws.SheetView.FreezeRows(2);
                 ws.SheetView.FreezeColumns(4);
                 ws.Columns().AdjustToContents();
-                book.SaveAs(path);
+                ReportStamp.Save(book, path);
             }
             Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
         }

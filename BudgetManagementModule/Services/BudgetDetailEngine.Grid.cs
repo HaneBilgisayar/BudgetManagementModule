@@ -10,7 +10,7 @@ namespace BudgetManagementModule.Services
 {
     public static partial class BudgetDetailEngine
     {
-        static List<Column> ColumnsOf(string shape, int[] columns)
+        static List<Column> ColumnsOf(string shape, int[] columns, bool compare)
         {
             List<Column> list = new List<Column>();
             if (shape != ShapeGroup)
@@ -21,22 +21,27 @@ namespace BudgetManagementModule.Services
                 list.Add(new Column { Field = "Account", Caption = "Hesap", Width = 120, Frozen = true });
             if (columns.Length == 0)
             {
-                AddBudgetColumn(list, "Total", "Toplam");
+                AddCompareColumns(list, "Total", "ActualTotal", "DiffTotal", "TotalPct", "Toplam", compare);
                 return list;
             }
             foreach (int month in columns)
             {
                 string name = MonthNames[month];
-                list.Add(new Column
-                {
-                    Field = "M" + month.ToString(CultureInfo.InvariantCulture),
-                    Caption = name + "\nBütçe",
-                    Width = 110,
-                    Amount = true
-                });
+                string key = month.ToString(CultureInfo.InvariantCulture);
+                AddCompareColumns(list, "M" + key, "A" + key, "D" + key, "S" + key + "Pct", name, compare);
             }
-            AddBudgetColumn(list, "Total", "Toplam");
+            AddCompareColumns(list, "Total", "ActualTotal", "DiffTotal", "TotalPct", "Toplam", compare);
             return list;
+        }
+
+        static void AddCompareColumns(List<Column> list, string budgetField, string actualField, string diffField, string rateField, string caption, bool compare)
+        {
+            list.Add(new Column { Field = budgetField, Caption = caption + "\nBütçe", Width = 110, Amount = true });
+            if (!compare)
+                return;
+            list.Add(new Column { Field = actualField, Caption = caption + "\nFiili", Width = 110, Amount = true });
+            list.Add(new Column { Field = diffField, Caption = caption + "\nFark", Width = 110, Amount = true });
+            list.Add(new Column { Field = rateField, Caption = caption + "\nOran", Width = 90, Amount = true, Sapma = true });
         }
 
         static void AddBudgetColumn(List<Column> list, string field, string caption)
@@ -71,8 +76,9 @@ namespace BudgetManagementModule.Services
                     foreach (int month in months)
                         WriteMonth(row, line, lines, month, math);
                     WriteTotal(row, line, lines, window, math);
+                    WriteCompare(row, line, lines, months, window, math);
                 }
-                string tone = ReportSectionPaint.Classify(line.LineCode, line.Kind, line.Label, line.Format);
+                string tone = ReportSectionPaint.Classify(line.LineCode, line.Kind, line.Label, line.Format, GroupOf(line));
                 if (string.IsNullOrEmpty(tone))
                     tone = HasAmount(line.Budget) || HasAmount(line.Actual) ? BudgetGridTone.Detail : BudgetGridTone.Empty;
                 BudgetGridTone.Paint(row, tone, FormatOf(line.Format));
@@ -90,6 +96,31 @@ namespace BudgetManagementModule.Services
         static void WriteTotal(DataRow row, Line line, List<Line> lines, int[] window, LineMath math)
         {
             row["Total"] = Cell(lines, line, window, false, math);
+        }
+
+        static void WriteCompare(DataRow row, Line line, List<Line> lines, int[] months, int[] window, LineMath math)
+        {
+            foreach (int month in months)
+            {
+                string key = month.ToString(CultureInfo.InvariantCulture);
+                int[] one = { month };
+                WriteSide(row, "A" + key, "D" + key, "S" + key + "Pct", Cell(lines, line, one, false, math), Cell(lines, line, one, true, math));
+            }
+            WriteSide(row, "ActualTotal", "DiffTotal", "TotalPct", Cell(lines, line, window, false, math), Cell(lines, line, window, true, math));
+        }
+
+        static void WriteSide(DataRow row, string actualField, string diffField, string rateField, decimal budget, decimal actual)
+        {
+            if (row.Table.Columns.Contains(actualField))
+                row[actualField] = actual;
+            if (row.Table.Columns.Contains(diffField))
+                row[diffField] = actual - budget;
+            if (!row.Table.Columns.Contains(rateField))
+                return;
+            if (budget == 0m)
+                row[rateField] = DBNull.Value;
+            else
+                row[rateField] = (actual - budget) / budget * 100m;
         }
 
         sealed class LineMath

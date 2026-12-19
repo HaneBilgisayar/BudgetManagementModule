@@ -34,6 +34,7 @@ namespace BudgetManagementModule.Services
         public const string ClosePeriodOption = "OptionsGroupClosePeriod";
         public const string RowDisplayOption = "OptionsGroupRowDisplay";
         public const string ReportShapeOption = "OptionsGroupReportShape";
+        public const string BudgetCompareOption = "OptionsGroupBudgetCompare";
         public const string ShapeItems = "Kalem Detay";
         public const string ShapeGroup = "Ana Grup";
 
@@ -88,7 +89,7 @@ namespace BudgetManagementModule.Services
             RepOps hide = AddOptionGroup(HideUnbudgetedOption, SLanguage.GetString("Bakiye"), false, EditorType.ComboBox);
             hide.AddItem(0, SLanguage.GetString("Hepsi"));
             hide.AddItem(1, SLanguage.GetString("Bakiyeli"));
-            hide.SelItem(0);
+            hide.SelItem(1);
 
             if (_isGenel)
             {
@@ -189,14 +190,25 @@ namespace BudgetManagementModule.Services
             SyncDependentVisibility();
         }
 
-        /// <summary>Fiili İcmal. Kalem satırı ile ana grup aynı ekranda seçilir.</summary>
+        /// <summary>Fiili Detay Raporu. Raporlar, Bütçe Detay Raporundaki üç şekildir.</summary>
         public void AddReportShape()
         {
             RepOps shape = AddOptionGroup(ReportShapeOption, SLanguage.GetString("Raporlar"), false, EditorType.ComboBox);
-            shape.AddItem(ShapeItems, SLanguage.GetString(ShapeItems));
-            shape.AddItem(ShapeGroup, SLanguage.GetString(ShapeGroup));
-            shape.SelItem(ShapeItems);
+            shape.AddItem(BudgetDetailEngine.ShapeGroup, SLanguage.GetString(BudgetDetailEngine.ShapeGroup));
+            shape.AddItem(BudgetDetailEngine.ShapeCost, SLanguage.GetString(BudgetDetailEngine.ShapeCost));
+            shape.AddItem(BudgetDetailEngine.ShapeAccount, SLanguage.GetString(BudgetDetailEngine.ShapeAccount));
+            shape.SelItem(BudgetDetailEngine.ShapeGroup);
             PlaceAfter(shape, YearOption);
+        }
+
+        /// <summary>Fiili Detay Raporu. Evet, ay ve toplamı fiili, bütçe, fark ve oran olarak açar.</summary>
+        public void AddBudgetCompare()
+        {
+            RepOps compare = AddOptionGroup(BudgetCompareOption, SLanguage.GetString("Bütçe Karşılaştırma"), false, EditorType.ComboBox);
+            compare.AddItem(0, SLanguage.GetString("Hayır"));
+            compare.AddItem(1, SLanguage.GetString("Evet"));
+            compare.SelItem(0);
+            PlaceAfter(compare, ReportShapeOption);
         }
 
         /// <summary>Veri seçimini fiilide tutar. Bütçe, fark ve oran listeden çıkar.</summary>

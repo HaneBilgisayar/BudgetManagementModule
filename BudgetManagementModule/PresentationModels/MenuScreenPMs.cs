@@ -66,11 +66,11 @@ namespace BudgetManagementModule.PresentationModels
 
     public class YearCompareResultPM : YearComparePM
     {
-        public YearCompareResultPM(IContainerExtension container) : base(container, YearCompareService.CompareResult) { }
+        public YearCompareResultPM(IContainerExtension container) : base(container, YearCompareService.CoverReport) { }
 
         public override void _view_Loaded(object sender, RoutedEventArgs e)
         {
-            Kind = YearCompareService.CompareResult;
+            Kind = YearCompareService.CoverReport;
             base._view_Loaded(sender, e);
             PmTitle = Text("Karşılaştırma Sonuçları");
         }

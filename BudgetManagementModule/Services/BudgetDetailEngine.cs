@@ -39,6 +39,7 @@ namespace BudgetManagementModule.Services
             public string Shape = ShapeGroup;
             public string Period = "Aylık";
             public bool HideZero = true;
+            public bool CompareActual;
             public bool[] Months;
 
             public Options()

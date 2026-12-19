@@ -23,7 +23,7 @@ namespace BudgetManagementModule.Services
                     if (workbook.Worksheets.Count == 0)
                         workbook.Worksheets.Add("Şablon");
                     workbook.Properties.Title = workbookTitle ?? string.Empty;
-                    workbook.SaveAs(path);
+                    ReportStamp.Save(workbook, path);
                 }
                 return null;
             }

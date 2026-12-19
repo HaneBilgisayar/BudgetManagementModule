@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
+using System.Globalization;
 using System.Linq;
 using System.Printing;
 using System.Windows;
@@ -338,7 +339,8 @@ namespace BudgetManagementModule.PresentationModels
                 return;
             }
             if (string.Equals(name, YearComparePolicy.MonthGroup, StringComparison.OrdinalIgnoreCase)
-                && _period == "Dönemsel" && _ready)
+                && string.Equals(_policy?.ReadString(YearComparePolicy.PeriodOption, _period), "Dönemsel", StringComparison.CurrentCultureIgnoreCase)
+                && _ready)
                 Present();
         }
 
@@ -625,7 +627,7 @@ namespace BudgetManagementModule.PresentationModels
                 }
                 sheet.SheetView.FreezeRows(header);
                 sheet.Columns().AdjustToContents();
-                book.SaveAs(path);
+                ReportStamp.Save(book, path);
             }
             WashKgExcelChart.Add(path, sheetName, header, TableRows.Count, Months.Count, title, colors, categories, seriesValues, seriesNames);
             ExcelWrite.Show(path);
@@ -657,8 +659,9 @@ namespace BudgetManagementModule.PresentationModels
                     dialog.PrintTicket = new PrintTicket();
                 dialog.PrintTicket.PageOrientation = PageOrientation.Landscape;
             }
-            catch
+            catch (Exception ex)
             {
+                Warn(Text("Yazıcı yatay sayfa düzenini kabul etmedi.") + " " + ex.Message);
             }
 
             bool? accepted;
@@ -771,6 +774,16 @@ namespace BudgetManagementModule.PresentationModels
                     }
                     dc.Pop();
                     dc.Pop();
+                    FormattedText stamp = new FormattedText(
+                        ReportStamp.Append(ChartTitle, Year),
+                        CultureInfo.GetCultureInfo("tr-TR"),
+                        FlowDirection.LeftToRight,
+                        new Typeface("Segoe UI"),
+                        11,
+                        Brushes.Black,
+                        1.0);
+                    stamp.MaxTextWidth = Math.Max(1, dialog.PrintableAreaWidth - margin * 2);
+                    dc.DrawText(stamp, new Point(margin, Math.Max(margin, dialog.PrintableAreaHeight - margin - stamp.Height)));
                 }
                 string job = ChartTitle;
                 if (!string.IsNullOrWhiteSpace(PeriodLabel) || !string.IsNullOrWhiteSpace(ValueLabel))

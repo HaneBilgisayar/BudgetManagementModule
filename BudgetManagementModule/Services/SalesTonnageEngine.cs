@@ -12,7 +12,7 @@ namespace BudgetManagementModule.Services
     /// </summary>
     public static class SalesTonnageEngine
     {
-        public const string Menu = "Cari Hesap Satış Yıkama Bütçe";
+        public const string Menu = "Cari Hesap Yıkama (Fiili - Bütçe) Karşılaştırma";
         public const string ShapeCari = "Cari tonaj bütçe";
         public const string ShapeSales = "Satış tonaj bütçe";
         const string Dash = "—";
@@ -27,6 +27,8 @@ namespace BudgetManagementModule.Services
             public int Month;
             public decimal Qty;
             public decimal Amount;
+            public DateTime? ContractStart;
+            public DateTime? ContractEnd;
             /// <summary>Fiili satır. Bütçe satırında false.</summary>
             public bool Actual;
             /// <summary>İki fiili yıl yan yanaysa true. Kolon Actual ile değil SelectedYear ile seçilir.</summary>
@@ -116,7 +118,7 @@ namespace BudgetManagementModule.Services
         public sealed class Options
         {
             public bool ByAccount = true;
-            public string Period = "Yıllık";
+            public string Period = "Aylık";
             public bool Beside = true;
             public bool HideZeroBudget;
             public bool HideZeroActual;
@@ -124,6 +126,7 @@ namespace BudgetManagementModule.Services
             public bool ShowTutar = true;
             public bool ShowTonaj = true;
             public bool ShowFiyat = true;
+            public bool ShowContractDates;
             public int[] Months = new int[0];
             public Labels Labels;
         }
@@ -147,6 +150,8 @@ namespace BudgetManagementModule.Services
             public string Name = "";
             public string AccountCode = "";
             public string AccountName = "";
+            public string ContractStart = "";
+            public string ContractEnd = "";
             public string Kalem = "";
             public string Look = "Paired";
             public bool Section;
@@ -206,7 +211,9 @@ namespace BudgetManagementModule.Services
                         code,
                         fact.Name,
                         splitAccount ? fact.AccountCode : "",
-                        splitAccount ? fact.AccountName : "");
+                        splitAccount ? fact.AccountName : "",
+                        fact.ContractStart,
+                        fact.ContractEnd);
                     bool right = fact.YearPair ? fact.SelectedYear : fact.Actual;
                     if (right)
                     {
@@ -287,6 +294,8 @@ namespace BudgetManagementModule.Services
             DataTable table = BudgetDb.Query("SalesTonnageButce", @"
 SELECT ISNULL(ca.CurrentAccountCode, N'') Code,
        ISNULL(ca.CurrentAccountName, N'') Name,
+       MAX(ca.ContractStartDate) ContractStart,
+       MAX(ca.ContractEndDate) ContractEnd,
        MONTH(i.StartDate) Mon,
        SUM(ISNULL(i.Quantity, 0)) Qty,
        SUM(ISNULL(i.Amount, 0)) Amt
@@ -309,6 +318,8 @@ GROUP BY ISNULL(ca.CurrentAccountCode, N''), ISNULL(ca.CurrentAccountName, N''),
             DataTable table = BudgetDb.Query("SalesTonnageFiili", @"
 SELECT ISNULL(c.CurrentAccountCode, N'') Code,
        MAX(ISNULL(c.CurrentAccountName, N'')) Name,
+       MAX(c.ContractStartDate) ContractStart,
+       MAX(c.ContractEndDate) ContractEnd,
        i.FiscalMonth Mon,
        SUM(ISNULL(i.Quantity, 0)) Qty,
        SUM(ISNULL(i.Amount, 0)) Amt
@@ -335,6 +346,8 @@ GROUP BY ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth",
                 Month = BudgetDb.Int(row["Mon"]),
                 Qty = BudgetDb.Dec(row["Qty"]),
                 Amount = BudgetDb.Dec(row["Amt"]),
+                ContractStart = DateOf(row, "ContractStart"),
+                ContractEnd = DateOf(row, "ContractEnd"),
                 Actual = actual
             });
         }
@@ -355,6 +368,11 @@ GROUP BY ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth",
                 }
                 list.Add(new Column { Field = "Code", Caption = labels.CodeCaption, HeaderBack = "#1E3A5F", CellBack = "#FFFFFF", Frozen = true, Width = 140 });
                 list.Add(new Column { Field = "Name", Caption = labels.NameCaption, HeaderBack = "#1E3A5F", CellBack = "#FFFFFF", Frozen = true, Width = 220 });
+                if (options.ShowContractDates && !labels.ShowAccount)
+                {
+                    list.Add(new Column { Field = "ContractStart", Caption = "Sözleşme Başlangıç Tarihi", HeaderBack = "#1E3A5F", CellBack = "#FFFFFF", Frozen = true, Width = 150 });
+                    list.Add(new Column { Field = "ContractEnd", Caption = "Sözleşme Bitiş Tarihi", HeaderBack = "#1E3A5F", CellBack = "#FFFFFF", Frozen = true, Width = 140 });
+                }
             }
             else
                 list.Add(new Column { Field = "Name", Caption = labels.GroupCaption, HeaderBack = "#1E3A5F", CellBack = "#FFFFFF", Frozen = true, Width = 240 });
@@ -518,6 +536,8 @@ GROUP BY ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth",
                 Name = nameOverride ?? bucket.Name,
                 AccountCode = showCode ? bucket.AccountCode : "",
                 AccountName = showCode ? bucket.AccountName : "",
+                ContractStart = showCode ? DateText(bucket.ContractStart) : "",
+                ContractEnd = showCode ? DateText(bucket.ContractEnd) : "",
                 Kalem = measure.Name,
                 Look = look,
                 Total = total
@@ -683,7 +703,7 @@ GROUP BY ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth",
             return total;
         }
 
-        static Bucket Take(Dictionary<string, Bucket> map, string code, string name, string accountCode, string accountName)
+        static Bucket Take(Dictionary<string, Bucket> map, string code, string name, string accountCode, string accountName, DateTime? contractStart, DateTime? contractEnd)
         {
             string account = (accountCode ?? string.Empty).Trim();
             string key = account.Length == 0 ? code : code + "\u001f" + account;
@@ -692,6 +712,8 @@ GROUP BY ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth",
                 bucket = new Bucket(code, (name ?? string.Empty).Trim());
                 bucket.AccountCode = account;
                 bucket.AccountName = (accountName ?? string.Empty).Trim();
+                bucket.ContractStart = contractStart;
+                bucket.ContractEnd = contractEnd;
                 map[key] = bucket;
             }
             else
@@ -700,8 +722,29 @@ GROUP BY ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth",
                     bucket.Name = name.Trim();
                 if (bucket.AccountName.Length == 0 && !string.IsNullOrWhiteSpace(accountName))
                     bucket.AccountName = accountName.Trim();
+                if (bucket.ContractStart == null && contractStart != null)
+                    bucket.ContractStart = contractStart;
+                if (bucket.ContractEnd == null && contractEnd != null)
+                    bucket.ContractEnd = contractEnd;
             }
             return bucket;
+        }
+
+        static DateTime? DateOf(DataRow row, string column)
+        {
+            if (row == null || row.Table == null || !row.Table.Columns.Contains(column) || row.IsNull(column))
+                return null;
+            if (row[column] is DateTime date)
+                return date;
+            DateTime parsed;
+            return DateTime.TryParse(Convert.ToString(row[column]), CultureInfo.InvariantCulture, DateTimeStyles.None, out parsed)
+                ? parsed
+                : (DateTime?)null;
+        }
+
+        static string DateText(DateTime? value)
+        {
+            return value.HasValue ? value.Value.ToString("dd.MM.yyyy", Tr) : "";
         }
 
         static List<Measure> Measures(Options options)
@@ -722,6 +765,8 @@ GROUP BY ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth",
             public string Name;
             public string AccountCode;
             public string AccountName;
+            public DateTime? ContractStart;
+            public DateTime? ContractEnd;
             public readonly decimal[] BudgetQty = new decimal[13];
             public readonly decimal[] ActualQty = new decimal[13];
             public readonly decimal[] BudgetAmt = new decimal[13];

@@ -374,6 +374,7 @@ WHERE CompanyId=@C AND ISNULL(IsDeleted,0)=0", BudgetDb.Args("C", companyId));
             decimal monthBase = rateOnCurrent ? quad.MonthActual : quad.MonthBudget;
             decimal periodBase = rateOnCurrent ? quad.PeriodActual : quad.PeriodBudget;
             string look = LookOf(row);
+            bool bold = header || BoldKind(row) || ToneBold(look);
             string label = string.IsNullOrWhiteSpace(row.Label) ? row.LineCode : row.Label;
             if (IsBreakdown(row.LineCode))
                 label = "    " + label;
@@ -389,7 +390,7 @@ WHERE CompanyId=@C AND ISNULL(IsDeleted,0)=0", BudgetDb.Args("C", companyId));
                 Label = label,
                 Look = look,
                 Fill = FillOf(look),
-                Bold = header || BoldKind(row),
+                Bold = bold,
                 Kind = row.ValueKind,
                 MonthBudget = Text(quad.MonthBudget, row.ValueKind, monthShown),
                 MonthActual = Text(quad.MonthActual, row.ValueKind, monthShown),
@@ -442,80 +443,53 @@ WHERE CompanyId=@C AND ISNULL(IsDeleted,0)=0", BudgetDb.Args("C", companyId));
                 || string.Equals(kind, BudgetReportValueKinds.Rate, StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>Fiili Detay ve Kapak ile aynı satır tonu. Önce Satır Renklendirme, yoksa rapor tonu.</summary>
         static string LookOf(BudgetReportResultRow row)
         {
-            switch ((row.LineCode ?? string.Empty).ToUpperInvariant())
-            {
-                case "GELIR_HDR":
-                case "GELIR_TOP":
-                    return "Gelir";
-                case "GIDER_HDR":
-                    return "GiderBaslik";
-                case "GIDER_TOP":
-                    return "GiderToplam";
-                case "KAR":
-                    return "Kar";
-                case "KAR_AMORT":
-                    return "KarAmort";
-                case "EBITDA":
-                    return "Ebitda";
-                case "BRUT_KG":
-                case "EBITDA_KG":
-                    return "Kg";
-                case "TONAJ":
-                    return "Tonaj";
-            }
-
-            if (string.Equals(row.LineKind, BudgetReportLineKinds.Header, StringComparison.OrdinalIgnoreCase))
-                return "Baslik";
-            if (string.Equals(row.LineKind, BudgetReportLineKinds.Total, StringComparison.OrdinalIgnoreCase))
-                return "Toplam";
-            if (string.Equals(row.ValueKind, BudgetReportValueKinds.PerKg, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(row.ValueKind, BudgetReportValueKinds.Rate, StringComparison.OrdinalIgnoreCase))
-                return "Kg";
-            if (string.Equals(row.Section, BudgetReportSections.Sonuc, StringComparison.OrdinalIgnoreCase))
-                return "Kar";
-            string code = row.LineCode ?? "";
-            if (code.StartsWith("C:", StringComparison.OrdinalIgnoreCase))
-                return "Masraf";
-            if (code.StartsWith("D:", StringComparison.OrdinalIgnoreCase))
-                return "Hesap";
-            if (IsGroupLine(code))
-                return string.Equals(row.Section, BudgetReportSections.Gider, StringComparison.OrdinalIgnoreCase)
-                    ? "GrupGider"
-                    : "GrupGelir";
-            if (string.Equals(row.Section, BudgetReportSections.Gider, StringComparison.OrdinalIgnoreCase))
-                return "Gider";
-            return "GelirSatir";
+            if (row == null)
+                return BudgetGridTone.Detail;
+            string tone = ReportSectionPaint.Classify(row.LineCode, row.LineKind, row.Label, row.ValueKind, row.MainGroupCode);
+            if (!string.IsNullOrEmpty(tone))
+                return tone;
+            return BudgetReportEngine.RowTone(row);
         }
 
-        static bool IsGroupLine(string lineCode)
+        static bool ToneBold(string look)
         {
-            return lineCode.StartsWith("I:T:", StringComparison.OrdinalIgnoreCase)
-                || lineCode.StartsWith("I:G:", StringComparison.OrdinalIgnoreCase)
-                || lineCode.StartsWith("GD:", StringComparison.OrdinalIgnoreCase)
-                || lineCode.StartsWith("G:", StringComparison.OrdinalIgnoreCase);
+            ReportSectionPaint.Section section = ReportSectionPaint.Color(look, BudgetDb.CompanyId);
+            if (section != null)
+                return section.Bold;
+            return string.Equals(look, BudgetGridTone.Section, StringComparison.Ordinal)
+                || string.Equals(look, BudgetGridTone.Total, StringComparison.Ordinal)
+                || string.Equals(look, BudgetGridTone.Result, StringComparison.Ordinal)
+                || string.Equals(look, BudgetGridTone.Ratio, StringComparison.Ordinal)
+                || string.Equals(look, BudgetGridTone.Meta, StringComparison.Ordinal);
         }
 
         static string FillOf(string look)
         {
+            if (string.IsNullOrEmpty(look)
+                || string.Equals(look, BudgetGridTone.Detail, StringComparison.Ordinal)
+                || string.Equals(look, BudgetGridTone.Plain, StringComparison.Ordinal))
+                return "";
+            ReportSectionPaint.Section section = ReportSectionPaint.Color(look, BudgetDb.CompanyId);
+            if (section != null)
+                return section.Back;
             switch (look)
             {
-                case "Gelir": return "#FDBA74";
-                case "GiderBaslik": return "#F9A8D4";
-                case "GiderToplam": return "#4ADE80";
-                case "Kar": return "#86EFAC";
-                case "KarAmort": return "#BBF7D0";
-                case "Ebitda": return "#7DD3FC";
-                case "Kg": return "#FBCFE8";
-                case "Baslik": return "#FDE047";
-                case "Toplam": return "#93C5FD";
-                case "GelirSatir": return "#E8F4FC";
-                case "GrupGelir": return "#BFDBFE";
-                case "GrupGider": return "#FDE68A";
-                case "Masraf": return "#E0E7FF";
-                case "Hesap": return "#F3E8FF";
-                default: return "#FFFFFF";
+                case "Empty": return "#FECACA";
+                case "Meta": return "#FEF3C7";
+                case "Section": return "#FDE047";
+                case "Account": return "#DBEAFE";
+                case "Group": return "#E8EEF4";
+                case "Total": return "#BFDBFE";
+                case "Ratio": return "#FBCFE8";
+                case "Result": return "#DCFCE7";
+                case "Over": return "#FECACA";
+                case "Under": return "#BBF7D0";
+                case "Unbudgeted": return "#FDE68A";
+                case "Zero": return "#E2E8F0";
+                default: return "";
             }
         }
 

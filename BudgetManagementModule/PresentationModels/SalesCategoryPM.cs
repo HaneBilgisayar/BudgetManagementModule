@@ -12,6 +12,8 @@ namespace BudgetManagementModule.PresentationModels
         {
         }
 
+        public override string Banner => ShapeBanner();
+
         protected override string ReportTitle => SalesCategoryEngine.Menu;
 
         protected override string ExcelSheet => "Satış kategori";
@@ -59,6 +61,7 @@ namespace BudgetManagementModule.PresentationModels
             labels.LeftCaption = compare.ToString(System.Globalization.CultureInfo.InvariantCulture) + " Fiili";
             labels.RightCaption = year.ToString(System.Globalization.CultureInfo.InvariantCulture) + " Fiili";
             options.ByAccount = true;
+            options.ShowContractDates = false;
             options.Labels = labels;
             return options;
         }

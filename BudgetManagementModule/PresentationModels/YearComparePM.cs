@@ -31,11 +31,12 @@ namespace BudgetManagementModule.PresentationModels
         public ReportBase ActivePolicy => _policy;
 
         readonly List<KeyValuePair<string, string>> _pivotColumns = new List<KeyValuePair<string, string>>();
-        public bool ShowResultOptions => Kind == YearCompareService.CompareResult;
+        public bool ShowResultOptions => Kind == YearCompareService.CompareResult || Kind == YearCompareService.CoverReport;
 
         public List<YearCompareKind> KindList { get; } = new List<YearCompareKind>
         {
-            new YearCompareKind(YearCompareService.CompareResult, "Kapak Karşılaştırma", IconCover),
+            new YearCompareKind(YearCompareService.CoverReport, "Kapak Raporu", IconCover),
+            new YearCompareKind(YearCompareService.CompareResult, "Bütçe / Fiili Karşılaştırma", IconCompare),
             new YearCompareKind(PriorActualService.Expense, "Muhasebe Gider", IconExpense),
             new YearCompareKind(PriorActualService.Income, "Muhasebe Gelir", IconIncome),
             new YearCompareKind(YearCompareService.ExpensePlace, "Gider Yerleri", IconPlace),
@@ -223,7 +224,8 @@ namespace BudgetManagementModule.PresentationModels
                 return;
             }
             if (string.Equals(name, YearComparePolicy.MonthGroup, StringComparison.OrdinalIgnoreCase)
-                && _period == "Dönemsel" && _source != null)
+                && string.Equals(_policy?.ReadString(YearComparePolicy.PeriodOption, _period), "Dönemsel", StringComparison.CurrentCultureIgnoreCase)
+                && _source != null)
                 Present();
         }
 
@@ -403,7 +405,8 @@ namespace BudgetManagementModule.PresentationModels
             foreach (GridColumn column in grid.Columns)
             {
                 column.HeaderTemplate = null;
-                if (BudgetGridTone.IsChromeColumn(column.FieldName))
+                if (BudgetGridTone.IsChromeColumn(column.FieldName)
+                    || string.Equals(column.FieldName, "LineKind", StringComparison.Ordinal))
                     column.Visible = false;
             }
             if (grid.View is TableView view && !ShowResultOptions)
@@ -430,7 +433,8 @@ namespace BudgetManagementModule.PresentationModels
                     ? Text(mark + " · bütçe kayıtları")
                     : Text(mark + " · fiili küme. Küme yoksa hücre boştur.");
             string span = _period == "Yıllık" ? "yıllık" : _period == "Dönemsel" ? "dönemsel" : "aylık";
-            return Text(mark + " · " + span + " · bütçe kapak");
+            string sheet = Kind == YearCompareService.CoverReport ? "kapak raporu" : "bütçe / fiili";
+            return Text(mark + " · " + span + " · " + sheet);
         }
 
         DataTable ShapeResult(DataTable source)
@@ -447,6 +451,8 @@ namespace BudgetManagementModule.PresentationModels
             view.Columns.Add("Detail", typeof(string));
             if (source.Columns.Contains(BudgetGridTone.ToneColumn))
                 view.Columns.Add(BudgetGridTone.ToneColumn, typeof(string));
+            if (source.Columns.Contains("LineKind"))
+                view.Columns.Add("LineKind", typeof(string));
             foreach (string name in new[] { "SelBudget", "SelActual", "SelDiff", "SelRate", "CmpBudget", "CmpActual", "CmpDiff", "CmpRate", "Diff", "Rate" })
                 view.Columns.Add(name, typeof(decimal));
             bool yearly = _period == "Yıllık";
@@ -473,6 +479,7 @@ namespace BudgetManagementModule.PresentationModels
                 target["Name"] = row["Name"];
                 target["Detail"] = row["Detail"];
                 CopyTone(row, target);
+                CopyLineKind(row, target);
                 target["SelBudget"] = selBudget;
                 target["SelActual"] = selActual;
                 target["CmpBudget"] = cmpBudget;
@@ -501,6 +508,8 @@ namespace BudgetManagementModule.PresentationModels
             view.Columns.Add("Detail", typeof(string));
             if (source.Columns.Contains(BudgetGridTone.ToneColumn))
                 view.Columns.Add(BudgetGridTone.ToneColumn, typeof(string));
+            if (source.Columns.Contains("LineKind"))
+                view.Columns.Add("LineKind", typeof(string));
             bool seasonal = _period == "Dönemsel";
             foreach (int month in months)
                 AddMeasureFields(view, "PvM" + month.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(2, '0'), BudgetManagementConsts.MonthName(month), false);
@@ -528,6 +537,8 @@ namespace BudgetManagementModule.PresentationModels
                     line.Name = BudgetDb.Str(row["Name"]);
                 if (line.Tone.Length == 0 && row.Table.Columns.Contains(BudgetGridTone.ToneColumn))
                     line.Tone = BudgetDb.Str(row[BudgetGridTone.ToneColumn]);
+                if (line.LineKind.Length == 0 && row.Table.Columns.Contains("LineKind"))
+                    line.LineKind = BudgetDb.Str(row["LineKind"]);
                 line.YearSelBudget = BudgetDb.Dec(row["YearBudget"]);
                 line.YearSelActual = BudgetDb.Dec(row["YearActual"]);
                 line.YearCmpBudget = BudgetDb.Dec(row["YearBudgetPrior"]);
@@ -552,6 +563,8 @@ namespace BudgetManagementModule.PresentationModels
                 target["Detail"] = line.Detail;
                 if (view.Columns.Contains(BudgetGridTone.ToneColumn))
                     target[BudgetGridTone.ToneColumn] = line.Tone ?? "";
+                if (view.Columns.Contains("LineKind"))
+                    target["LineKind"] = line.LineKind ?? "";
                 foreach (int month in months)
                     WriteChosen(target, "PvM" + month.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(2, '0'), "", line.SelBudget[month], line.SelActual[month], line.CmpBudget[month], line.CmpActual[month]);
                 WriteChosen(target, "Pv", "Total", selBudget, selActual, cmpBudget, cmpActual);
@@ -753,15 +766,15 @@ namespace BudgetManagementModule.PresentationModels
             string tail = total ? "Total" : string.Empty;
             bool showThis = ShowStackYear(true, rateMeasure);
             bool showLast = ShowStackYear(false, rateMeasure);
-            string unit = " " + StackWord(rateMeasure);
+            string unit = StackWord(rateMeasure);
             if (showThis)
-                AddField(view, prefix + thisField + tail, caption + " " + year + unit);
+                AddField(view, prefix + thisField + tail, ValueHeader(total, year, caption, unit));
             if (showLast)
-                AddField(view, prefix + lastField + tail, caption + " " + compare + unit);
+                AddField(view, prefix + lastField + tail, ValueHeader(total, compare, caption, unit));
             if (showThis && showLast)
             {
-                AddField(view, prefix + "Diff" + tail, caption + " Fark", ShowDiff);
-                AddField(view, prefix + "Pct" + tail, caption + " %", ShowRate);
+                AddField(view, prefix + "Diff" + tail, GapHeader(total, caption, CompareColumnCaption.Diff), ShowDiff);
+                AddField(view, prefix + "Pct" + tail, GapHeader(total, caption, CompareColumnCaption.Rate), ShowRate);
             }
         }
 
@@ -783,7 +796,7 @@ namespace BudgetManagementModule.PresentationModels
             ValueSelection choice = _choice ?? ValueSelection.Reels();
             if (HasBudgetSeries() && choice.AnyBudget && !choice.AnyReel)
                 return "Bütçe";
-            return "Reel";
+            return CompareColumnCaption.Fiili;
         }
 
         bool HasBudgetSeries()
@@ -851,12 +864,12 @@ namespace BudgetManagementModule.PresentationModels
             string year = Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
             string compare = (CompareYear > 0 ? CompareYear : Year - 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
             string tail = total ? "Total" : string.Empty;
-            AddField(view, prefix + "ThisAmount" + tail, caption + " " + year + " Tutar");
-            AddField(view, prefix + "LastAmount" + tail, caption + " " + compare + " Tutar");
-            AddField(view, prefix + "ThisQuantity" + tail, caption + " " + year + " Miktar");
-            AddField(view, prefix + "LastQuantity" + tail, caption + " " + compare + " Miktar");
-            AddField(view, prefix + "Diff" + tail, caption + " Fark", ShowDiff);
-            AddField(view, prefix + "Pct" + tail, caption + " %", ShowRate);
+            AddField(view, prefix + "ThisAmount" + tail, ValueHeader(total, year, caption, "Tutar"));
+            AddField(view, prefix + "LastAmount" + tail, ValueHeader(total, compare, caption, "Tutar"));
+            AddField(view, prefix + "ThisQuantity" + tail, ValueHeader(total, year, caption, "Miktar"));
+            AddField(view, prefix + "LastQuantity" + tail, ValueHeader(total, compare, caption, "Miktar"));
+            AddField(view, prefix + "Diff" + tail, GapHeader(total, caption, CompareColumnCaption.Diff), ShowDiff);
+            AddField(view, prefix + "Pct" + tail, GapHeader(total, caption, CompareColumnCaption.Rate), ShowRate);
         }
 
         static void WriteSalesBundle(DataRow target, SalesLine line, int[] months, string thisAmount, string lastAmount, string thisQuantity, string lastQuantity, string diff, string percent)
@@ -1683,7 +1696,7 @@ namespace BudgetManagementModule.PresentationModels
                 }
                 sheet.SheetView.FreezeRows(header);
                 sheet.Columns().AdjustToContents();
-                book.SaveAs(path);
+                ReportStamp.Save(book, path);
             }
             WashKgExcelChart.Add(path, sheetName, header, series, groups.Count, chartTitle, colors, categories, seriesValues, seriesNames);
             ExcelWrite.Show(path);
@@ -1809,7 +1822,7 @@ namespace BudgetManagementModule.PresentationModels
             }
             using (XLWorkbook book = new XLWorkbook())
             {
-                IXLWorksheet sheet = book.Worksheets.Add("Kapak");
+                IXLWorksheet sheet = book.Worksheets.Add(ExcelSheetName());
                 for (int col = 0; col < columns.Count; col++)
                 {
                     string header = columns[col].Header as string;
@@ -1845,7 +1858,7 @@ namespace BudgetManagementModule.PresentationModels
                 sheet.SheetView.FreezeRows(1);
                 sheet.Columns().AdjustToContents();
                 int compare = CompareYear > 0 ? CompareYear : Year - 1;
-                ExcelWrite.Open(book, "Kapak Karşılaştırma " + Year.ToString(System.Globalization.CultureInfo.InvariantCulture) + " " + compare.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                ExcelWrite.Open(book, KindTitle() + " " + Year.ToString(System.Globalization.CultureInfo.InvariantCulture) + " " + compare.ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
         }
 
@@ -1856,27 +1869,27 @@ namespace BudgetManagementModule.PresentationModels
             string tail = total ? "Total" : string.Empty;
             ValueSelection choice = _choice ?? ValueSelection.Reels();
             if (choice.SelBudget)
-                AddField(view, prefix + "SelBudget" + tail, caption + " " + year + " Bütçe");
+                AddField(view, prefix + "SelBudget" + tail, ValueHeader(total, year, caption, CompareColumnCaption.Budget));
             if (choice.SelReel)
-                AddField(view, prefix + "SelActual" + tail, caption + " " + year + " Reel");
+                AddField(view, prefix + "SelActual" + tail, ValueHeader(total, year, caption, CompareColumnCaption.Fiili));
             if (choice.SelBudget && choice.SelReel)
             {
-                AddField(view, prefix + "SelDiff" + tail, caption + " " + year + " Fark", ShowDiff);
-                AddField(view, prefix + "SelRate" + tail, caption + " " + year + " %", ShowRate);
+                AddField(view, prefix + "SelDiff" + tail, YearGapHeader(total, year, caption, CompareColumnCaption.Diff), ShowDiff);
+                AddField(view, prefix + "SelRate" + tail, YearGapHeader(total, year, caption, CompareColumnCaption.Rate), ShowRate);
             }
             if (choice.CmpBudget)
-                AddField(view, prefix + "CmpBudget" + tail, caption + " " + compare + " Bütçe");
+                AddField(view, prefix + "CmpBudget" + tail, ValueHeader(total, compare, caption, CompareColumnCaption.Budget));
             if (choice.CmpReel)
-                AddField(view, prefix + "CmpActual" + tail, caption + " " + compare + " Reel");
+                AddField(view, prefix + "CmpActual" + tail, ValueHeader(total, compare, caption, CompareColumnCaption.Fiili));
             if (choice.CmpBudget && choice.CmpReel)
             {
-                AddField(view, prefix + "CmpDiff" + tail, caption + " " + compare + " Fark", ShowDiff);
-                AddField(view, prefix + "CmpRate" + tail, caption + " " + compare + " %", ShowRate);
+                AddField(view, prefix + "CmpDiff" + tail, YearGapHeader(total, compare, caption, CompareColumnCaption.Diff), ShowDiff);
+                AddField(view, prefix + "CmpRate" + tail, YearGapHeader(total, compare, caption, CompareColumnCaption.Rate), ShowRate);
             }
             if (choice.CrossYear)
             {
-                AddField(view, prefix + "Diff" + tail, caption + " Fark", ShowDiff);
-                AddField(view, prefix + "Rate" + tail, caption + " %", ShowRate);
+                AddField(view, prefix + "Diff" + tail, GapHeader(total, caption, CompareColumnCaption.Diff), ShowDiff);
+                AddField(view, prefix + "Rate" + tail, GapHeader(total, caption, CompareColumnCaption.Rate), ShowRate);
             }
         }
 
@@ -1902,6 +1915,28 @@ namespace BudgetManagementModule.PresentationModels
         {
             if (target.Table.Columns.Contains(column))
                 target[column] = value;
+        }
+
+        int CompareYearOrPrior()
+        {
+            return CompareYear > 0 ? CompareYear : Year - 1;
+        }
+
+        static string ValueHeader(bool total, string year, string caption, string value)
+        {
+            int.TryParse(year, out int number);
+            return total ? CompareColumnCaption.Total(number, value) : CompareColumnCaption.Month(number, caption, value);
+        }
+
+        static string YearGapHeader(bool total, string year, string caption, string word)
+        {
+            int.TryParse(year, out int number);
+            return total ? CompareColumnCaption.YearGap(number, word) : CompareColumnCaption.Month(number, caption, word);
+        }
+
+        static string GapHeader(bool total, string caption, string word)
+        {
+            return total ? word : CompareColumnCaption.MonthGap(caption, word);
         }
 
         void AddField(DataTable view, string field, string header, bool show = true)
@@ -1998,47 +2033,47 @@ namespace BudgetManagementModule.PresentationModels
                 {
                     bool current = field == "ThisAmount";
                     column.Visible = !pivot && !result && ShowsAmount() && (current ? showThis : showLast);
-                    column.Header = (current ? year : compare) + " " + StackWord(false);
+                    column.Header = CompareColumnCaption.Total(current ? Year : CompareYearOrPrior(), StackWord(false));
                 }
                 else if (field == "ThisQuantity" || field == "LastQuantity")
                 {
                     bool current = field == "ThisQuantity";
                     column.Visible = !pivot && ShowsQuantity() && (current ? showThis : showLast);
-                    column.Header = (current ? year : compare) + " " + StackWord(false);
+                    column.Header = CompareColumnCaption.Total(current ? Year : CompareYearOrPrior(), StackWord(false));
                 }
                 else if (field == "ThisRate" || field == "LastRate")
                 {
                     bool current = field == "ThisRate";
                     column.Visible = !pivot && !result && ShowsForex() && (current ? showThisRate : showLastRate);
-                    column.Header = (current ? year : compare) + " Kur";
+                    column.Header = CompareColumnCaption.Total(current ? Year : CompareYearOrPrior(), "Kur");
                 }
                 else if (field == "SelBudget")
-                    Show(column, result && !pivot && choice.SelBudget, year + " Bütçe");
+                    Show(column, result && !pivot && choice.SelBudget, CompareColumnCaption.Total(Year, CompareColumnCaption.Budget));
                 else if (field == "SelActual")
-                    Show(column, result && !pivot && choice.SelReel, year + " Reel");
+                    Show(column, result && !pivot && choice.SelReel, CompareColumnCaption.Total(Year, CompareColumnCaption.Fiili));
                 else if (field == "CmpBudget")
-                    Show(column, result && !pivot && choice.CmpBudget, compare + " Bütçe");
+                    Show(column, result && !pivot && choice.CmpBudget, CompareColumnCaption.Total(CompareYearOrPrior(), CompareColumnCaption.Budget));
                 else if (field == "CmpActual")
-                    Show(column, result && !pivot && choice.CmpReel, compare + " Reel");
+                    Show(column, result && !pivot && choice.CmpReel, CompareColumnCaption.Total(CompareYearOrPrior(), CompareColumnCaption.Fiili));
                 else if (field == "SelDiff")
-                    Show(column, ShowDiff && result && !pivot && choice.SelBudget && choice.SelReel, year + " Fark");
+                    Show(column, ShowDiff && result && !pivot && choice.SelBudget && choice.SelReel, CompareColumnCaption.YearGap(Year, CompareColumnCaption.Diff));
                 else if (field == "SelRate")
-                    Show(column, ShowRate && result && !pivot && choice.SelBudget && choice.SelReel, year + " %");
+                    Show(column, ShowRate && result && !pivot && choice.SelBudget && choice.SelReel, CompareColumnCaption.YearGap(Year, CompareColumnCaption.Rate));
                 else if (field == "CmpDiff")
-                    Show(column, ShowDiff && result && !pivot && choice.CmpBudget && choice.CmpReel, compare + " Fark");
+                    Show(column, ShowDiff && result && !pivot && choice.CmpBudget && choice.CmpReel, CompareColumnCaption.YearGap(CompareYearOrPrior(), CompareColumnCaption.Diff));
                 else if (field == "CmpRate")
-                    Show(column, ShowRate && result && !pivot && choice.CmpBudget && choice.CmpReel, compare + " %");
+                    Show(column, ShowRate && result && !pivot && choice.CmpBudget && choice.CmpReel, CompareColumnCaption.YearGap(CompareYearOrPrior(), CompareColumnCaption.Rate));
                 else if (field == "Diff")
                 {
                     bool bothYears = result ? choice.CrossYear : showThis && showLast;
                     column.Visible = ShowDiff && !pivot && bothYears;
-                    column.Header = "Fark";
+                    column.Header = CompareColumnCaption.Diff;
                 }
                 else if (field == "Rate")
                 {
                     bool bothYears = result ? choice.CrossYear : showThis && showLast;
                     column.Visible = ShowRate && !pivot && bothYears;
-                    column.Header = "%";
+                    column.Header = CompareColumnCaption.Rate;
                 }
             }
             if (pivot)
@@ -2304,6 +2339,35 @@ namespace BudgetManagementModule.PresentationModels
             public decimal YearCmpBudget;
             public decimal YearCmpActual;
             public string Tone = "";
+            public string LineKind = "";
+        }
+
+        static void CopyLineKind(DataRow source, DataRow target)
+        {
+            if (source == null || target == null || !target.Table.Columns.Contains("LineKind"))
+                return;
+            if (!source.Table.Columns.Contains("LineKind"))
+                return;
+            target["LineKind"] = BudgetDb.Str(source["LineKind"]);
+        }
+
+        string KindTitle()
+        {
+            foreach (YearCompareKind item in KindList)
+            {
+                if (item.Kind == Kind)
+                    return item.Title;
+            }
+            return Text("Karşılaştırma");
+        }
+
+        string ExcelSheetName()
+        {
+            if (Kind == YearCompareService.CoverReport)
+                return "Kapak";
+            if (Kind == YearCompareService.CompareResult)
+                return "Bütçe Fiili";
+            return "Kapak";
         }
 
         static void CopyTone(DataRow source, DataRow target)
@@ -2343,6 +2407,7 @@ namespace BudgetManagementModule.PresentationModels
         }
 
         static readonly Geometry IconCover = Mark("M3.5,2 H9.2 L13,5.8 V14 H3.5 Z M9.2,2 V5.8 H13 M5.5,8.2 H11 M5.5,11 H11");
+        static readonly Geometry IconCompare = Mark("M3,4 H7 V13 H3 Z M9,7 H13 V13 H9 Z");
         static readonly Geometry IconExpense = Mark("M2.5,2.5 H13.5 V13.5 H2.5 Z M2.5,6 H13.5 M6,6 V13.5");
         static readonly Geometry IconIncome = Mark("M2.4,11.6 L6.2,7.4 L8.8,9.6 L13.6,4.2 M10.2,4.2 H13.6 V7.6");
         static readonly Geometry IconPlace = Mark("M8,1.6 C5.1,1.6 2.8,3.8 2.8,6.5 C2.8,9.8 8,14.6 8,14.6 C8,14.6 13.2,9.8 13.2,6.5 C13.2,3.8 10.9,1.6 8,1.6 Z M8,6.5 m-1.6,0 a1.6,1.6 0 1 0 3.2,0 a1.6,1.6 0 1 0 -3.2,0");

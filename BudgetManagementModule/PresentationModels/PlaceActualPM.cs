@@ -243,8 +243,9 @@ namespace BudgetManagementModule.PresentationModels
             {
                 column.HeaderTemplate = HeaderTemplate(headerText ?? caption, back, fore);
             }
-            catch
+            catch (Exception)
             {
+                // Şablon kurulamazsa kolon düz başlıkla kalır. Tutar değişmez.
             }
             grid.Columns.Add(column);
         }

@@ -56,19 +56,10 @@
 					<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.Reports" />
 					<MenuItem CommandName="ModuleDefault" Caption="Bütçe Raporları">
 						<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.BudgetReports" />
-						<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Kapak" WebLink="" Visible="true">
-							<CommandParam viewname="BudgetReportRunViewW" pmname="EstimatedBudgetCoverPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.EstimatedBudgetCover" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-						</MenuItem>
-						<MenuItem CommandName="CmdGeneralOpen" Caption="Kapak Alan Raporu" WebLink="" Visible="true">
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Kapak Raporu" WebLink="" Visible="true">
 							<CommandParam viewname="BudgetReportRunViewW" pmname="CoverFieldReportPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.CoverFieldReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 						</MenuItem>
-						<MenuItem CommandName="CmdGeneralOpen" Caption="Tahmini Bütçe Raporu" WebLink="" Visible="true">
-							<CommandParam viewname="BudgetReportRunViewW" pmname="EstimatedForecastPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.EstimatedForecast" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-						</MenuItem>
-						<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Raporu" WebLink="" Visible="true">
-							<CommandParam viewname="BudgetReportRunViewW" pmname="EstimatedBudgetPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.EstimatedBudget" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
-						</MenuItem>
-						<MenuItem CommandName="CmdGeneralOpen" Caption="Fiili İcmal Raporu" WebLink="" Visible="true">
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Fiili Detay Raporu" WebLink="" Visible="true">
 							<CommandParam viewname="BudgetReportRunViewW" pmname="ActualIcmalPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ActualIcmal" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 						</MenuItem>
 						<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Detay Raporu" WebLink="" Visible="true">
@@ -98,7 +89,7 @@
 					</MenuItem>
 					<MenuItem CommandName="ModuleDefault" Caption="Satış Pazarlama Bütçeleri">
 						<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.SalesMarketingReports" />
-						<MenuItem CommandName="CmdGeneralOpen" Caption="Cari Hesap Satış Yıkama Bütçe" WebLink="" Visible="true">
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Cari Hesap Yıkama (Fiili - Bütçe) Karşılaştırma" WebLink="" Visible="true">
 							<CommandParam viewname="SalesTonnageViewW" pmname="SalesTonnagePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.SalesTonnageReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 						</MenuItem>
 						<MenuItem CommandName="CmdGeneralOpen" Caption="Cari Hesap Tonaj Karşılaştırma Raporu" WebLink="" Visible="true">

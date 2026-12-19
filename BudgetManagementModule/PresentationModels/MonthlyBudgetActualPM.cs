@@ -469,31 +469,31 @@ namespace BudgetManagementModule.PresentationModels
             sb.Append("xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" ");
             sb.Append("xmlns:dxg=\"http://schemas.devexpress.com/winfx/2008/xaml/grid\" ");
             sb.Append("TargetType=\"{x:Type dxg:RowControl}\"><Style.Triggers>");
-            Look(sb, "Gelir", "#FDBA74", true);
-            Look(sb, "GiderBaslik", "#F9A8D4", true);
-            Look(sb, "GiderToplam", "#4ADE80", true);
-            Look(sb, "Kar", "#86EFAC", true);
-            Look(sb, "KarAmort", "#BBF7D0", true);
-            Look(sb, "Ebitda", "#7DD3FC", true);
-            Look(sb, "Kg", "#FBCFE8", true);
-            Look(sb, "Baslik", "#FDE047", true);
-            Look(sb, "Toplam", "#93C5FD", true);
-            Look(sb, "GelirSatir", "#E8F4FC", false);
-            Look(sb, "GrupGelir", "#BFDBFE", true);
-            Look(sb, "GrupGider", "#FDE68A", true);
-            Look(sb, "Masraf", "#E0E7FF", false);
-            Look(sb, "Hesap", "#F3E8FF", false);
-            Look(sb, "Gider", "#FFFFFF", false);
-            Look(sb, "Tonaj", "#FFFFFF", false);
+            foreach (ReportSectionPaint.Section section in ReportSectionPaint.Load(BudgetDb.CompanyId))
+                Look(sb, section.Key, section.Back, section.Fore, section.Bold);
+            Look(sb, BudgetGridTone.Empty, "#FECACA", "#7F1D1D", false);
+            Look(sb, BudgetGridTone.Meta, "#FEF3C7", null, true);
+            Look(sb, BudgetGridTone.Section, "#FDE047", null, true);
+            Look(sb, BudgetGridTone.Account, "#DBEAFE", null, true);
+            Look(sb, BudgetGridTone.Group, "#E8EEF4", null, true);
+            Look(sb, BudgetGridTone.Total, "#BFDBFE", null, true);
+            Look(sb, BudgetGridTone.Ratio, "#FBCFE8", null, true);
+            Look(sb, BudgetGridTone.Result, "#DCFCE7", null, true);
+            Look(sb, BudgetGridTone.Over, "#FECACA", null, false);
+            Look(sb, BudgetGridTone.Under, "#BBF7D0", null, false);
+            Look(sb, BudgetGridTone.Unbudgeted, "#FDE68A", null, false);
+            Look(sb, BudgetGridTone.Zero, "#E2E8F0", null, false);
             sb.Append("<DataTrigger Binding=\"{Binding Row.Bold}\" Value=\"True\"><Setter Property=\"FontWeight\" Value=\"Bold\"/></DataTrigger>");
             sb.Append("</Style.Triggers></Style>");
             return (Style)XamlReader.Parse(sb.ToString());
         }
 
-        static void Look(StringBuilder sb, string key, string back, bool bold)
+        static void Look(StringBuilder sb, string key, string back, string fore, bool bold)
         {
             sb.Append("<DataTrigger Binding=\"{Binding Row.Look}\" Value=\"").Append(key).Append("\">");
             sb.Append("<Setter Property=\"Background\" Value=\"").Append(back).Append("\"/>");
+            if (!string.IsNullOrEmpty(fore))
+                sb.Append("<Setter Property=\"Foreground\" Value=\"").Append(fore).Append("\"/>");
             if (bold)
                 sb.Append("<Setter Property=\"FontWeight\" Value=\"Bold\"/>");
             sb.Append("</DataTrigger>");

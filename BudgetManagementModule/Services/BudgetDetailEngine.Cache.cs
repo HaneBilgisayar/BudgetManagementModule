@@ -49,6 +49,15 @@ namespace BudgetManagementModule.Services
             return ReportRows(companyId, year, actualReady, expenseProjects, shape, true);
         }
 
+        /// <summary>
+        /// Bütçe Detay şekli. Fiili GÇ tutarı borç eksi alacaktır.
+        /// Satırda ana grup, masraf yeri ve hesap alanları doludur.
+        /// </summary>
+        public static List<BudgetReportResultRow> ShapeRows(int companyId, int year, bool actualReady, string shape)
+        {
+            return Finish(LoadDetail(companyId, year, actualReady), shape, true);
+        }
+
         static List<BudgetReportResultRow> ReportRows(int companyId, int year, bool actualReady, IReadOnlyCollection<string> expenseProjects, string shape, bool compare)
         {
             return Finish(BudgetDetailCache.Load(companyId, year, actualReady, expenseProjects), shape, compare);

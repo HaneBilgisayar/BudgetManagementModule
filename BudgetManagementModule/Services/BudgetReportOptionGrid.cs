@@ -77,9 +77,7 @@ namespace BudgetManagementModule.Services
                     row["SapmaTotal"] = (object)Sapma(budgetTotal, actualTotal, state.HasActual) ?? DBNull.Value;
                 }
 
-                string group = string.IsNullOrEmpty(source.Account) && string.IsNullOrEmpty(source.CostCenter)
-                    ? source.MainGroupCode
-                    : null;
+                string group = source.MainGroupCode;
                 string tone;
                 bool follow = string.Equals(source.Tone, BudgetGridTone.SameAs24, StringComparison.Ordinal);
                 if (string.Equals(source.Tone, BudgetGridTone.Plain, StringComparison.Ordinal))
@@ -102,10 +100,96 @@ namespace BudgetManagementModule.Services
                 }
                 BudgetGridTone.Paint(row, tone, FormatOf(source));
                 row["Grup"] = GroupName(source);
+                row["SharePct"] = DBNull.Value;
                 table.Rows.Add(row);
             }
             PaintLikeRow24(table);
+            if (state.ShowShare)
+                ApplyShare(table, rows, state, window, blankWindow);
             return table;
+        }
+
+        /// <summary>
+        /// Gelir satırı gelir toplamına, gider satırı gider toplamına bölünür.
+        /// Payda, süzmeden önceki GGTOP ve GÇTOP toplamıdır.
+        /// </summary>
+        static void ApplyShare(DataTable table, IList<BudgetReportResultRow> rows, BudgetReportOptionState state, int[] window, bool blankWindow)
+        {
+            if (table == null || rows == null || blankWindow)
+                return;
+            bool actual = state.ValueMode != 2 && state.HasActual;
+            decimal income = TotalOf(rows, "GGTOP", actual, window);
+            decimal expense = TotalOf(rows, "GCTOP", actual, window);
+            if (expense == 0m)
+                expense = TotalOf(rows, "GDTOP", actual, window);
+            Dictionary<string, BudgetReportResultRow> byCode = new Dictionary<string, BudgetReportResultRow>(StringComparer.OrdinalIgnoreCase);
+            foreach (BudgetReportResultRow source in rows)
+            {
+                if (source == null || string.IsNullOrWhiteSpace(source.LineCode))
+                    continue;
+                byCode[source.LineCode.Trim()] = source;
+            }
+            foreach (DataRow row in table.Rows)
+            {
+                if (row.RowState == DataRowState.Deleted)
+                    continue;
+                string code = BudgetDb.Str(row["LineCode"]);
+                BudgetReportResultRow source;
+                if (code.Length == 0 || !byCode.TryGetValue(code, out source) || !ShareRow(source))
+                    continue;
+                bool gelir = string.Equals(source.Section, BudgetReportSections.Gelir, StringComparison.OrdinalIgnoreCase);
+                decimal basis = gelir ? income : expense;
+                if (basis == 0m)
+                    continue;
+                decimal amount = actual
+                    ? WindowValue(source.ActualMonths, source.ActualYear, source, window)
+                    : WindowValue(source.Months, source.YearValue, source, window);
+                row["SharePct"] = Math.Round(amount / basis * 100m, 2, MidpointRounding.AwayFromZero);
+            }
+        }
+
+        static decimal TotalOf(IList<BudgetReportResultRow> rows, string code, bool actual, int[] window)
+        {
+            string want = FoldCode(code);
+            foreach (BudgetReportResultRow row in rows)
+            {
+                if (row == null || FoldCode(row.LineCode) != want)
+                    continue;
+                return actual
+                    ? WindowValue(row.ActualMonths, row.ActualYear, row, window)
+                    : WindowValue(row.Months, row.YearValue, row, window);
+            }
+            return 0m;
+        }
+
+        static bool ShareRow(BudgetReportResultRow row)
+        {
+            if (row == null || IsStructural(row))
+                return false;
+            bool gelir = string.Equals(row.Section, BudgetReportSections.Gelir, StringComparison.OrdinalIgnoreCase);
+            bool gider = string.Equals(row.Section, BudgetReportSections.Gider, StringComparison.OrdinalIgnoreCase);
+            if (!gelir && !gider)
+                return false;
+            if (string.Equals(row.ValueKind, BudgetReportValueKinds.Quantity, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(row.ValueKind, BudgetReportValueKinds.ForexRate, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(row.ValueKind, BudgetReportValueKinds.PerKg, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(row.ValueKind, BudgetReportValueKinds.Rate, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(row.ValueKind, BudgetReportValueKinds.Share, StringComparison.OrdinalIgnoreCase))
+                return false;
+            string code = FoldCode(row.LineCode);
+            if (code == "GGKG" || code == "SFKG" || code == "NETKG" || code == "DVKG"
+                || code == "GCKG" || code == "AHKG" || code == "EBKG" || code == "DGKG"
+                || code == "EBDVZ" || code == "EBORAN" || code == "NETGELIR")
+                return false;
+            if (string.Equals(row.LineKind, BudgetReportLineKinds.Formula, StringComparison.OrdinalIgnoreCase)
+                && code != "GGTOP" && code != "GDTOP" && code != "GCTOP")
+                return false;
+            return true;
+        }
+
+        static string FoldCode(string code)
+        {
+            return (code ?? "").Trim().Replace('Ç', 'C').Replace('ç', 'C').ToUpperInvariant();
         }
 
         static void PaintLikeRow24(DataTable table)
@@ -179,6 +263,8 @@ namespace BudgetManagementModule.Services
                 return "Toplam Fark";
             if (field == "SapmaTotal")
                 return "Toplam Sapma";
+            if (field == "SharePct")
+                return "Dağılım Oranı";
             if (field == "Sira")
                 return "Sıra";
             if (field == "GroupCode")
@@ -247,6 +333,7 @@ namespace BudgetManagementModule.Services
             table.Columns.Add("ActualTotal", typeof(decimal));
             table.Columns.Add("DiffTotal", typeof(decimal));
             table.Columns.Add("SapmaTotal", typeof(string));
+            table.Columns.Add("SharePct", typeof(decimal));
             table.Columns.Add("Grup", typeof(string));
             BudgetGridTone.Ensure(table);
             return table;
@@ -441,5 +528,6 @@ namespace BudgetManagementModule.Services
         public bool HasActual { get; set; }
         public bool ShowCostCenter { get; set; }
         public bool OnlyDifferences { get; set; }
+        public bool ShowShare { get; set; }
     }
 }

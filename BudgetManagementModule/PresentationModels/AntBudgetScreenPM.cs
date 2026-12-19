@@ -215,8 +215,10 @@ namespace BudgetManagementModule.PresentationModels
                     {
                         gridColumn.HeaderTemplate = HeaderTemplateFixed(column.Caption, column.HeaderBack ?? headerBack, column.HeaderFore ?? headerFore);
                     }
-                    catch
+                    catch (Exception ex)
                     {
+                        // Şablon kurulamazsa kolon düz başlıkla kalır. Tutar değişmez.
+                        Debug.WriteLine("AntBudgetScreen başlık şablonu kurulamadı: " + ex.Message);
                     }
                     grid.Columns.Add(gridColumn);
                 }

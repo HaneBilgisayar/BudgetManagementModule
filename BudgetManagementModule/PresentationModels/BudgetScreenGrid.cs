@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Windows;
@@ -67,8 +68,10 @@ namespace BudgetManagementModule.PresentationModels
                     {
                         column.HeaderTemplate = null;
                     }
-                    catch
+                    catch (Exception ex)
                     {
+                        // Şablon kalkmazsa kolon düz başlıkla kalır. Tutar değişmez.
+                        Trace.WriteLine("BudgetScreenGrid başlık şablonu kaldırılamadı: " + ex.Message);
                     }
                     if (!IsNumeric(field))
                         continue;
@@ -82,8 +85,10 @@ namespace BudgetManagementModule.PresentationModels
                     {
                         column.HeaderTemplate = HeaderTemplate(caption, back, fore);
                     }
-                    catch
+                    catch (Exception ex)
                     {
+                        // Şablon kurulamazsa kolon düz başlıkla kalır. Tutar değişmez.
+                        Trace.WriteLine("BudgetScreenGrid başlık şablonu kurulamadı: " + ex.Message);
                     }
                 }
                 if (!IsNumeric(field))
@@ -100,8 +105,10 @@ namespace BudgetManagementModule.PresentationModels
                     if (column.Width.UnitType == GridColumnUnitType.Pixel && column.Width.Value > 0 && column.Width.Value < MinWidth(field))
                         column.Width = MinWidth(field);
                 }
-                catch
+                catch (Exception ex)
                 {
+                    // Genişlik yazılamazsa kolon mevcut genişlikte kalır.
+                    Trace.WriteLine("BudgetScreenGrid kolon genişliği yazılamadı: " + ex.Message);
                 }
             }
         }
@@ -229,8 +236,10 @@ namespace BudgetManagementModule.PresentationModels
             {
                 column.HeaderTemplate = HeaderTemplate(caption, string.IsNullOrEmpty(back) ? "#FACC15" : back, "#1F2937");
             }
-            catch
+            catch (Exception ex)
             {
+                // Şablon kurulamazsa kolon düz başlıkla kalır. Tutar değişmez.
+                Trace.WriteLine("BudgetScreenGrid başlık yazılamadı: " + ex.Message);
             }
         }
 

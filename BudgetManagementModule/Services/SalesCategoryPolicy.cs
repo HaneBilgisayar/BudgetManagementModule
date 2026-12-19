@@ -16,6 +16,8 @@ namespace BudgetManagementModule.Services
 
         protected override bool IncludeLayoutOptions => false;
 
+        protected override string DefaultPeriod => "Yıllık";
+
         protected override string DetailShape => SalesCategoryEngine.ShapeDetail;
 
         protected override string RollupShape => SalesCategoryEngine.ShapeRollup;

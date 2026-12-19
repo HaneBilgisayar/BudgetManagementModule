@@ -35,6 +35,17 @@ namespace BudgetManagementModule.BoExtensions
             {
                 if (row.RowState == DataRowState.Deleted || row.RowState == DataRowState.Unchanged || row.RowState == DataRowState.Detached)
                     continue;
+                if (baseTable == "Erp_GLAccount" && table.Columns.Contains("AccountCode") && IsEmptyGroup(row))
+                {
+                    string emptyCode = Convert.ToString(row["AccountCode"]);
+                    if (BudgetCdTypeRules.IsBudgetPrefixAccount(emptyCode))
+                    {
+                        BusinessObject.ErrorMessage = SLanguage.GetString("Bu hesap kodu bütçe gelir veya gider önekine uyuyor. Bütçe grubu boş olduğu için kayıt yapılmadı.");
+                        e.Cancel = true;
+                        return;
+                    }
+                }
+
                 if (row.IsNull("BudgetGroupId"))
                     continue;
 
@@ -61,6 +72,13 @@ namespace BudgetManagementModule.BoExtensions
                     }
                 }
             }
+        }
+
+        static bool IsEmptyGroup(DataRow row)
+        {
+            if (row.IsNull("BudgetGroupId"))
+                return true;
+            return Convert.ToInt32(row["BudgetGroupId"]) <= 0;
         }
     }
 }

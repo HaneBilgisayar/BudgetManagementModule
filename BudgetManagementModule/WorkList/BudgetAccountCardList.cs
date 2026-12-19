@@ -222,6 +222,7 @@ LEFT JOIN (
             }
             catch (Exception)
             {
+                // Şirket başlangıç yılı okunamazsa liste, takvim yılını kullanır.
             }
             return DateTime.Today.Year;
         }

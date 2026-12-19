@@ -50,7 +50,7 @@ namespace BudgetManagementModule.Services
         }
 
         /// <summary>
-        /// Fiili İcmal ana grup gideri. GÇ satırları ve giderler toplamı,
+        /// Fiili Detay Raporu ana grup gideri. GÇ satırları ve giderler toplamı,
         /// Bütçe Detay Raporunun imzalı fiili tutarıdır.
         /// </summary>
         public static List<BudgetReportResultRow> ExpenseGroupRows(int companyId, int year, bool actualReady)
@@ -62,7 +62,7 @@ namespace BudgetManagementModule.Services
         }
 
         /// <summary>
-        /// Fiili İcmal başı. İlk iki satır yıkama kg ve kurdur.
+        /// Fiili Detay Raporu başı. İlk iki satır yıkama kg ve kurdur.
         /// Ardından GL grupları, gelir toplamı, kg ve döviz gelir satırları, GD grupları ve GD toplamı gelir.
         /// </summary>
         public static List<BudgetReportResultRow> GlGdRows(int companyId, int year, bool actualReady)

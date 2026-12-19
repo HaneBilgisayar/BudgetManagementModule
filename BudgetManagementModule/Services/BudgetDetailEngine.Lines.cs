@@ -32,9 +32,10 @@ namespace BudgetManagementModule.Services
             if (options.HideZero)
                 lines = lines.Where(line => !IsHiddenDetail(line)).ToList();
             page.Calculation = Calculation(lines);
-            page.Columns = ColumnsOf(shape, columns);
+            page.Columns = ColumnsOf(shape, columns, options.CompareActual);
             page.Grid = Grid(lines, page.Columns, columns, window);
-            page.Status = book.Year + " " + shape + " · " + ViewBudget + " · " + options.Period
+            string view = options.CompareActual ? "Fiili - Bütçe" : ViewBudget;
+            page.Status = book.Year + " " + shape + " · " + view + " · " + options.Period
                 + " · " + lines.Count.ToString(CultureInfo.InvariantCulture) + " satır.";
             return page;
         }

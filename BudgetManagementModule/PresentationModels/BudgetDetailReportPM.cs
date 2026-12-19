@@ -24,7 +24,7 @@ using Sentez.Localization;
 
 namespace BudgetManagementModule.PresentationModels
 {
-    /// <summary>Bütçe Detay Raporu. Yalnız bütçe tutarı okunur. Fiili gelmez.</summary>
+    /// <summary>Bütçe Detay Raporu. Fiili Karşılaştır Hayır iken yalnız bütçe tutarı okunur.</summary>
     public class BudgetDetailReportPM : BudgetPMBase
     {
         const string GridName = "gridBudgetDetailReport";
@@ -121,6 +121,8 @@ namespace BudgetManagementModule.PresentationModels
         }
 
         bool _hideZero = true;
+        bool _compareActual;
+        bool _actualTried;
         public bool HideZero
         {
             get { return _hideZero; }
@@ -248,6 +250,7 @@ namespace BudgetManagementModule.PresentationModels
             string period = _policy.ReadString(BudgetDetailReportPolicy.PeriodOption, "Aylık");
             _period = period == "Yıllık" || period == "Dönemsel" ? period : "Aylık";
             _hideZero = _policy.ReadString(BudgetDetailReportPolicy.BalanceOption, "Bakiyeli") != "Hepsi";
+            _compareActual = _policy.ReadInt(BudgetDetailReportPolicy.ActualCompareOption, 0) == 1;
         }
 
         protected override void OnYearChanged()
@@ -286,9 +289,12 @@ namespace BudgetManagementModule.PresentationModels
             int companyId = BudgetDb.CompanyId;
             if (reload)
                 BudgetDetailEngine.Forget(companyId, Year);
+            ReadOptions();
+            bool actualReady = _compareActual && ActualSnapshot.Ensure(companyId, Year);
+            _actualTried = _compareActual;
             try
             {
-                _book = BudgetDetailEngine.LoadDetail(companyId, Year, false);
+                _book = BudgetDetailEngine.LoadDetail(companyId, Year, actualReady);
                 _loadedYear = Year;
             }
             catch (Exception ex)
@@ -303,13 +309,19 @@ namespace BudgetManagementModule.PresentationModels
         {
             ReadOptions();
             RefreshBanner();
+            if (_compareActual && !_actualTried)
+            {
+                LoadLines();
+                return;
+            }
             if (_book == null)
                 _book = new BudgetDetailEngine.Book { Year = Year };
             BudgetDetailEngine.Options options = new BudgetDetailEngine.Options
             {
                 Shape = _shape,
                 Period = _period,
-                HideZero = _hideZero
+                HideZero = _hideZero,
+                CompareActual = _compareActual
             };
             int[] picked = _policy == null ? Enumerable.Range(1, 12).ToArray() : _policy.ReadMonths();
             for (int month = 1; month <= 12; month++)
@@ -446,7 +458,7 @@ namespace BudgetManagementModule.PresentationModels
             {
                 if (e.Value is decimal)
                     value = (decimal)e.Value;
-                e.DisplayText = value.ToString("N2", BudgetManagementConsts.Turkish);
+                e.DisplayText = value.ToString("N2", BudgetManagementConsts.Turkish) + "%";
             }
         }
 

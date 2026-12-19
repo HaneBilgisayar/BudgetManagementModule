@@ -145,7 +145,7 @@
                                     </ListBox.ItemsPanel>
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
-                                            <StackPanel Width="104" ToolTip="{Binding Title}">
+                                            <StackPanel Width="120" ToolTip="{Binding Title}">
                                                 <Border Width="28" Height="28" CornerRadius="14" BorderThickness="1.25"
                                                         BorderBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
                                                         HorizontalAlignment="Center" Background="Transparent">
@@ -157,7 +157,7 @@
                                                     </Viewbox>
                                                 </Border>
                                                 <TextBlock Text="{Binding Title}" TextAlignment="Center" TextWrapping="Wrap"
-                                                           Width="104" Height="28" LineHeight="14" LineStackingStrategy="BlockLineHeight"
+                                                           Width="120" Height="28" LineHeight="14" LineStackingStrategy="BlockLineHeight"
                                                            Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
                                             </StackPanel>
                                         </DataTemplate>

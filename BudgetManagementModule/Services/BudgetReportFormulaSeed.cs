@@ -38,19 +38,19 @@ namespace BudgetManagementModule.Services
         {
             new Row("GGTOP", "Gelirler Toplamı", "", "GLXX", "Sum", "GELIR_TOP", "Formulas", 10),
             new Row("BRUT_KG", "Brüt Kg", "", "GGTOP/TONAJ", "Recompute", "BRUT_KG", "Formulas", 20),
-            new Row("SATIS_KG", "Satış Kg", "", "(GGTOP-GL13)/TONAJ", "Recompute", "SATIS_KG", "Formulas", 30),
+            new Row("SATIS_KG", "Satış Kg", "", "(GGTOP-GL13-GL14-GL15)/TONAJ", "Recompute", "SATIS_KG", "Formulas", 30),
             new Row("NETGELIR", "Net Gelir", "", "GELIR_TOP-GD01-GD02-GD09", "Sum", "NET_GELIR", "Formulas", 35),
-            new Row("NET_KG", "Net Kg", "", "(GGTOP-GL13-GD01-GD02)/TONAJ", "Recompute", "NET_KG", "Formulas", 40),
+            new Row("NET_KG", "Net Kg", "", "(GGTOP-(GL13+GL14+GL15+GD01+GD02))/TONAJ", "Recompute", "NET_KG", "Formulas", 40),
             new Row("FX_GELIR", "Döviz Gelir", "", "SATIS_KG/KUR", "AverageNonZero", "FX_GELIR", "Formulas", 50),
             new Row("GDTOP", "GD Giderler Toplamı", "", "GDXX", "Sum", "GIDER_TOP", "Formulas", 60),
-            new Row("GÇTOP", "Giderler Toplamı", "", "GÇXX+GD01+GD02+GD09+GD10+GD11+GD12+GD14", "Sum", "GIDER_TOP_ALT", "Formulas", 70),
+            new Row("GÇTOP", "Giderler Toplamı", "", "GÇXX+GD01+GD02+GD09", "Sum", "GIDER_TOP_ALT", "Formulas", 70),
             new Row("GÇKG", "Gider Kg", "", "GÇTOP/TONAJ", "Recompute", "GIDER_KG", "Formulas", 80),
             new Row("AHKG", "Amortisman Hariç Kg", "", "(GÇTOP-GÇ32)/TONAJ", "Recompute", "AMORT_HARIC_KG", "Formulas", 90),
             new Row("EBKG", "E Bitda Kg", "", "(GÇTOP-GÇ32-GÇ33)/TONAJ", "Recompute", "EBITDA_KG", "Formulas", 100),
             new Row("DGKG", "Döviz Gider/Kg Başına", "", "EBKG/KUR", "AverageNonZero", "FX_GIDER_KG", "Formulas", 105),
             new Row("KAR", "Kar", "", "GGTOP-GÇTOP", "Sum", "KAR", "Formulas", 110),
             new Row("AHKAR", "Amortisman Hariç Kar-Zarar", "Gelirler toplamı eksi (Giderler toplamı eksi GÇ32)", "GGTOP-(GÇTOP-GÇ32)", "Sum", "KAR_AMORT", "Sonuç", 120),
-            new Row("EBITDA", "E Bitda", "", "AHKAR+GÇ33+GÇ34+GD03+GD09-GL13", "Sum", "EBITDA", "Formulas", 130),
+            new Row("EBITDA", "E Bitda", "", "AHKAR+GÇ33+GÇ34+GD03+GD09-GL13-GL14-GL15", "Sum", "EBITDA", "Formulas", 130),
             new Row("EBDVZ", "E Bitda Döviz", "", "EBITDA/KUR", "AverageNonZero", "EBITDA_EUR", "Formulas", 140),
             new Row("EBORAN", "E Bitda Oran", "", "EBITDA/NETGELIR*100", "Recompute", "EBITDA_PCT", "Formulas", 150)
         };

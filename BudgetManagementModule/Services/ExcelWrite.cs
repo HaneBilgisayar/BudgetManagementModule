@@ -87,6 +87,7 @@ namespace BudgetManagementModule.Services
         public static void Open(XLWorkbook book, string fileName)
         {
             string path = Prepare(fileName);
+            ReportStamp.Apply(book, fileName);
             book.SaveAs(path);
             Show(path);
         }

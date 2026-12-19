@@ -53,6 +53,18 @@ namespace BudgetManagementModule.Common
             return string.Format(SLanguage.GetString("{0} {1} hesabıdır. {2} bütçe grubu seçilemez."), accountCode, accountSide, NameOf(cdType));
         }
 
+        /// <summary>Hesap kodu parametredeki gelir öneki veya gider öneklerinden biriyle başlar.</summary>
+        public static bool IsBudgetPrefixAccount(string accountCode)
+        {
+            string digits = Digits(accountCode);
+            if (digits.Length == 0)
+                return false;
+            string income = BudgetSettings.IncomePrefixDigits;
+            if (!string.IsNullOrEmpty(income) && digits.StartsWith(income))
+                return true;
+            return IsExpenseBudgetAccount(accountCode);
+        }
+
         public static bool IsExpenseBudgetAccount(string accountCode)
         {
             string digits = Digits(accountCode);

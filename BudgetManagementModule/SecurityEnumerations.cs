@@ -63,8 +63,8 @@ namespace Sentez.BudgetManagementModule
         BudgetReport = 39,
         BudgetDetailReport = 40,
         ControlReport = 41,
-        EstimatedBudget = 42,
-        EstimatedBudgetCover = 43,
+        EstimatedBudget = 42, // ekran kaldırıldı; numara boşta durur
+        EstimatedBudgetCover = 43, // ekran kaldırıldı; numara boşta durur
         FixedAssetBudget = 44,
         FixedAssetReport = 45,
         TonnageExcelMatch = 46, // ekran kaldırıldı; numara boşta durur
@@ -78,7 +78,7 @@ namespace Sentez.BudgetManagementModule
         MonthlyIncomeStatementReport = 55,
         RevenueBudgetCompareReport = 56,
         YearlyIncomeCompare = 57,
-        EstimatedForecast = 58,
+        EstimatedForecast = 58, // ekran kaldırıldı; numara boşta durur
         ActualValues = 59,
         ActualIcmal = 60,
         FixedAssetBudgetDefinition = 61,

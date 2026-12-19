@@ -131,7 +131,7 @@
                                 <UtilCore:ReceiptColumn ColumnName="ActualTotal" Caption="Toplam Fiili" Width="120" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount" IsVisible="False"/>
                                 <UtilCore:ReceiptColumn ColumnName="DiffTotal" Caption="Toplam Fark" Width="120" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount" IsVisible="False"/>
                                 <UtilCore:ReceiptColumn ColumnName="SapmaTotal" Caption="Toplam Sapma" Width="100" EditorType="TextEditor" IsVisible="False"/>
-                                <UtilCore:ReceiptColumn ColumnName="SharePct" Caption="Oran %" Width="80" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount" IsVisible="False"/>
+                                <UtilCore:ReceiptColumn ColumnName="SharePct" Caption="Dağılım Oranı" Width="110" EditorType="TextEditor" UsageType="Amount" UdtType="UdtAmount" IsVisible="False"/>
                             </live:LiveGridControl.ColumnDefinitions>
                         </live:LiveGridControl>
                     </Grid>

@@ -38,6 +38,8 @@ namespace BudgetManagementModule.Services
 
         protected virtual bool IncludeLayoutOptions => true;
 
+        protected virtual string DefaultPeriod => "Aylık";
+
         protected virtual string ZeroLeftCaption => "Bütçe 0 gelmeyecek";
 
         protected virtual string ZeroRightCaption => "Fiili 0 gelmeyecek";
@@ -59,7 +61,7 @@ namespace BudgetManagementModule.Services
             period.AddItem("Yıllık", SLanguage.GetString("Yıllık"));
             period.AddItem("Aylık", SLanguage.GetString("Aylık"));
             period.AddItem("Dönemsel", SLanguage.GetString("Dönemsel"));
-            period.SelItem("Yıllık");
+            period.SelItem(DefaultPeriod);
 
             AddMonthChecks(MonthGroup);
 

@@ -162,7 +162,7 @@ namespace BudgetManagementModule.Reports
             RepOps idle = AddOptionGroup(IdleOption, Caption("Bakiye"), false, EditorType.ComboBox);
             idle.AddItem(0, Caption("Hepsi"));
             idle.AddItem(1, Caption("Bakiyeli"));
-            idle.SelItem(0);
+            idle.SelItem(1);
 
             RepOps value = AddOptionGroup(ValueOption, Caption("Veri Değerleri"), false, EditorType.ComboBox);
             value.AddItem(3, Caption("Fiili Değerler"));
@@ -277,7 +277,7 @@ namespace BudgetManagementModule.Reports
             }
         }
 
-        bool HideIdle => ReadInt(IdleOption, 0) == 1;
+        bool HideIdle => ReadInt(IdleOption, 1) == 1;
         bool ShowDiff => ValueMode == 1 && ReadInt(DiffOption, 1) == 1;
         bool ShowRate => ValueMode == 1 && ReadInt(RateOption, 1) == 1;
 
