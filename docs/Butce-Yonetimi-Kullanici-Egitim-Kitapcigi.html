@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"/>
+<title>Bütçe Yönetimi — Kullanıcı Eğitim Kitapçığı</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Calibri, Arial, sans-serif;
+    color: #1a1a1a;
+    font-size: 10.5pt;
+    line-height: 1.5;
+    margin: 0;
+  }
+  .cover {
+    border-bottom: 3px solid #0F2744;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+  .cover h1 { margin: 0 0 4px 0; font-size: 20pt; color: #0F2744; }
+  .cover .sub { font-size: 12pt; color: #1e3a5f; margin: 0 0 10px 0; }
+  .meta { color: #445; font-size: 9.5pt; }
+  .meta strong { color: #0F2744; }
+  nav.toc {
+    background: #f4f7fb;
+    border: 1px solid #c5d0de;
+    padding: 10px 14px 12px 14px;
+    margin: 14px 0 18px 0;
+  }
+  nav.toc h2 { border: 0; margin: 0 0 6px 0; padding: 0; font-size: 11pt; }
+  nav.toc ol { margin: 0; padding-left: 20px; }
+  nav.toc a { color: #0F2744; text-decoration: none; }
+  nav.toc a:hover { text-decoration: underline; }
+  h2 {
+    font-size: 13.5pt;
+    color: #0F2744;
+    border-bottom: 1.5px solid #c5d0de;
+    padding-bottom: 3px;
+    margin: 22px 0 8px 0;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 11pt;
+    color: #1e3a5f;
+    margin: 14px 0 4px 0;
+    page-break-after: avoid;
+  }
+  p { margin: 6px 0; }
+  ul, ol { margin: 4px 0 8px 20px; padding: 0; }
+  li { margin: 3px 0; }
+  .path {
+    font-family: Consolas, "Segoe UI", sans-serif;
+    font-size: 9.5pt;
+    background: #eef3f8;
+    border-left: 3px solid #0F2744;
+    padding: 4px 8px;
+    margin: 6px 0 8px 0;
+  }
+  .step { margin: 4px 0 4px 0; }
+  .note, .warn, .do {
+    border-radius: 4px;
+    padding: 8px 10px;
+    margin: 8px 0;
+    page-break-inside: avoid;
+  }
+  .note { background: #f4f7fb; border-left: 4px solid #1e5a8a; }
+  .warn { background: #fff7ed; border-left: 4px solid #c2410c; }
+  .do { background: #f0fdf4; border-left: 4px solid #166534; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px 0; font-size: 9.5pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #c5d0de; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #0F2744; color: #fff; }
+  tr:nth-child(even) td { background: #f7f9fc; }
+  .chapter { page-break-before: always; }
+  .footer {
+    margin-top: 26px;
+    padding-top: 8px;
+    border-top: 1px solid #c5d0de;
+    font-size: 8.5pt;
+    color: #555;
+  }
+  code { font-family: Consolas, monospace; font-size: 9.5pt; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>Bütçe Yönetimi</h1>
+  <p class="sub">Kullanıcı Eğitim Kitapçığı</p>
+  <div class="meta">
+    <div><strong>Program:</strong> Sentez Live — Bütçe Yönetimi menüsü</div>
+    <div><strong>Kime:</strong> Bütçe girişi, rapor ve dönem kapanışı yapan kullanıcılar</div>
+    <div><strong>Belge tarihi:</strong> 1 Aralık 2026</div>
+  </div>
+</div>
+
+<div class="note">
+  Bu kitapçık ekrandaki menü ve düğme adlarıyla yazılmıştır. Bir işi yapmadan önce ilgili bölümü okuyun.
+  Dönem kapama, fiili veri silme ve gider Excel aktarımındaki <strong>Aktar</strong> düğmesi mevcut kaydı değiştirir. Bu üç işi eğitim ortamında deneyin, canlı veride eğitmensiz kullanmayın.
+</div>
+
+<nav class="toc">
+  <h2>İçindekiler</h2>
+  <ol>
+    <li><a href="#amac">Modül ne işe yarar</a></li>
+    <li><a href="#ortak">Her ekranda aynı olanlar</a></li>
+    <li><a href="#sira">İşe başlama sırası</a></li>
+    <li><a href="#parametre">Parametreler</a></li>
+    <li><a href="#tanim">Sistem tanımları</a></li>
+    <li><a href="#kart">Hesap kartları</a></li>
+    <li><a href="#fis">Bütçe fişleri</a></li>
+    <li><a href="#fiili">Gerçek değerler</a></li>
+    <li><a href="#excel">Excel aktarımları</a></li>
+    <li><a href="#rapor">Raporlar ve grafikler</a></li>
+    <li><a href="#donem">Dönem kapama ve arşiv</a></li>
+    <li><a href="#alistirma">Uygulamalı alıştırmalar</a></li>
+    <li><a href="#hata">Sık yapılan hatalar</a></li>
+  </ol>
+</nav>
+
+<h2 id="amac">1. Modül ne işe yarar</h2>
+<p>Bütçe Yönetimi, yıl içindeki gelir, gider, satış, döviz kuru ve sabit kıymet bütçesini tutar. Fiili tutarlar muhasebe, fatura ve irsaliyeden okunur. Raporlar bütçe ile fiiliyi yan yana gösterir.</p>
+<p>Menü yolu her zaman şöyledir:</p>
+<div class="path">Bütçe Yönetimi → Bütçe → …</div>
+<p>Dört ana kol vardır:</p>
+<table>
+  <thead><tr><th>Menü</th><th>Ne yapılır</th></tr></thead>
+  <tbody>
+    <tr><td>Sabit Tanımlamalar</td><td>Hesap kartına bütçe grubu ve etiket bağlanır. Satış tonajında kullanılacak hizmet kartları açılır.</td></tr>
+    <tr><td>Bütçe Tanımları</td><td>Gelir, gider, döviz ve sabit kıymet bütçesi girilir. Fiili küme buradan alınır.</td></tr>
+    <tr><td>Raporlar</td><td>Kapak, bütçe, fiili icmal, mizan, satış ve grafikler.</td></tr>
+    <tr><td>Parametreler</td><td>Çalışma yılı, hesap önekleri, fiş numarası serisi, Excel aktarımı, arşiv ve dönem kapama.</td></tr>
+  </tbody>
+</table>
+<p>Göremediğiniz menü, kullanıcınıza tanımlı yetkide yoktur. Eğitmen veya sistem yöneticisinden yetki isteyin. Yetki adı, menüdeki ekran adıyla aynıdır.</p>
+
+<h2 id="ortak">2. Her ekranda aynı olanlar</h2>
+<ul>
+  <li><strong>Yıl.</strong> Çoğu ekranın sol üstünde yıl kutusu vardır. Kutuyu değiştirmek listeyi o yıla göre yeniler. Açılış yılı, parametredeki Çalışma Yılıdır. Çalışma Yılı 0 ise bugünün yılı kullanılır.</li>
+  <li><strong>Yenile.</strong> Listeyi baştan okur. Kaydedilmemiş değişiklik varsa önce kaydedin.</li>
+  <li><strong>Kaydet.</strong> Ekrandaki değişikliği yazar. Kaydet olmayan listeler salt okunurdur.</li>
+  <li><strong>Excel’e aktar / Excel Aktar.</strong> O anda ekranda görünen satırları dosyaya alır. Süzgeç açıksa süzülmüş liste gider.</li>
+  <li><strong>Açıklama.</strong> O raporun kendi yardım metnini açar. Kitapçıkla çelişirse ekrandaki açıklama geçerlidir.</li>
+  <li><strong>Çift tıklama.</strong> Gider ve gelir bütçe listesinde fiş kartını açar. Sabit kıymet listesinde satır ekranını açar.</li>
+  <li><strong>Kolon süzgeci.</strong> Kolon başlığındaki süzgeç simgesine basın. Hesap kartlarında Bütçe Grup Kodu ve Etiket Kodu süzgeci iki kolon açar: <strong>Kod</strong> ve <strong>Ad</strong>. Üstteki Ara kutusu her iki kolonda arar. Soldaki kutu listelenenlerin tümünü seçer.</li>
+  <li><strong>Kolon düzeni.</strong> Kolon genişliği ve sırası kullanıcıya kaydedilir. Düzeni bozarsanız eğitmeninize kolon sıfırlamasını sorun.</li>
+</ul>
+<div class="note">Ekranın alt satırı durum yazar. Örnek: kaç hesap listelendi, kaç kayıt yazıldı, kaç satır eşleşmedi. İşlem bitti sanmadan bu satırı okuyun.</div>
+
+<h2 id="sira">3. İşe başlama sırası</h2>
+<p>Yeni bir bütçe yılına şu sırayla girin. Rapor, fiş yokken boş gelir.</p>
+<ol>
+  <li>Çalışma yılını ve hesap öneklerini kaydedin.</li>
+  <li>Bütçe ana grup, proje, masraf yeri ve döviz kartlarının hazır olduğunu kontrol edin.</li>
+  <li>Gider ve gelir hesap kartlarına bütçe grubunu ve etiketi işleyin.</li>
+  <li>Gider ve gelir bütçe fişlerini girin veya Excel’den aktarın.</li>
+  <li>Döviz kuru bütçesini ve gerekiyorsa sabit kıymet bütçesini doldurun.</li>
+  <li>Gerçek Değerler ekranından fiili kümeyi alın.</li>
+  <li>Bütçe raporu, gider raporu ve gelir raporunu çalıştırın.</li>
+  <li>Ay kapandığında Dönemi kapat ile fiili arşivi yazın.</li>
+</ol>
+
+<h2 id="parametre" class="chapter">4. Parametreler</h2>
+<div class="path">Bütçe Yönetimi → Bütçe → Parametreler → Tanımlamalar → Bütçe Modülü Parametreleri</div>
+<p>Kayıt düğmesi <strong>Parametreleri Kaydet</strong>tir. Kayıt, seçili şirkete yazılır.</p>
+
+<h3>Genel sekmesi</h3>
+<table>
+  <thead><tr><th>Alan</th><th>Ne işe yarar</th></tr></thead>
+  <tbody>
+    <tr><td>Gider Bütçe Hesap Önekleri</td><td>Gider bütçesine girecek muhasebe hesaplarının ilk üç hanesi. Virgülle yazılır. Örnek: <code>710,720,730</code>. Üç hane ve 7 ile başlamalıdır.</td></tr>
+    <tr><td>Gelir Bütçe Hesap Öneki</td><td>Gelir hesaplarının başlangıcı. Öndeğer <code>6</code>dır. Yalnız rakam olur.</td></tr>
+    <tr><td>Fatura Tonaj Fiş Tipi</td><td>Satış tonaj raporunun okuduğu fatura tipi.</td></tr>
+    <tr><td>Fatura Tonaj Cari Ticari Grup No</td><td>Tonajda dikkate alınan cari ticari grup.</td></tr>
+    <tr><td>Satış Tonaj Hizmet Özel Kodu</td><td>Tonaj hizmet kartlarının özel kodu. Boşsa <strong>Bütçe</strong> kabul edilir.</td></tr>
+    <tr><td>Fatura Satırı Kg Kolonu</td><td>Fiili kilogramın okunduğu fatura satırı alanı. Boşsa <code>UD_KG</code>.</td></tr>
+    <tr><td>Fiili Tonaj Hizmet Kodu</td><td>Kilogram fiili satırının yazılacağı hizmet kartı.</td></tr>
+    <tr><td>Öndeğer Birim</td><td>Seçilen hizmet kartının birimi.</td></tr>
+    <tr><td>Çalışma Yılı</td><td>Ekran ve raporların açılış yılı. <strong>0</strong> bugünün yılı demektir.</td></tr>
+  </tbody>
+</table>
+
+<h3>Fiş No Serisi sekmesi</h3>
+<p>Her satır bir bütçe tipidir. Seri, fiş numarasının başlangıcıdır. <code>#</code> işaretinin olduğu yere yıl ve ay gelir.</p>
+<ul>
+  <li>Gelir bütçe örneği: <code>GL00#####</code></li>
+  <li>Gider bütçe örneği: <code>GD00####</code></li>
+</ul>
+<p>Aynı sekmede satış, personel, döviz, fiili gelir, fiili gider ve sabit kıymet serileri de durur. Seriyi yıl ortasında değiştirmek yeni fiş numarasını değiştirir. Eski fişlerin numarası durur.</p>
+
+<h3>Satır Renklendirme ve Toplam Formülü</h3>
+<p>Satır Renklendirme, rapor satırlarının zemin ve yazı rengini tutar. Toplam Formülü, kapak ve icmaldeki toplam satırının hangi satırlardan geldiğini tutar. Bu iki sekmeyi yalnız bütçe sorumlusu değiştirir. Renk veya formül değişince ilgili raporu Yenile ile tekrar açın.</p>
+
+<h2 id="tanim" class="chapter">5. Sistem tanımları</h2>
+<div class="path">Bütçe Yönetimi → Bütçe → Parametreler → Tanımlamalar → Sistem Tanımları</div>
+<table>
+  <thead><tr><th>Ekran</th><th>Kullanıcı ne yapar</th></tr></thead>
+  <tbody>
+    <tr><td>Hesap kartları</td><td>Muhasebe hesap planı. Bütçe modülü hesabı burada açmaz. Olmayan kodu önce burada açın, sonra bütçe grubunu hesap kartı ekranından bağlayın.</td></tr>
+    <tr><td>Proje Tanımları</td><td>Gider bütçesi ve Excel aktarımı proje koduna bakar. Excel’deki proje kodu bu listedeki kodla aynı olmalıdır.</td></tr>
+    <tr><td>Masraf Yeri Tanımları</td><td>Gider satırının masraf yeri. Excel’deki masraf yeri kodu bu kartla eşleşir. Masraf yerinin bütçe grubu, fiili raporda grup bulunamazsa devreye girer.</td></tr>
+    <tr><td>Bütçe Ana Grup</td><td>Raporlarda görünen grup kodu ve grup adı. Hesap kartındaki Bütçe Grup Kodu bu karttan seçilir. Gelir ve gider tarafı kartın üzerinde işaretlenir.</td></tr>
+    <tr><td>Bütçe Tip Tanımları</td><td>Salt okunur listedir. Satış, muhasebe, personel, döviz, sabit kıymet ve diğer tiplerin ne işe yaradığını gösterir. Buradan fiş girilmez.</td></tr>
+    <tr><td>Döviz Tipleri</td><td>Kur bütçesine girecek dövizler. Kartta bütçede kullanılacak döviz işaretli olmalıdır.</td></tr>
+  </tbody>
+</table>
+<div class="do">Hizmet kartları satış tonajı içindir. Menü: Sabit Tanımlamalar → Satış (Tonaj) bütçesi — Hizmet kartları. Özel kodu, parametredeki Satış Tonaj Hizmet Özel Kodu ile aynı olan kartlar tonaj listesine gelir.</div>
+
+<h2 id="kart" class="chapter">6. Hesap kartları</h2>
+<p>İki ekran aynı ızgarayı kullanır. Fark, gelen hesaplardır. Gider ekranı gider öneklerine uyan hesapları, gelir ekranı gelir önekine uyan hesapları listeler.</p>
+<div class="path">Sabit Tanımlamalar → Muhasebe Gider Bütçesi Hesap Kartları</div>
+<div class="path">Sabit Tanımlamalar → Muhasebe Gelir Bütçesi Hesap Kartları</div>
+
+<h3>Kolonlar</h3>
+<table>
+  <thead><tr><th>Kolon</th><th>Ne yazılır</th></tr></thead>
+  <tbody>
+    <tr><td>Hesap Kodu / Hesap Adı</td><td>Salt okunur. Hesap planından gelir.</td></tr>
+    <tr><td>Bütçe Grup Kodu</td><td>Açılır listeden seçilir. Seçim bütçe ana grup kartıdır.</td></tr>
+    <tr><td>Bütçe Grup Adı</td><td>Seçilen grubun adı. Elle yazılmaz.</td></tr>
+    <tr><td>Etiket Kodu</td><td>Hesaba bağlı bütçe etiketi. Hesap planında etiket alanı yoksa bu iki kolon gizlenir.</td></tr>
+    <tr><td>Etiket Adı</td><td>Seçilen etiketin açıklaması. Elle yazılmaz.</td></tr>
+  </tbody>
+</table>
+
+<h3>Grup veya etiket değiştirme</h3>
+<ol class="step">
+  <li>Yenile ile güncel hesapları alın.</li>
+  <li>Bütçe Grup Kodu hücresini açın ve grubu seçin. Grup adı kendiliğinden dolar.</li>
+  <li>Etiket Kodu varsa etiketi seçin. Etiket adı kendiliğinden dolar.</li>
+  <li><strong>Kaydet</strong>e basın. Kaydetmeden çıkarsanız değişiklik yazılmaz. Alt satır “Değişiklikler Kaydet ile yazılır” der.</li>
+</ol>
+<p>Kayıtta grup boşaltılırsa hesap ile grup bağı kalkar. Etiket boşaltılırsa etiket bağı kalkar.</p>
+
+<h3>Süzgeç</h3>
+<p>Bütçe Grup Kodu veya Etiket Kodu başlığındaki süzgeci açın. Liste kimlik numarası değildir. İki kolon görürsünüz:</p>
+<ul>
+  <li><strong>Kod</strong> — grup veya etiket kodu. Kodu boş olan satır <strong>(Boş)</strong> yazar.</li>
+  <li><strong>Ad</strong> — grup veya etiket adı.</li>
+</ul>
+<p>Ara kutusuna kodun veya adın bir parçasını yazın. İstediğiniz satırların kutularını işaretleyin. Soldaki kutu, listedekilerin hepsini seçer. Hepsi seçiliyken süzgeç kalkar. Hiçbiri seçiliyken liste boşalır.</p>
+<div class="note">Gelir hesap kartlarında bütçe grup kodu ile etiket kodu farklı olan satırın zemini açık yeşildir. Bu bir hata penceresi değildir. Kodu aynı olması gereken satırı düzeltip Kaydet’e basın. Gider listesinde bu boyama yoktur.</div>
+<p><strong>Excel Aktar</strong>, ekrandaki süzülmüş listeyi Hesap Kodu, Hesap Adı, Bütçe Grup Kodu, Bütçe Grup Adı ve etiket kolonlarıyla dosyaya alır.</p>
+
+<h2 id="fis" class="chapter">7. Bütçe fişleri</h2>
+
+<h3>Muhasebe Gider Bütçesi</h3>
+<div class="path">Bütçe Tanımları → Muhasebe Gider Bütçesi</div>
+<ol class="step">
+  <li>Yılı seçin. Liste Yenile ile de okunur.</li>
+  <li>Fiş No, başlangıç, bitiş, açıklama, satır sayısı ve tutar görünür. Fiş numarası gider serisinden gelir. Örnek başlangıç <code>GD00####</code>.</li>
+  <li>Fişe girmek için satıra çift tıklayın. Bütçe fiş kartı açılır.</li>
+  <li>Kartta satır tutarlarını girin ve fişi kendi Kaydet düğmesiyle yazın.</li>
+</ol>
+<p>Gider satırında proje ve masraf yeri dolu olmalıdır. İkisi de yoksa satır kayda uygun değildir. Hesap, parametredeki 7xx öneklerinden biri olmalıdır.</p>
+
+<h3>Muhasebe Gelir Bütçesi</h3>
+<div class="path">Bütçe Tanımları → Muhasebe Gelir Bütçesi</div>
+<p>İki sekme vardır.</p>
+<p><strong>Bütçe Fişleri.</strong> Gider listesiyle aynıdır. Çift tıklama gelir fiş kartını açar. Numara gelir serisindendir. Örnek başlangıç <code>GL00#####</code>.</p>
+<p><strong>Gelir Tablosu Kalemleri.</strong> Gelir tablosunun kalem kataloğudur. Aylar Ocak’tan Aralık’a, yanında Toplam vardır.</p>
+<ol class="step">
+  <li><strong>Kalemleri Hesapla</strong> katalog satırlarını seçilen yıla göre doldurur.</li>
+  <li>Elle girilecek ayları ilgili ay kolonuna yazın. Toplam kendisi hesaplanır.</li>
+  <li><strong>Manuel Kalemleri Kaydet</strong> yalnız elle girilen kalemleri yazar.</li>
+</ol>
+<div class="warn">Kalemleri Hesapla, katalogtaki hesaplanan tutarları yeniler. Elle girdiğiniz ayı kaydetmeden hesaplatırsanız o giriş ekranda kaybolabilir. Önce Manuel Kalemleri Kaydet, sonra gerekirse hesaplatın.</div>
+
+<h3>Satış Bütçe Tanımları</h3>
+<div class="path">Bütçe Tanımları → Satış Bütçe Tanımları</div>
+<p>Bu ekran Live’ın kendi satış bütçe fişidir. Tonaj bütçesi burada tutulur. Hizmet kartının özel kodu parametreyle aynı olmalıdır. Modül bu fişi satış tonaj raporunda okur.</p>
+
+<h3>Ortalama Döviz Kuru Bütçesi</h3>
+<div class="path">Bütçe Tanımları → Ortalama Döviz Kuru Bütçesi</div>
+<ol class="step">
+  <li>Yılı seçin ve Yenile deyin.</li>
+  <li><strong>Bütçe Kurları</strong> sekmesinde döviz satırının Bütçede Kullan kutusunu işaretleyin.</li>
+  <li>Aylık kur tahminini girin.</li>
+  <li><strong>Başlangıç Kurlarını Doldur</strong>, boş aylara başlangıç kurunu yazar. Dolu ayı ezmeden önce ekrandaki değerleri kontrol edin.</li>
+  <li><strong>Kaydet</strong>.</li>
+</ol>
+<p>Fiili ortalama kur ayrı sekmededir. Fiili kur, Gerçek Değerler alındıktan sonra dolu görünür.</p>
+
+<h3>Sabit Kıymet Bütçe Tanımı</h3>
+<div class="path">Bütçe Tanımları → Sabit Kıymet Bütçe Tanımı</div>
+<ol class="step">
+  <li>Yılı seçin ve <strong>Getir</strong> deyin.</li>
+  <li>Listede ay, numara, satır sayısı ve tutar görünür. Numara <code>SKB0</code> serisindendir.</li>
+  <li>Aya çift tıklayın. Satır ekranı açılır.</li>
+  <li>Amortisman tutarlarını girip satır ekranından kaydedin.</li>
+</ol>
+<p>Karşılaştırma için Sabit Kıymet Bütçe ekranı Raporlar → Gelecek Dönem Bütçe Çalışmaları altındadır. Tanım ekranı fişi açar. Rapor ekranı bütçe ile fiiliyi yan yana koyar.</p>
+
+<h2 id="fiili" class="chapter">8. Gerçek değerler</h2>
+<div class="path">Bütçe Tanımları → Gerçek Değerler</div>
+<p>Bu ekran, rapora girecek fiili kümeyi tutar. Küme yoksa bütçe raporundaki fiili kolonlar boş kalır. Ekran açılınca üst liste ve Fatura sekmesi gelir. İrsaliye, kategori, gelir, gider, kur ve sabit kıymet sekmeleri ilk seçildiğinde okunur.</p>
+<table>
+  <thead><tr><th>Düğme</th><th>Ne yapar</th></tr></thead>
+  <tbody>
+    <tr><td>Veri Al</td><td>Seçilen yılın fiili kümesini muhasebe, fatura, irsaliye, kur ve sabit kıymetten okuyup yazar. Yetkisi olmayan kullanıcıda düğme kapalıdır.</td></tr>
+    <tr><td>Veri Sil</td><td>Seçilen kümenin satırlarını siler. Raporlardaki fiili tutarlar boşalır. Silmeden önce emin olun.</td></tr>
+    <tr><td>Excel aktarma</td><td>Seçili kümenin satırlarını dosyaya alır. Küme salt okunurdur. Excel’den geri yazılmaz.</td></tr>
+    <tr><td>Çıkış</td><td>Ekranı kapatır.</td></tr>
+  </tbody>
+</table>
+<p>Üst listeden bir küme seçin. Alt sekmeler fatura, irsaliye, kategori, gelir, gider, döviz ve sabit kıymet satırlarını gösterir.</p>
+<p>Bütçe raporu, kapak ve fiili icmalde <strong>Fiili Değerlerin Okuma Tarihi</strong> düğmesi de vardır. Tarih alanına basıldığında seçilen yılın fiili kümesi silinip yeniden yazılır. Bunu gün ortasında, başkası rapor bakarken çalıştırmayın.</p>
+<div class="note">Fiili, bütçe fişinin yerine geçmez. Bütçe sizin girdiğiniz hedeftir. Fiili, sistemdeki gerçekleşendir. İkisi raporda yan yana durur.</div>
+
+<h2 id="excel" class="chapter">9. Excel aktarımları</h2>
+<div class="path">Parametreler → Servis İşlemleri</div>
+
+<h3>Gider Bütçe Excel Aktarım</h3>
+<p>Dosya <code>.xlsx</code> veya <code>.xlsm</code> olmalıdır. İlk sayfa okunur. Sayfada proje kodu, masraf yeri, hesap kodu ve on iki ayın tarih başlığı bulunur. Hesap kodu <code>710-01-01-01</code> biçimindedir. Kod boş satır atlanır.</p>
+<ol class="step">
+  <li><strong>Dosya Seç</strong>. Alt satır yılı, satır sayısını, eşleşmeyen satırı ve atlanan satırı yazar.</li>
+  <li>Eşleşmeyen satırın proje, masraf yeri veya hesap kodu kartlarda yoktur. Önce kartı düzeltin, dosyayı yeniden seçin.</li>
+  <li>Proje kutusundan tek proje veya tümünü seçin. Önizleme buna göre daralır.</li>
+  <li><strong>Satır ekle</strong>: Excel’deki satır var olan bütçeyi günceller veya yeni satır ekler. Diğer projelere dokunmaz.</li>
+  <li><strong>Aktar</strong>: Seçilen projelerin o yıldaki gider bütçe satırlarını siler ve Excel’dekini yazar. Onay penceresini okumadan Evet demeyin.</li>
+</ol>
+<div class="warn">Aktar, seçilen projelerin gider bütçesini Excel ile değiştirir. Eksik Excel dosyası, o projedeki elle girilmiş satırları da siler. İlk yüklemede Aktar, sonraki düzeltmede Satır ekle kullanın.</div>
+
+<h3>Gelir Bütçe Excel Aktarım</h3>
+<p>Ekran başlığı Satış Bütçe Excel Aktarımıdır. Cari hesap eşlemesinin önizlemesi yapılır. Yazılacak kayıt satış bütçe fişidir.</p>
+<ol class="step">
+  <li>Dosya Seç.</li>
+  <li>Yıl ve hizmet kartını seçin.</li>
+  <li>Transfer şekli: <strong>Ay bazında</strong> veya <strong>Cari hesap bazında</strong>.</li>
+  <li>Döviz bilgisi hesaplanacaksa kutuyu işaretleyin ve dövizi seçin.</li>
+  <li>Önizlemede eşleşmeyen cariyi kontrol edin.</li>
+  <li><strong>Yaz</strong>.</li>
+</ol>
+
+<h3>Bütçe Tonaj Excel Eşleştirme</h3>
+<p><strong>Dosya seç</strong> ile tonaj çalışma kitabını açın. Ekran, Excel’deki hizmet veya cari satırını kartla eşleştirmeniz içindir. Eşleşme tamamlanmadan tonaj raporu o satırı tanımaz.</p>
+
+<h2 id="rapor" class="chapter">10. Raporlar ve grafikler</h2>
+<div class="path">Bütçe Yönetimi → Bütçe → Raporlar</div>
+
+<h3>Raporu çalıştırma</h3>
+<ol class="step">
+  <li>Yılı seçin. Ay veya dönem kutusu varsa onu da seçin. Tüm aylar kutusu, on iki ayı birden açar.</li>
+  <li>Sıfır satır istemiyorsanız ilgili kutuyu işaretleyin. Sık kullanılanlar: Bütçe 0 gelmeyecek, Fiili 0 gelmeyecek, Hareketsizler Gelmesin, Sıfır bakiyeler gelmesin.</li>
+  <li><strong>Yenile</strong> veya rapora göre <strong>Getir</strong>.</li>
+  <li>Satıra çift tıklama, o raporda fiş veya hesap kırılımı açıyorsa kırılıma iner. Açmıyorsa satır yalnız bilgidir.</li>
+  <li><strong>Excel’e aktar</strong> görünen ızgarayı alır. <strong>Önizleme</strong> yazdırma görüntüsünü açar. <strong>Hesaplama Tablosu</strong> tutarın hangi kayıtlardan geldiğini gösterir.</li>
+</ol>
+<div class="note">Yıl değişince fiili yeniden okunur. Ay, dönem veya “sıfır gelmesin” kutusu çoğu raporda fişi yeniden okumaz. Yalnız ekrandaki listeyi daraltır. Tutar eski görünüyorsa Yenile deyin. Küme hiç yoksa önce Gerçek Değerler → Veri Al.</div>
+
+<h3>Bütçe Raporları</h3>
+<table>
+  <thead><tr><th>Rapor</th><th>Ne zaman açılır</th></tr></thead>
+  <tbody>
+    <tr><td>Bütçe Kapak</td><td>Yönetime verilecek özet sayfa. Yalnız bütçe kolonları açıktır.</td></tr>
+    <tr><td>Tahmini Bütçe Raporu</td><td>Yıl henüz kapanmadan kalan ayların tahmini. Fiili, fark ve oran seçenekleri kapalıdır.</td></tr>
+    <tr><td>Bütçe Raporu</td><td>Asıl çalışma raporu. Yıkama ve kur satırlarından sonra gelir grupları, gider grupları ve toplamlar gelir. Kolonlar gerçekleşen aydır.</td></tr>
+    <tr><td>Arşiv Bütçe Raporu</td><td>Menü: Bütçe Tanımları → Gerçek Değerler altı. Bugünkü fiili ile seçilen dönem kapanışının fiili satırları yan yanadır. Kapanmış bütçe kopyası okunmaz.</td></tr>
+    <tr><td>Fiili İcmal Raporu</td><td>Yalnız fiili özet. Bütçe, fark ve oran kapalıdır. Ana grup kolonu açık kalır.</td></tr>
+    <tr><td>Bütçe Detay Raporu</td><td>Ana grup, fiili ve aylık kırılım. Açılışta ana grup ve fiili gelir. Bakiyesiz satırlar öndeğerde gelmez.</td></tr>
+    <tr><td>Laundry Grup Bütçe Raporu</td><td>Çamaşırhane gruplarının bütçe ve fiili özeti.</td></tr>
+    <tr><td>Gider Bütçe Raporu</td><td>Gider kalemleri. Ana grup ve masraf yeri aktif veya pasif seçilir. Gider bütçe girişi düğmesi fiş listesine döner.</td></tr>
+    <tr><td>Aylık Bütçe-Fiili Karşılaştırma</td><td>Seçilen ayın bütçesi ile fiili. Ay değiştirmek fişi yeniden okumaz.</td></tr>
+    <tr><td>Gelir Bütçe Raporu</td><td>Ana grup bazında gelir bütçesi ve fiili.</td></tr>
+    <tr><td>Gelir Hesaplar Mizan Raporu</td><td>Gelir hesaplarının mizanı. Dönem ve bakiye seçimi fişi yeniden okumaz. Yıl değiştirmek okur.</td></tr>
+    <tr><td>Gider Hesaplar Mizan Raporu</td><td>Aynı mizan, gider hesapları için.</td></tr>
+    <tr><td>Gelir Tablosu Aylık Bütçe</td><td>Gelir tablosu satırlarının aylık bütçesi.</td></tr>
+  </tbody>
+</table>
+
+<h3>Satış Pazarlama</h3>
+<table>
+  <thead><tr><th>Rapor</th><th>Ne zaman açılır</th></tr></thead>
+  <tbody>
+    <tr><td>Satış Tonaj</td><td>Hizmet kartına göre kilogram ve tutar. Dönem kutusu fişi yeniden okumaz. Raporun kendi kutusu okur. Yıl kutusu tek başına okumaz. Tonaj yanlışsa Yenile deyin.</td></tr>
+    <tr><td>Cari Hesap Tonaj Karşılaştırma Raporu</td><td>Cari bazında tonajın yıllar veya dönemler arası kıyası.</td></tr>
+    <tr><td>Satış Kategori (İrsaliye)</td><td>İrsaliye satırından kategori tonajı.</td></tr>
+  </tbody>
+</table>
+
+<h3>Gelecek dönem ve karşılaştırma</h3>
+<ul>
+  <li><strong>Gelir Bütçe Karşılaştırma.</strong> Gelecek yıl gelir bütçesini eldeki bütçe ve fiili ile kıyaslar.</li>
+  <li><strong>Sabit Kıymet Bütçe.</strong> Amortisman bütçesi ile fiili amortisman.</li>
+  <li><strong>Karşılaştırma Sonuçları.</strong> Gelir, gider ve bütçe grubunun yıl kıyası. Yenile ve Excel’e aktar vardır.</li>
+  <li><strong>Yıllık Gelir Karşılaştırma</strong> ve <strong>Yıllık Gider Karşılaştırma.</strong> Live rapor pencereleridir. Süzgeç ve sıralama raporun kendi seçeneklerindedir. Bütçe grup kodu, grup adı veya hesap koduna göre sıralanır.</li>
+</ul>
+
+<h3>Grafikler</h3>
+<div class="path">Raporlar → Grafikler</div>
+<ul>
+  <li><strong>Yıkama Kg.</strong> Yıkama kilogramı ve net gelir. Bütçe grup sayfasının yanında durur.</li>
+  <li><strong>Kar / Zarar.</strong> Kar ve zarar görünümü.</li>
+  <li><strong>Bütçe Grup.</strong> Grup bazında grafik.</li>
+</ul>
+<p>Üçünde de Yenile, Excel Aktar ve Yazdır vardır. Grafik, alttaki raporun rakamını değiştirmez. Rakam şüpheliyse önce ilgili raporu Yenile ile kontrol edin.</p>
+
+<h2 id="donem" class="chapter">11. Dönem kapama ve arşiv</h2>
+
+<h3>Bütçe Dönem Kapama</h3>
+<div class="path">Parametreler → Servis İşlemleri → Bütçe Dönem Kapama</div>
+<p>Bu işlem fiili kümenin, seçilen aya kadar olan halini arşive yazar. Bütçe fişini kilitlemez.</p>
+<ol class="step">
+  <li>Yıl, ay ve kısa bir not girin. Not, arşivin kim olduğunu sonra hatırlatır. Örnek: “Mart kapanışı, faturalar işlendi”.</li>
+  <li>Önce Gerçek Değerler ekranında o yılın kümesinin güncel olduğunu kontrol edin.</li>
+  <li><strong>Dönemi kapat</strong>. Soru şöyledir: seçilen yıl ve aya kadar olan fiili satırlar arşivlensin mi. Eski sürüm durur.</li>
+  <li>Evet derseniz “Dönem arşivi yazıldı” gelir. Üst listede yeni arşiv başlığı görünür. Başlığı seçince alt ızgara satırları gösterir.</li>
+</ol>
+<div class="warn">Aynı ayı tekrar kapatmak eski sürümü silmez. Yeni bir sürüm yazar. Raporlarda hangi sürümü okuduğunuzu Arşiv Bütçe Raporu ve Arşiv Fiili Karşılaştırma ekranında seçersiniz.</div>
+
+<h3>Arşiv Fiili Karşılaştırma</h3>
+<div class="path">Servis İşlemleri → Arşiv Fiili Karşılaştırma</div>
+<p>Seçilen kapanışın fiili tutarı ile bugünkü fiili tutar yan yanadır. Düzen bütçe raporu gibidir: aylık, dönemsel veya yıllık. Fark, kapanıştan sonra gelen fişleri gösterir. Ana grupta tutmayan fişler ayrı listede açılır.</p>
+
+<h3>Bütçe Arşiv İşlemleri</h3>
+<div class="path">Servis İşlemleri → Bütçe Arşiv İşlemleri</div>
+<p>Başka bir veritabanındaki fiili yılı okur ve bu oturumun veritabanına yazar. Altı parça vardır. İstemediğiniz parçanın kutusunu kaldırın.</p>
+<ol>
+  <li>Satış - Dağıtım. Cari hesap, kilo ve fatura alt toplamı.</li>
+  <li>Malzeme Yönetimi. Cari, kategori, kilo ve irsaliye satır toplamı.</li>
+  <li>Genel Muhasebe Gelir. Hesap, ana grup, borç ve alacak.</li>
+  <li>Genel Muhasebe Gider. Hesap, masraf yeri, proje.</li>
+  <li>Döviz. Aylık ortalama kur.</li>
+  <li>Sabit Kıymet. Dönem amortismanı.</li>
+</ol>
+<ol class="step">
+  <li>Kaynak veritabanını ve şirketi seçin. Yılı kontrol edin.</li>
+  <li><strong>Göster</strong>. Satırlar ekrana gelir, henüz yazılmaz. Seçim değiştiyse yeniden Göster deyin.</li>
+  <li>Rakamlar doğruysa <strong>Veritabanına yaz</strong>.</li>
+</ol>
+<div class="warn">Veritabanına yaz, bu şirketin fiili arşivine kaynak veriyi basar. Yanlış yıl veya yanlış şirket seçimi raporu bozar. Bu ekran sistem sorumlusu işidir.</div>
+
+<h2 id="alistirma" class="chapter">12. Uygulamalı alıştırmalar</h2>
+<p>Eğitmen canlı şirket yerine eğitim şirketini açsın. Her alıştırma bir kişide, yanındaki kişi adımları okusun.</p>
+
+<h3>Alıştırma 1. Yılı ve bir hesap grubunu işlemek</h3>
+<ol>
+  <li>Bütçe Modülü Parametreleri → Genel. Çalışma Yılını eğitim yılı yapın. Parametreleri Kaydet.</li>
+  <li>Muhasebe Gider Bütçesi Hesap Kartları → Yenile.</li>
+  <li>Bütçe Grup Kodu süzgecini açın. Ara kutusuna bir grup adının bir parçasını yazın. Kod ve adın iki kolonda geldiğini kontrol edin.</li>
+  <li>Bir hesabın grubunu değiştirin. Kaydet demeden Yenile deyin. Değişikliğin geri geldiğini görün.</li>
+  <li>Aynı değişikliği tekrarlayın ve Kaydet deyin. Alt satırda yazılan kayıt sayısını okuyun.</li>
+</ol>
+
+<h3>Alıştırma 2. Gelir kartında yeşil satır</h3>
+<ol>
+  <li>Muhasebe Gelir Bütçesi Hesap Kartları → Yenile.</li>
+  <li>Açık yeşil satır varsa grup kodu ile etiket kodunu karşılaştırın.</li>
+  <li>Kodlar aynı olması gerekiyorsa etiketi veya grubu düzeltip Kaydet deyin. Satırın yeşilliği Yenile sonrası kalkar.</li>
+  <li>Excel Aktar ile dosyayı açın. Grup kodu, grup adı, etiket kodu ve etiket adının ayrı kolon olduğunu görün.</li>
+</ol>
+
+<h3>Alıştırma 3. Gider fişine girmek</h3>
+<ol>
+  <li>Muhasebe Gider Bütçesi. Yılı seçin.</li>
+  <li>Bir fiş satırına çift tıklayın. Fiş kartı açılır.</li>
+  <li>Bir satırın bir ay tutarını değiştirin ve fiş kartından kaydedin.</li>
+  <li>Listeye dönün, Yenile deyin. Fiş tutarının değiştiğini kontrol edin.</li>
+</ol>
+
+<h3>Alıştırma 4. Gelir kalemi</h3>
+<ol>
+  <li>Muhasebe Gelir Bütçesi → Gelir Tablosu Kalemleri.</li>
+  <li>Kalemleri Hesapla.</li>
+  <li>Eğitmenin gösterdiği manuel kalemin bir ayına tutar yazın.</li>
+  <li>Manuel Kalemleri Kaydet. Yenile veya sekmeyi kapatıp açın. Tutarın durduğunu görün.</li>
+</ol>
+
+<h3>Alıştırma 5. Rapor</h3>
+<ol>
+  <li>Gerçek Değerler. Eğitim yılında küme var mı bakın. Yoksa ve yetkiniz varsa Veri Al.</li>
+  <li>Bütçe Raporu → yılı seçin → Yenile.</li>
+  <li>Bütçe 0 gelmeyecek kutusunu açıp kapatın. Listenin daraldığını, fişin yeniden okunmadığını eğitmenle konuşun.</li>
+  <li>Excel’e aktar. Dosyada ekrandaki kolonların geldiğini kontrol edin.</li>
+  <li>Gider Bütçe Raporunda Hesaplama Tablosu ile bir tutarın kaynağına inin.</li>
+</ol>
+
+<h3>Alıştırma 6. Excel önizlemesi, yazmadan</h3>
+<ol>
+  <li>Eğitmenin verdiği gider Excel dosyasını Gider Bütçe Excel Aktarım → Dosya Seç ile açın.</li>
+  <li>Alt satırdaki eşleşmeyen satır sayısını okuyun.</li>
+  <li>Eşleşmeyen bir satırın proje, masraf yeri veya hesap kodunu kartta arayın.</li>
+  <li>Aktar ve Satır ekle düğmelerine basmayın. Bu alıştırma yalnız önizlemedir.</li>
+</ol>
+
+<h2 id="hata" class="chapter">13. Sık yapılan hatalar</h2>
+<table>
+  <thead><tr><th>Belirti</th><th>Ne yapılır</th></tr></thead>
+  <tbody>
+    <tr><td>Hesap kartı listesi boş</td><td>Yıl değil, hesap öneki listeyi belirler. Parametredeki gider öneklerini ve gelir önekini kontrol edin. Hesabın grup bağı yoksa gider listesi o hesabı getirmez. Önce ana grup bağlayın.</td></tr>
+    <tr><td>Süzgeçte kod yerine sayı görüyorum</td><td>Güncel programda Bütçe Grup Kodu ve Etiket Kodu süzgeci Kod ve Ad kolonudur. Eski ekran açıksa modülü kapatıp yeniden açın.</td></tr>
+    <tr><td>Grup değişti ama rapor eski</td><td>Hesap kartında Kaydet unutulmuştur veya rapor Yenile yapılmamıştır.</td></tr>
+    <tr><td>Gelir satırı yeşil</td><td>Grup kodu ile etiket kodu farklı. Bilinçliyse dokunmayın. Değilse kodu eşitleyip kaydedin.</td></tr>
+    <tr><td>Gider fişi açılmıyor</td><td>Çift tıklama satırın üzerinde olmalıdır. Boş alana tıklamak kart açmaz. Fiş yetkiniz de olmalıdır.</td></tr>
+    <tr><td>Fiili kolon boş</td><td>Gerçek Değerler → Veri Al. Sonra raporda Yenile. Okuma tarihi düğmesi kümenin yeniden yazıldığını gösterir.</td></tr>
+    <tr><td>Excel satırı eşleşmedi</td><td>Proje kodu, masraf yeri kodu veya hesap kodu kartta yok ya da yazım farklı. Kart kodunu Excel ile birebir yapın. Kodu boş satır zaten atlanır.</td></tr>
+    <tr><td>Aktar sonrası elle girilen gider gitti</td><td>Aktar, seçilen projelerin gider satırını silip Excel’i yazar. Eksik dosyaysa Satır ekle kullanılmalıydı. Yedekten veya dönem öncesi dosyadan geri alın.</td></tr>
+    <tr><td>Yanlış yılın raporu</td><td>Ekrandaki yıl kutusu ile parametredeki Çalışma Yılı farklı olabilir. Raporu açınca yılı bir kez daha seçin.</td></tr>
+    <tr><td>Dönem kapandı sanıp fiş giremiyorum</td><td>Dönem kapama fiili arşiv yazar. Bütçe fişini kilitlemez. Fiş açılmıyorsa yetki veya fişin kendi durumuna bakın.</td></tr>
+    <tr><td>Menüde ekran yok</td><td>Yetki tanımında o ekranın adı kapalıdır. Ekran adı menüdeki adla aynıdır.</td></tr>
+  </tbody>
+</table>
+
+<h3>Eğitim sonunda kullanıcı şunları tek başına yapabilmelidir</h3>
+<ul>
+  <li>Çalışma yılını söyleyebilmek ve değiştiğinde nereye kaydedileceğini bilmek.</li>
+  <li>Bir gider hesabına bütçe grubu bağlayıp kaydetmek.</li>
+  <li>Süzgeçte grubu adıyla bulmak.</li>
+  <li>Gider fişini çift tıklayarak açmak.</li>
+  <li>Gelir kalemini hesaplatıp manuel tutarı kaydetmek.</li>
+  <li>Bütçe raporunu yenileyip Excel’e almak.</li>
+  <li>Aktar ile Satır ekle arasındaki farkı söylemek.</li>
+  <li>Dönem kapama ve arşiv yazmanın geri dönüşü zor iş olduğunu bilmek.</li>
+</ul>
+
+<div class="footer">
+  Bütçe Yönetimi kullanıcı eğitim kitapçığı. Ekran adları 1 Aralık 2026 menüsüne göredir.
+  Yetkisi olmayan düğme görünmez veya kapalıdır. Canlı şirkette Aktar, Veri Sil, Dönemi kapat ve Veritabanına yaz işlemleri eğitmen veya bütçe sorumlusu ile yapılır.
+</div>
+
+</body>
+</html>

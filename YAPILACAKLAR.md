@@ -30,19 +30,21 @@ Kaynak: proje analizi (20.12.2026). Kayıt yeri: `E:\SENTEZ\ExtarnalModule\Budge
 
 ## 3. Büyük dosyaları bölme (P2)
 
-Plan: `BolmePlani.md`. Davranış değişmez, yalnızca `partial class` dosyalarına taşınır.
+Plan: `docs/BolmePlani.md`. Davranış değişmez, yalnızca `partial class` dosyalarına taşınır.
 
 - [x] `BudgetReportEngine` bölmesi duruyor (Cache, Definitions, Facts, LiveActual, Evaluate, Expand, Sheets, Formulas, Grid, Models). `Memory.cs` yok.
 - [x] `BudgetManagementParameterPM` bölmesi duruyor. `docs/history.txt` kaydı yok.
-- [ ] Sıradaki adaylar (1000+ satır):
-  - [ ] `PresentationModels/WashKgChartPM.cs` (1819)
-  - [ ] `Commands/BudgetManagementModule.CardHooks.cs` (1577)
-  - [ ] `Services/AssetBudgetEngine.cs` (1479)
-  - [ ] `Services/MonthlyIncomeStatementEngine.cs` (1112)
-  - [ ] `Services/CoverFieldPreview.cs` (1104)
-  - [ ] `PresentationModels/BudgetWorkbookPM.cs` (1055)
-- [ ] Her bölmeden önce temiz commit al; dosya başına ayrı commit yap.
-- [ ] Doğrulama: Release derleme, `git diff --color-moved=dimmed-zebra`, parametre ekranı ve bütçe raporu duman testi.
+- [x] Sıradaki adaylar bölündü. Metot gövdeleri aynı kaldı. Release derleme geçti, 22 test geçti.
+  - [x] `PresentationModels/WashKgChartPM.cs` → Export, Table, Draw, Data, Models
+  - [x] `Commands/BudgetManagementModule.CardHooks.cs` → Sales, Side, Cards, Account, CostCenter, Group
+  - [x] `Services/AssetBudgetEngine.cs` → Models, Pages, Load, Helpers
+  - [x] `Services/MonthlyIncomeStatementEngine.cs` → Build, Read, Math
+  - [x] `Services/CoverFieldPreview.cs` → Place, Formula, Load
+  - [x] `PresentationModels/BudgetWorkbookPM.cs` → Models, Grid, Menu, Export
+- [ ] Hâlâ 1000+ satır: `LaundryGroupEngine.cs` (1035), `ExpenseBudgetReviewPM.cs` (1031), `BudgetAccountListPM.cs` (1013), `MainGroupRevenueEngine.cs` (1008).
+- [x] Bölmeden önce temiz commit alındı (`c4e3b3d`).
+- [ ] Dosya başına ayrı commit yapılmadı.
+- [ ] Doğrulama: Release derleme ve test geçti. Parametre ekranı ve bütçe raporu duman testi Live açıkken yapılacak.
 - [ ] Kapak formülleri geliştirilirken yarım kalmış Cursor oturumu varken bölme yapma.
 
 ## 4. Hata günlüğü (P2)
@@ -61,25 +63,25 @@ Plan: `BolmePlani.md`. Davranış değişmez, yalnızca `partial class` dosyalar
 
 ## 6. Şema ve sürüm tutarlılığı (P2)
 
-- [ ] `BudgetManagementModuleDataSchema.xml` sürümü (`1.0.1`) ile handoff `1.0.8` / `1.0.9` farkını netleştir.
-- [ ] `BudgetManagementModuleDbUpdateScripts.xml` içindeki Build numaralandırmasını kontrol et. Dosyada yalnız `Build 1` var.
-- [ ] Şema sürümü, güncelleme Build'i ve `Meta_DBVersion` için tek bir sürüm tablosu oluştur.
-- [ ] Yeni bir ortamda sıfırdan kurulum ve yükseltme senaryosunu dene.
+- [x] `BudgetManagementModuleDataSchema.xml` sürümü (`1.0.1`) ile handoff `1.0.8` / `1.0.9` farkı netleşti. Handoff numaraları eski; güncel damga `1.0.1`.
+- [x] `BudgetManagementModuleDbUpdateScripts.xml` içinde yalnız `Build 1` var. `Updates` bölümü yok. Canlı `ReleaseNo` de `1`.
+- [x] Sürüm tablosu: `docs/Sema-Surum-Tablosu.md`
+- [ ] Yeni bir ortamda sıfırdan kurulum ve yükseltme senaryosunu dene. Canlı OZGORKEY2026 üzerinde `ReleaseNo` ve `Amount` / `UnitPrice` okundu.
 
 ## 7. Ortam bağımsızlığı ve README (P3)
 
-- [ ] `README.md` yaz: modül nedir, nasıl derlenir, DLL nereye kopyalanır, hangi DLL'ler gerekir.
-- [ ] `.csproj` içindeki `..\..\Dlls\x64\` referans yollarını belgele (veya bir `Directory.Build.props` ile tek noktaya al).
-- [ ] `.cursor/rules/copy-live-dll.mdc` içindeki sabit hedef yolu (`E:\SENTEZ\Erp\OZGORKEY\2026\`) yapılandırılabilir yap.
-- [ ] Git hook yolu (`core.hooksPath`) kişiye özel; ekip için not düş.
+- [x] `README.md` yazıldı: modül, derleme, DLL kopyası, gereken derlemeler.
+- [x] `.csproj` içindeki `..\..\Dlls\x64\` referans yolları README içinde belgelendi.
+- [x] Live DLL hedefi `tools/live-dll-target.txt` dosyasından okunur.
+- [x] Git hook yolu (`core.hooksPath`) kişiye özel; README içinde not düşüldü.
 
 ## 8. Depo hijyeni (P3)
 
-- [ ] Kök klasördeki rapor ve doküman dosyalarını `docs/` altına taşı (`*.html`, `*.pdf`, `KarsilastirmaTablolari.docx`).
-- [ ] `AmortismanDefteri.sql`, `AmortismanHesap.sql` dosyalarını `Sql/` veya `docs/sql/` altına al.
-- [ ] `kayit.txt` her işlemde üzerine yazılan geçici dosya; `.gitignore`'a ekle veya `tools/` altına taşı.
-- [ ] `_tmp_*.ps1` ve `_findstr/` zaten `.gitignore`'da; yedek zip'lere dahil etme.
-- [ ] Zip yedeklerinde `.git/objects`, `bin`, `obj`, `.vs` klasörlerini hariç tut (zip 16 MB).
+- [x] Kök klasördeki rapor ve doküman dosyaları `docs/` altına taşındı.
+- [x] `AmortismanDefteri.sql`, `AmortismanHesap.sql` dosyaları `docs/sql/` altına alındı.
+- [x] `kayit.txt` `.gitignore` içine alındı.
+- [x] `_tmp_*.ps1` ve `_findstr/` zaten `.gitignore`'da; yedek zip'lere dahil etme.
+- [x] Zip yedeklerinde `.git/objects`, `bin`, `obj`, `.vs` klasörlerini hariç tutma notu README içine yazıldı.
 
 ## 9. Doğrulama gerektiren notlar
 
@@ -93,5 +95,5 @@ Plan: `BolmePlani.md`. Davranış değişmez, yalnızca `partial class` dosyalar
 1. Test projesi + kabul senaryoları (Bölüm 1) — testler yazıldı, Live arayüzü kaldı
 2. SQL birleştirme envanteri (Bölüm 2) — envanter ve kullanıcı girdisi dönüşümü yapıldı
 3. Hata günlüğü ve önbellek politikası (Bölüm 4, 5) — yardımcı ve belge yazıldı, tüm catch'ler bağlanmadı
-4. Dosya bölme (Bölüm 3) — kalan büyük dosyalar
-5. Sürüm tutarlılığı, README, depo düzeni (Bölüm 6, 7, 8)
+4. Dosya bölme (Bölüm 3) — listedeki altı dosya bölündü; 1000+ satırlık dört dosya duruyor
+5. Sürüm tutarlılığı, README, depo düzeni (Bölüm 6, 7, 8) — tablo, README ve taşıma yapıldı; boş kurulum denemesi kaldı

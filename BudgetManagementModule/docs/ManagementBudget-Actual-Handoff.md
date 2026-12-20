@@ -4,7 +4,7 @@
 **Hedef:** diğer bütçe projesi (ManagementBudget). Bu ağacı ve `BudgetManagementModulez` / `BudgetManagementModule_Recep` ağaçlarını bu iş için düzenleme. Taşıma hedef projenin kendi ağacında yapılır.
 
 **DLL:** `E:\SENTEZ\Erp\OZGORKEY\2026\BudgetManagementModule.dll`  
-**Veritabanı:** OZGORKEY2026, program `3035`. Şema sürümü `1.0.8`, güncelleme Build `8`. Live açılana kadar `Meta_DBVersion` satırı `1.0.7` kalabilir; açılış güncelleme 8’i çalıştırır. Betik `IF NOT EXISTS` olduğu için tablolar duruyorsa yeniden yaratılmaz.
+**Veritabanı:** OZGORKEY2026, program `3035`. Bu not yazıldığı gün şema `1.0.8`, Build `8` idi. Güncel damga `../../docs/Sema-Surum-Tablosu.md` içindedir: şema `1.0.1`, Build `1`, canlı `ReleaseNo` `1`.
 
 Menüdeki Türkçe başlıklar Türkçe kalır. Güvenlik enum sayılarını kaydırma. `Erp_Budget` tip 1, 2, 10, 20, 21 ve 30 fişlerine bu kümeyi yazma.
 
@@ -22,7 +22,7 @@ Canlı fiili dört okumadır: satış kilogramı, gelir yevmiyesi, gider yevmiye
 | `Erp_BudgetActualItem` | 3510 | `RecId` | satır |
 
 Kaynak DDL: `BudgetManagementModule/Sql/Erp_BudgetActual.sql`  
-Şema: `BudgetManagementModuleDataSchema.xml` sürüm `1.0.8`  
+Şema: `BudgetManagementModuleDataSchema.xml`. Bu nottaki `1.0.8` eski damgadır; güncel değer `../../docs/Sema-Surum-Tablosu.md` içindedir.
 Güncelleme: `BudgetManagementModuleDbUpdateScripts.xml` Build `8`. `CreateScript` Build değeri de `8`.
 
 Başlıkta şirket ve yıl için tek hazır küme durur. `IsApproved = 0` küme yazılıyor, `IsApproved = 1` hazır küme demektir. `ApprovedAt` / `ApprovedBy` yayın damgasıdır. Benzersiz süzülmüş indeks `Erp_BudgetActual_IX0`, `(CompanyId, FiscalYear)` üzerinde `IsApproved = 1 AND IsDeleted = 0` koşulundadır. Veri Sil eski kümeyi `IsDeleted = 1` yapar. Veri Al aynı işlem içinde o yılın başlığını ve satırlarını siler, sonra tarar. İşlem bitmeden aradaki okuma boş küme görmez. Silinen satır geri gelmez.

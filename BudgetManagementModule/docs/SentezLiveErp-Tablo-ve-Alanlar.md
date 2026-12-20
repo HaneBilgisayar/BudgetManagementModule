@@ -1,8 +1,9 @@
 # Sentez Live ERP — bütçe modülünün tablo ve alanları
 
 **Program:** 3035 (`ExternalModule37`)  
-**Şema:** `BudgetManagementModuleDataSchema.xml`, sürüm `1.0.9`  
-**Güncelleme:** `BudgetManagementModuleDbUpdateScripts.xml`, Build `1`–`9`  
+**Şema:** `BudgetManagementModuleDataSchema.xml`, sürüm `1.0.1`  
+**Güncelleme:** `BudgetManagementModuleDbUpdateScripts.xml`, Build `1`  
+**Sürüm notu:** `../../docs/Sema-Surum-Tablosu.md`. Eski handoff `1.0.9` ve Build `9` yazar.
 **Veritabanı:** şirket veritabanı (örnek OZGORKEY2026)
 
 Bu dosya, bütçe modülünün Live veritabanında **oluşturduğu tabloları** ve **halihazırda var olan tablolara eklediği kolonları** anlatır. Kayıt, değişiklik ve silme kolonları (`InsertedAt`, `InsertedBy`, `UpdatedAt`, `UpdatedBy`, `IsDeleted`, `DeletedAt`, `DeletedBy`) her yeni tabloda vardır; aşağıda tekrarlanmaz.

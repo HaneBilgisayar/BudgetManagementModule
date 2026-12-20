@@ -9,7 +9,7 @@ Bu iş emri hedef projede uygulanır. `BudgetManagementModulez` ve `BudgetManage
 
 Menü ve ekran metinleri Türkçe kalır. Güvenlik enum sayıları kaydırılmaz. `ActualValues` Live’da `59` durur; hedefte bu numara doluysa bir sonraki boş short kullanılır. `Erp_Budget` tip 1, 2, 10, 20, 21 ve 30 fişlerine yazılmaz. Kapak motoru bu hazır kümeye bağlanmaz.
 
-Şema sürümü `1.0.9`, güncelleme Build `9`. Kaynaklar: `BudgetManagementModuleDataSchema.xml`, `BudgetManagementModuleDbUpdateScripts.xml`, `Sql/Erp_BudgetActual.sql`. Live, `Meta_DBVersion` kaydından büyük olan güncellemeyi çalıştırır. Build 9 yalnızca eksik kolonları ekler.
+Bu not yazıldığı gün şema `1.0.9`, Build `9` idi. Güncel damga `../../docs/Sema-Surum-Tablosu.md` içindedir: şema `1.0.1`, Build `1`. Kaynaklar: `BudgetManagementModuleDataSchema.xml`, `BudgetManagementModuleDbUpdateScripts.xml`, `Sql/Erp_BudgetActual.sql`. `Amount` ve `UnitPrice` kolonları şemada ve kurulum betiğinde durur.
 
 Önceki tonaj iş emri (`ManagementBudget-Tonnage-Load-Handoff.md`) bu dosya ile değişti.
 

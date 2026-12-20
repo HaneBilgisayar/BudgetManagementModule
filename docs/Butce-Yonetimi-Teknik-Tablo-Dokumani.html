@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"/>
+<title>Bütçe Yönetimi — Teknik Tablo Dokümanı</title>
+<style>
+  @page { size: A4; margin: 14mm 12mm 14mm 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; color: #1a1a1a; font-size: 10pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 18pt; color: #0F2744; margin: 0 0 4px 0; }
+  h2 { font-size: 13pt; color: #0F2744; border-bottom: 1.5px solid #c5d0de; padding-bottom: 3px; margin: 22px 0 8px 0; page-break-after: avoid; }
+  h3 { font-size: 11pt; color: #1e3a5f; margin: 14px 0 4px 0; page-break-after: avoid; }
+  .meta { color: #445; font-size: 9pt; }
+  .note, .warn { border-radius: 4px; padding: 8px 10px; margin: 8px 0; page-break-inside: avoid; }
+  .note { background: #f4f7fb; border-left: 4px solid #1e5a8a; }
+  .warn { background: #fff7ed; border-left: 4px solid #c2410c; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 12px 0; font-size: 8.7pt; }
+  th, td { border: 1px solid #c5d0de; padding: 3px 5px; text-align: left; vertical-align: top; }
+  th { background: #0F2744; color: #fff; }
+  tr:nth-child(even) td { background: #f7f9fc; }
+  code { font-family: Consolas, monospace; font-size: 8.7pt; }
+  td.stack div { line-height: 1.45; white-space: nowrap; }
+  td.stack div + div { border-top: 1px solid #e4ebf3; }
+  table.catalog { font-size: 8pt; }
+  table.catalog code { font-size: 8pt; }
+  .chapter { page-break-before: always; }
+  nav ol { margin: 4px 0 8px 18px; }
+  nav a { color: #0F2744; text-decoration: none; }
+  .footer { margin-top: 22px; border-top: 1px solid #c5d0de; padding-top: 8px; font-size: 8.5pt; color: #555; }
+</style>
+</head>
+<body>
+
+<h1>Bütçe Yönetimi — Teknik Tablo Dokümanı</h1>
+<div class="meta">
+  <div><strong>Kaynak:</strong> <code>BudgetManagementModuleDataSchema.xml</code>, şema sürümü 1.0.22, uygulama kimliği 3035</div>
+  <div><strong>Kurulum betikleri:</strong> <code>Sql/Erp_BudgetActual.sql</code>, <code>Sql/Erp_BudgetActualClose.sql</code></div>
+  <div><strong>Belge tarihi:</strong> 1 Aralık 2026</div>
+</div>
+
+<div class="note">
+  Üç katman vardır. Modülün kendi tabloları şemada 3501–3514 kimliklidir ve tabloyu modül açar.
+  Sentez Live’ın standart tabloları (şema kimliği 3500’ün altında) modüle ait değildir. Bu şema onlara yalnız ek kolon yazar. Ek kolonların alan numarası 500’den başlar.
+  <code>UD_</code> ile başlayan kolonlar bu şemada yoktur. Müşteri veritabanındaki kullanıcı tanımlı alanlardır. Modül kolon duruyorsa okur, yoksa o kaynağı atlar.
+</div>
+
+<nav>
+  <strong>İçindekiler</strong>
+  <ol>
+    <li><a href="#tip">Veri tipi eşlemesi</a></li>
+    <li><a href="#katalog">Tablo kataloğu</a></li>
+    <li><a href="#modul">Modül tabloları</a></li>
+    <li><a href="#ek">Standart tablolara eklenen kolonlar</a></li>
+    <li><a href="#ud">Okunan kullanıcı tanımlı alanlar</a></li>
+    <li><a href="#ortak">Okunan ortak Live tabloları</a></li>
+    <li><a href="#kod">Kod değerleri</a></li>
+  </ol>
+</nav>
+
+<h2 id="tip">1. Veri tipi eşlemesi</h2>
+<p>Şemadaki <code>UdtType</code>, SQL Server kullanıcı tipidir. Aşağıdaki karşılık bu modülün kurulum betiklerindeki kullanımdır.</p>
+<table>
+  <thead><tr><th>UdtType</th><th>Şema DataType</th><th>SQL karşılığı</th><th>Anlam</th></tr></thead>
+  <tbody>
+    <tr><td>UdtRecId</td><td>Int64</td><td><code>bigint identity</code></td><td>Uzun kayıt kimliği. Fiili başlık ve satır, cari, hizmet, stok.</td></tr>
+    <tr><td>UdtRecId32</td><td>Int32</td><td><code>int</code></td><td>Kısa kart kimliği. Hesap, masraf yeri, proje, iş yeri, döviz, ana grup.</td></tr>
+    <tr><td>UdtInt32</td><td>Int32</td><td><code>int</code></td><td>Şirket, kullanıcı, kişi, sıra.</td></tr>
+    <tr><td>UdtInt16</td><td>Int16</td><td><code>smallint</code></td><td>Yıl, bütçe tipi, satır türü, sürüm.</td></tr>
+    <tr><td>UdtInt8</td><td>Byte</td><td><code>tinyint</code></td><td>Ay, gelir/gider tarafı, rapor katmanı.</td></tr>
+    <tr><td>UdtBool</td><td>Boolean</td><td><code>bit</code></td><td>Silindi, hazır, kilit, kullanımda.</td></tr>
+    <tr><td>UdtDateTime</td><td>DateTime</td><td><code>datetime</code></td><td>Tarih ve zaman.</td></tr>
+    <tr><td>UdtAmount</td><td>Decimal, p=28 s=8</td><td><code>decimal(28,8)</code></td><td>Tutar, miktar, kur, birim fiyat.</td></tr>
+    <tr><td>UdtExpLong</td><td>String, Size=n</td><td><code>nvarchar(n)</code></td><td>Kod ve ad. Boy şemadaki Size değeridir.</td></tr>
+    <tr><td>UdtTextLong</td><td>String, Size=0</td><td><code>nvarchar(max)</code></td><td>Uzun formül metni.</td></tr>
+  </tbody>
+</table>
+<p>Kayıt izi bütün modül tablolarında aynıdır ve aşağıdaki iş kolonlarının yanında durur: <code>InsertedAt</code>, <code>InsertedBy</code>, <code>UpdatedAt</code>, <code>UpdatedBy</code>, <code>IsDeleted</code>, <code>DeletedAt</code>, <code>DeletedBy</code>. Silme fiziksel değildir. <code>IsDeleted = 1</code> satırı listeden düşürür.</p>
+
+<h2 id="katalog">2. Tablo kataloğu</h2>
+<p>Alan etiketi, şemadaki başlıktır ve tabloda görünen addır. Modül satırında tablonun iş kolonları durur. Live satırında yalnız modülün eklediği kolon durur. Alan numarası 500 ve sonrasıdır. Kayıt izi her modül tablosunda aynıdır ve bu listede tekrarlanmaz: <code>InsertedAt</code> datetime, <code>InsertedBy</code> int, <code>UpdatedAt</code> datetime, <code>UpdatedBy</code> int, <code>IsDeleted</code> bit, <code>DeletedAt</code> datetime, <code>DeletedBy</code> int.</p>
+<table class="catalog">
+  <thead><tr><th>Tablo</th><th>Şema Id</th><th>Sahip</th><th>Alan adı</th><th>Alan etiketi</th><th>Veri tipi</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><code>Erp_BudgetMainGroup</code></td><td>3501</td><td>Modül</td>
+      <td class="stack"><div><code>RecId</code></div><div><code>CompanyId</code></div><div><code>WorkplaceId</code></div><div><code>BudgetType</code></div><div><code>BudgetGroupCode</code></div><div><code>BudgetGroupName</code></div><div><code>Explanation</code></div><div><code>CDType</code></div><div><code>InUse</code></div><div><code>IncomeOrderNo</code></div><div><code>ExpenseOrderNo</code></div></td><td class="stack"><div>Kayıt Numarası</div><div>Şirket Kodu</div><div>İş Yeri Kodu</div><div>Bütçe Tipi</div><div>Grup Kodu</div><div>Grup Adı</div><div>Açıklama</div><div>Gelir / Gider</div><div>Kullanımda</div><div>Gelir Sıra No</div><div>Gider Sıra No</div></td>
+      <td class="stack"><div>int</div><div>int</div><div>int</div><div>smallint</div><div>nvarchar(100)</div><div>nvarchar(1000)</div><div>nvarchar(100)</div><div>tinyint</div><div>bit</div><div>int</div><div>int</div></td>
+      <td>Bütçe ana grup kartı. Rapor sırası ve gelir/gider tarafı.</td>
+    </tr>
+    <tr>
+      <td><code>Erp_IncomeBudget</code></td><td>3502</td><td>Modül</td>
+      <td class="stack"><div><code>RecId</code></div><div><code>CompanyId</code></div><div><code>FiscalYear</code></div><div><code>LineCode</code></div><div><code>AccountId</code></div><div><code>Amount01</code> … <code>Amount12</code></div></td><td class="stack"><div>Kayıt Numarası</div><div>Şirket Kodu</div><div>Yıl</div><div>Satır Kodu</div><div>Hesap Kodu</div><div>Ocak … Aralık</div></td>
+      <td class="stack"><div>bigint</div><div>int</div><div>smallint</div><div>nvarchar(100)</div><div>int</div><div>decimal(28,8)</div></td>
+      <td>Gelir tablosu manuel kalemlerinin 12 ay tutarı.</td>
+    </tr>
+    <tr>
+      <td><code>Erp_DailyStaffCheckIn</code></td><td>3503</td><td>Modül</td>
+      <td class="stack"><div><code>RecId</code></div><div><code>CompanyId</code></div><div><code>DepartmentId</code></div><div><code>FiscalYear</code></div><div><code>FiscalMonth</code></div><div><code>Day01</code> … <code>Day31</code></div></td><td class="stack"><div>Kayıt Numarası</div><div>Şirket Kodu</div><div>Departman</div><div>Yıl</div><div>Ay</div><div>1 … 31</div></td>
+      <td class="stack"><div>bigint</div><div>int</div><div>int</div><div>smallint</div><div>tinyint</div><div>int</div></td>
+      <td>Departman bazında ayın gün gün kişi sayısı.</td>
+    </tr>
+    <tr>
+      <td><code>Erp_BudgetCoverLine</code></td><td>3504</td><td>Modül</td>
+      <td class="stack"><div><code>RecId</code></div><div><code>CompanyId</code></div><div><code>ReportCode</code></div><div><code>LineCode</code></div><div><code>Label</code></div><div><code>SortOrder</code></div><div><code>Section</code></div><div><code>Kind</code></div><div><code>Format</code></div><div><code>SourceKind</code></div><div><code>GroupCodes</code></div><div><code>BudgetSide</code></div><div><code>Role</code></div><div><code>Formula</code></div><div><code>YearFormula</code></div><div><code>YearRule</code></div><div><code>InUse</code></div></td><td class="stack"><div>Kayıt Numarası</div><div>Şirket</div><div>Rapor</div><div>Kod</div><div>Kalem</div><div>Sıra</div><div>Bölüm</div><div>Tür</div><div>Biçim</div><div>Kaynak</div><div>Grup Kodları</div><div>Bütçe Tarafı</div><div>Rol</div><div>Ay Formülü</div><div>Yıl Formülü</div><div>Yıl Kuralı</div><div>Kullanımda</div></td>
+      <td class="stack"><div>int</div><div>int</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>nvarchar(1000)</div><div>int</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>nvarchar(500)</div><div>nvarchar(500)</div><div>nvarchar(100)</div><div>bit</div></td>
+      <td>Kapak satır şablonu, formül ve yıl kuralı.</td>
+    </tr>
+    <tr>
+      <td><code>Erp_BudgetReport</code></td><td>3505</td><td>Modül</td>
+      <td class="stack"><div><code>RecId</code></div><div><code>CompanyId</code></div><div><code>ReportCode</code></div><div><code>ReportName</code></div><div><code>ReportLevel</code></div><div><code>SourceReportId</code></div><div><code>ShowAccount</code></div><div><code>ShowCostCenter</code></div><div><code>GroupByReportCard</code></div><div><code>SortOrder</code></div><div><code>InUse</code></div></td><td class="stack"><div>Kayıt Numarası</div><div>Şirket</div><div>Rapor Kodu</div><div>Rapor Adı</div><div>Katman</div><div>Kaynak Rapor</div><div>Hesap Göster</div><div>Masraf Yeri Göster</div><div>Grupla</div><div>Sıra</div><div>Kullanımda</div></td>
+      <td class="stack"><div>int</div><div>int</div><div>nvarchar(100)</div><div>nvarchar(1000)</div><div>tinyint</div><div>int</div><div>bit</div><div>bit</div><div>bit</div><div>smallint</div><div>bit</div></td>
+      <td>Rapor tanımı. Genel, icmal, kapak katmanı.</td>
+    </tr>
+    <tr>
+      <td><code>Erp_BudgetReportLine</code></td><td>3506</td><td>Modül</td>
+      <td class="stack"><div><code>RecId</code></div><div><code>CompanyId</code></div><div><code>ReportId</code></div><div><code>LineCode</code></div><div><code>Label</code></div><div><code>SortOrder</code></div><div><code>Section</code></div><div><code>LineKind</code></div><div><code>ExpandMode</code></div><div><code>ValueKind</code></div><div><code>YearRule</code></div><div><code>Role</code></div><div><code>Marker</code></div><div><code>IncludeInTotal</code></div><div><code>InUse</code></div></td><td class="stack"><div>Kayıt Numarası</div><div>Şirket</div><div>Rapor</div><div>Kod</div><div>Kalem</div><div>Sıra</div><div>Bölüm</div><div>Tür</div><div>Açılım</div><div>Değer</div><div>Yıl Kuralı</div><div>Rol</div><div>İşaret</div><div>Toplama Dahil</div><div>Kullanımda</div></td>
+      <td class="stack"><div>int</div><div>int</div><div>int</div><div>nvarchar(100)</div><div>nvarchar(1000)</div><div>smallint</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>bit</div><div>bit</div></td>
+      <td>Rapor satırı.</td>
+    </tr>
+    <tr>
+      <td><code>Erp_BudgetReportSource</code></td><td>3507</td><td>Modül</td>
+      <td class="stack"><div><code>RecId</code></div><div><code>CompanyId</code></div><div><code>LineId</code></div><div><code>SortOrder</code></div><div><code>Sign</code></div><div><code>SourceKind</code></div><div><code>BudgetType</code></div><div><code>CdType</code></div><div><code>Measure</code></div><div><code>AccountPrefix</code></div><div><code>AccountSide</code></div><div><code>RefReportId</code></div><div><code>RefLineCode</code></div><div><code>Formula</code></div></td><td class="stack"><div>Kayıt Numarası</div><div>Şirket</div><div>Satır</div><div>Sıra</div><div>İşaret</div><div>Kaynak</div><div>Bütçe Tipi</div><div>C/D</div><div>Ölçü</div><div>Hesap Öneki</div><div>Hesap Tarafı</div><div>Referans Rapor</div><div>Referans Satır</div><div>Formül</div></td>
+      <td class="stack"><div>int</div><div>int</div><div>int</div><div>smallint</div><div>smallint</div><div>nvarchar(100)</div><div>smallint</div><div>tinyint</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>tinyint</div><div>int</div><div>nvarchar(100)</div><div>nvarchar(100)</div></td>
+      <td>Satırın veri kaynağı veya formülü.</td>
+    </tr>
+    <tr>
+      <td><code>Erp_BudgetReportSourceMember</code></td><td>3508</td><td>Modül</td>
+      <td class="stack"><div><code>RecId</code></div><div><code>CompanyId</code></div><div><code>SourceId</code></div><div><code>MemberKind</code></div><div><code>MemberCode</code></div><div><code>SortOrder</code></div></td><td class="stack"><div>Kayıt Numarası</div><div>Şirket</div><div>Kaynak</div><div>Üye Türü</div><div>Üye Kodu</div><div>Sıra</div></td>
+      <td class="stack"><div>int</div><div>int</div><div>int</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>smallint</div></td>
+      <td>Kaynağın üye kodları. Grup, hesap öneki.</td>
+    </tr>
+    <tr>
+      <td><code>Erp_BudgetActual</code></td><td>3509</td><td>Modül</td>
+      <td class="stack"><div><code>RecId</code></div><div><code>CompanyId</code></div><div><code>WorkplaceId</code></div><div><code>BudgetNo</code></div><div><code>FiscalYear</code></div><div><code>StartDate</code></div><div><code>EndDate</code></div><div><code>Explanation</code></div><div><code>SpecialCode</code></div><div><code>IsChecked</code></div><div><code>IsApproved</code></div><div><code>ApprovedAt</code></div><div><code>ApprovedBy</code></div><div><code>IsLocked</code></div><div><code>IsClosed</code></div><div><code>IsCancelled</code></div><div><code>ControlCode</code></div></td><td class="stack"><div>Kayıt Numarası</div><div>Şirket</div><div>İş Yeri</div><div>Belge No</div><div>Yıl</div><div>Başlangıç</div><div>Bitiş</div><div>Açıklama</div><div>Özel Kod</div><div>Kontrol</div><div>Hazır</div><div>Hazır Zamanı</div><div>Hazırlayan</div><div>Kilitli</div><div>Kapalı</div><div>İptal</div><div>Kontrol Kodu</div></td>
+      <td class="stack"><div>bigint</div><div>int</div><div>int</div><div>nvarchar(100)</div><div>smallint</div><div>datetime</div><div>datetime</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>bit</div><div>bit</div><div>datetime</div><div>int</div><div>bit</div><div>bit</div><div>bit</div><div>smallint</div></td>
+      <td>Yayınlanan fiili kümenin başlığı. Şirket ve yılda tek hazır kayıt.</td>
+    </tr>
+    <tr>
+      <td><code>Erp_BudgetActualItem</code></td><td>3510</td><td>Modül</td>
+      <td class="stack"><div><code>RecId</code></div><div><code>CompanyId</code></div><div><code>BudgetActualId</code></div><div><code>ItemOrderNo</code></div><div><code>ItemType</code></div><div><code>FiscalMonth</code></div><div><code>StartDate</code></div><div><code>EndDate</code></div><div><code>CDType</code></div><div><code>AccountId</code></div><div><code>ItemId</code></div><div><code>AccountCode</code></div><div><code>AccountName</code></div><div><code>CostCenterId</code></div><div><code>CostCenterCode</code></div><div><code>CostCenterName</code></div><div><code>ProjectId</code></div><div><code>ProjectCode</code></div><div><code>DepartmentId</code></div><div><code>CurrentAccountId</code></div><div><code>ServiceCardId</code></div><div><code>ServiceCode</code></div><div><code>ServiceName</code></div><div><code>InventoryId</code></div><div><code>CategoryId</code></div><div><code>ForexId</code></div><div><code>ForexRate</code></div><div><code>BudgetGroupId</code></div><div><code>BudgetGroupCode</code></div><div><code>BudgetGroupName</code></div><div><code>AccountGroupCode</code></div><div><code>BudgetReportId</code></div><div><code>Quantity</code></div><div><code>UnitId</code></div><div><code>Pax</code></div><div><code>Debit</code></div><div><code>Credit</code></div><div><code>ForexDebit</code></div><div><code>ForexCredit</code></div><div><code>Explanation</code></div><div><code>IsApproved</code></div><div><code>ApprovedAt</code></div><div><code>ApprovedBy</code></div><div><code>IsCancelled</code></div><div><code>ControlCode</code></div><div><code>Amount</code></div><div><code>UnitPrice</code></div><div><code>ReceiptNo</code></div></td><td class="stack"><div>Kayıt Numarası</div><div>Şirket</div><div>Fiili Kayıt</div><div>Sıra</div><div>Tür</div><div>Ay</div><div>Başlangıç</div><div>Bitiş</div><div>Gelir / Gider</div><div>Hesap</div><div>Kalem</div><div>Hesap Kodu</div><div>Hesap Adı</div><div>Masraf Yeri</div><div>Masraf Yeri Kodu</div><div>Masraf Yeri Adı</div><div>Proje</div><div>Proje Kodu</div><div>Departman</div><div>Cari Hesap</div><div>Hizmet</div><div>Hizmet Kodu</div><div>Hizmet Adı</div><div>Malzeme</div><div>Kategori</div><div>Döviz</div><div>Kur</div><div>Bütçe Grubu</div><div>Grup Kodu</div><div>Grup Adı</div><div>Hesap Grup Kodu</div><div>Rapor Kartı</div><div>Miktar</div><div>Birim</div><div>Kişi</div><div>Borç</div><div>Alacak</div><div>Döviz Borç</div><div>Döviz Alacak</div><div>Açıklama</div><div>Onay</div><div>Onay Zamanı</div><div>Onaylayan</div><div>İptal</div><div>Kontrol Kodu</div><div>Tutar</div><div>Birim Fiyat</div><div>Fiş No</div></td>
+      <td class="stack"><div>bigint</div><div>int</div><div>bigint</div><div>int</div><div>smallint</div><div>tinyint</div><div>datetime</div><div>datetime</div><div>tinyint</div><div>int</div><div>bigint</div><div>nvarchar(100)</div><div>nvarchar(1000)</div><div>int</div><div>nvarchar(100)</div><div>nvarchar(1000)</div><div>int</div><div>nvarchar(100)</div><div>int</div><div>bigint</div><div>bigint</div><div>nvarchar(100)</div><div>nvarchar(1000)</div><div>bigint</div><div>int</div><div>int</div><div>decimal(28,8)</div><div>int</div><div>nvarchar(100)</div><div>nvarchar(1000)</div><div>nvarchar(100)</div><div>int</div><div>decimal(28,8)</div><div>int</div><div>int</div><div>decimal(28,8)</div><div>decimal(28,8)</div><div>decimal(28,8)</div><div>decimal(28,8)</div><div>nvarchar(100)</div><div>bit</div><div>datetime</div><div>int</div><div>bit</div><div>smallint</div><div>decimal(28,8)</div><div>decimal(28,8)</div><div>nvarchar(100)</div></td>
+      <td>Fiili satırı. Fatura, yevmiye, kur, irsaliye, sabit kıymet.</td>
+    </tr>
+    <tr>
+      <td><code>Erp_BudgetReportTotal</code></td><td>3511</td><td>Modül</td>
+      <td class="stack"><div><code>RecId</code></div><div><code>CompanyId</code></div><div><code>Code</code></div><div><code>Name</code></div><div><code>Description</code></div><div><code>Formula</code></div><div><code>Step</code></div><div><code>ParentCode</code></div><div><code>Section</code></div><div><code>SortOrder</code></div><div><code>ValueKind</code></div><div><code>YearRule</code></div><div><code>LineCode</code></div><div><code>InUse</code></div></td><td class="stack"><div>Kayıt Numarası</div><div>Şirket</div><div>Kod</div><div>Ad</div><div>Açıklama</div><div>Formül</div><div>Basamak</div><div>Üst Kod</div><div>Bölüm</div><div>Sıra</div><div>Değer Türü</div><div>Yıl Kuralı</div><div>Izgara Kodu</div><div>Kullanımda</div></td>
+      <td class="stack"><div>int</div><div>int</div><div>nvarchar(100)</div><div>nvarchar(1000)</div><div>nvarchar(1000)</div><div>nvarchar(max)</div><div>tinyint</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>int</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>bit</div></td>
+      <td>Rapor toplam satırı ve formülü.</td>
+    </tr>
+    <tr>
+      <td><code>Erp_BudgetReportTotalFormula</code></td><td>3512</td><td>Modül</td>
+      <td class="stack"><div><code>RecId</code></div><div><code>CompanyId</code></div><div><code>Code</code></div><div><code>Name</code></div><div><code>Description</code></div><div><code>Formula</code></div><div><code>YearRule</code></div><div><code>LineCode</code></div><div><code>Section</code></div><div><code>SortOrder</code></div><div><code>InUse</code></div><div><code>Locked</code></div></td><td class="stack"><div>Kayıt Numarası</div><div>Şirket</div><div>Kod</div><div>Ad</div><div>Açıklama</div><div>Formül</div><div>Yıl Kuralı</div><div>Izgara Kodu</div><div>Bölüm</div><div>Sıra</div><div>Kullanımda</div><div>Kilit</div></td>
+      <td class="stack"><div>int</div><div>int</div><div>nvarchar(100)</div><div>nvarchar(1000)</div><div>nvarchar(1000)</div><div>nvarchar(max)</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>int</div><div>bit</div><div>bit</div></td>
+      <td>Kilitlenebilir toplam formülü.</td>
+    </tr>
+    <tr>
+      <td><code>Erp_BudgetActualClose</code></td><td>3513</td><td>Modül</td>
+      <td class="stack"><div><code>RecId</code></div><div><code>CompanyId</code></div><div><code>WorkplaceId</code></div><div><code>BudgetNo</code></div><div><code>FiscalYear</code></div><div><code>FiscalMonth</code></div><div><code>StartDate</code></div><div><code>EndDate</code></div><div><code>Explanation</code></div><div><code>SpecialCode</code></div><div><code>IsChecked</code></div><div><code>IsApproved</code></div><div><code>ApprovedAt</code></div><div><code>ApprovedBy</code></div><div><code>IsLocked</code></div><div><code>IsClosed</code></div><div><code>IsCancelled</code></div><div><code>ControlCode</code></div><div><code>VersionNo</code></div><div><code>IsCurrent</code></div><div><code>ClosedAt</code></div><div><code>ClosedBy</code></div><div><code>ArchiveTime</code></div><div><code>ArchiveComputer</code></div><div><code>ArchiveUserId</code></div><div><code>SourceActualId</code></div><div><code>Note</code></div></td><td class="stack"><div>Kayıt Numarası</div><div>Şirket</div><div>İş Yeri</div><div>Belge No</div><div>Yıl</div><div>Ay</div><div>Başlangıç</div><div>Bitiş</div><div>Açıklama</div><div>Özel Kod</div><div>Kontrol</div><div>Hazır</div><div>Hazır Zamanı</div><div>Hazırlayan</div><div>Kilitli</div><div>Kapalı</div><div>İptal</div><div>Kontrol Kodu</div><div>Sürüm</div><div>Güncel</div><div>Kapanış Zamanı</div><div>Kapatan</div><div>Arşiv Zamanı</div><div>Arşiv Bilgisayarı</div><div>Arşiv Kullanıcısı</div><div>Kaynak Fiili</div><div>Not</div></td>
+      <td class="stack"><div>bigint</div><div>int</div><div>int</div><div>nvarchar(100)</div><div>smallint</div><div>tinyint</div><div>datetime</div><div>datetime</div><div>nvarchar(100)</div><div>nvarchar(100)</div><div>bit</div><div>bit</div><div>datetime</div><div>int</div><div>bit</div><div>bit</div><div>bit</div><div>smallint</div><div>smallint</div><div>bit</div><div>datetime</div><div>int</div><div>datetime</div><div>nvarchar(1000)</div><div>int</div><div>bigint</div><div>nvarchar(100)</div></td>
+      <td>Dönem kapanış başlığı. Fiili kümenin o aya kadarki kopyası.</td>
+    </tr>
+    <tr>
+      <td><code>Erp_BudgetActualCloseItem</code></td><td>3514</td><td>Modül</td>
+      <td class="stack"><div><code>CloseId</code></div><div><code>SourceItemId</code></div><div>Diğer iş kolonları <code>Erp_BudgetActualItem</code> ile aynıdır.</div></td><td class="stack"><div>Kapanış</div><div>Kaynak Satır</div><div>Fiili satır etiketleri</div></td>
+      <td class="stack"><div>bigint</div><div>bigint</div><div>3510 satırındaki tipler</div></td>
+      <td>Kapanış anındaki fiili satır kopyası.</td>
+    </tr>
+    <tr>
+      <td><code>Erp_Budget</code></td><td>36</td><td>Live</td>
+      <td class="stack"><div><code>CDType</code></div></td><td class="stack"><div>Gelir / Gider</div></td>
+      <td class="stack"><div>tinyint</div></td>
+      <td>Bütçe fiş başlığı. Gelir / gider tarafı.</td>
+    </tr>
+    <tr>
+      <td><code>Erp_BudgetItem</code></td><td>37</td><td>Live</td>
+      <td class="stack"><div><code>DepartmentId</code></div><div><code>Pax</code></div><div><code>ActualPax</code></div><div><code>CDType</code></div></td><td class="stack"><div>Departman</div><div>Kişi</div><div>Fiili Kişi</div><div>Gelir / Gider</div></td>
+      <td class="stack"><div>int</div><div>int</div><div>int</div><div>tinyint</div></td>
+      <td>Bütçe fiş satırı. Departman, kişi ve taraf.</td>
+    </tr>
+    <tr>
+      <td><code>Erp_GLAccount</code></td><td>115</td><td>Live</td>
+      <td class="stack"><div><code>BudgetGroupId</code></div></td><td class="stack"><div>Bütçe Grubu</div></td>
+      <td class="stack"><div>int</div></td>
+      <td>Hesap planı. Bütçe ana grubu.</td>
+    </tr>
+    <tr>
+      <td><code>Erp_CostCenter</code></td><td>58</td><td>Live</td>
+      <td class="stack"><div><code>BudgetGroupId</code></div><div><code>BudgetReportId</code></div></td><td class="stack"><div>Bütçe Grubu</div><div>Bütçe Rapor Kartı</div></td>
+      <td class="stack"><div>int</div><div>int</div></td>
+      <td>Masraf yeri. Grup ve rapor kartı.</td>
+    </tr>
+    <tr>
+      <td><code>Erp_Department</code></td><td>91</td><td>Live</td>
+      <td class="stack"><div><code>ProjectId</code></div></td><td class="stack"><div>Proje</div></td>
+      <td class="stack"><div>int</div></td>
+      <td>Departman. Proje bağı.</td>
+    </tr>
+    <tr>
+      <td><code>Erp_Project</code></td><td>205</td><td>Live</td>
+      <td class="stack"><div><code>BudgetReportId</code></div></td><td class="stack"><div>Bütçe Rapor Kartı</div></td>
+      <td class="stack"><div>int</div></td>
+      <td>Proje. Rapor kartı.</td>
+    </tr>
+    <tr>
+      <td><code>Erp_Service</code></td><td>241</td><td>Live</td>
+      <td class="stack"><div><code>BudgetReportId</code></div></td><td class="stack"><div>Bütçe Rapor Kartı</div></td>
+      <td class="stack"><div>int</div></td>
+      <td>Hizmet. Rapor kartı.</td>
+    </tr>
+    <tr>
+      <td><code>Meta_Forex</code></td><td>306</td><td>Live</td>
+      <td class="stack"><div><code>BudgetInUse</code></div></td><td class="stack"><div>Bütçede Kullan</div></td>
+      <td class="stack"><div>bit</div></td>
+      <td>Döviz. Bütçede kullanım işareti.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="modul" class="chapter">3. Modül tabloları</h2>
+
+<h3>Erp_BudgetMainGroup — bütçe ana grup</h3>
+<p>Benzersiz anahtar: <code>CompanyId, WorkplaceId, BudgetType, BudgetGroupCode</code>. İlişki: <code>Erp_Company</code>, <code>Erp_Workplace</code>.</p>
+<table>
+  <thead><tr><th>Kolon</th><th>Tip</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>RecId</code></td><td>UdtRecId32</td><td>Grup kimliği. Hesap, masraf yeri ve fiili satır bu kimliğe bağlanır.</td></tr>
+    <tr><td><code>CompanyId</code></td><td>UdtInt32</td><td>Şirket.</td></tr>
+    <tr><td><code>WorkplaceId</code></td><td>UdtInt32</td><td>İş yeri. Boş olabilir.</td></tr>
+    <tr><td><code>BudgetType</code></td><td>UdtInt16</td><td>Grubun bağlı olduğu bütçe tipi.</td></tr>
+    <tr><td><code>BudgetGroupCode</code></td><td>nvarchar(100)</td><td>Grup kodu. Örnek GÇ01, GL14.</td></tr>
+    <tr><td><code>BudgetGroupName</code></td><td>nvarchar(1000)</td><td>Grup adı.</td></tr>
+    <tr><td><code>Explanation</code></td><td>nvarchar(100)</td><td>Açıklama.</td></tr>
+    <tr><td><code>CDType</code></td><td>tinyint</td><td>0 gelir, 1 gider.</td></tr>
+    <tr><td><code>InUse</code></td><td>bit</td><td>Kullanımda.</td></tr>
+    <tr><td><code>IncomeOrderNo</code></td><td>UdtInt32</td><td>Gelir raporundaki sıra.</td></tr>
+    <tr><td><code>ExpenseOrderNo</code></td><td>UdtInt32</td><td>Gider raporundaki sıra.</td></tr>
+  </tbody>
+</table>
+
+<h3>Erp_IncomeBudget — gelir manuel kalemi</h3>
+<p>Benzersiz anahtar: <code>CompanyId, FiscalYear, LineCode, AccountId</code>. <code>AccountId</code> → <code>Erp_GLAccount.RecId</code>.</p>
+<table>
+  <thead><tr><th>Kolon</th><th>Tip</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>FiscalYear</code></td><td>smallint</td><td>Yıl.</td></tr>
+    <tr><td><code>LineCode</code></td><td>nvarchar(100)</td><td>Gelir tablosu satır kodu.</td></tr>
+    <tr><td><code>AccountId</code></td><td>UdtInt32</td><td>Bağlı muhasebe hesabı. Yoksa 0.</td></tr>
+    <tr><td><code>Amount01</code> … <code>Amount12</code></td><td>decimal(28,8)</td><td>Ocak–Aralık manuel tutar. Ekrandaki Manuel Kalemleri Kaydet bu kolonları yazar.</td></tr>
+  </tbody>
+</table>
+
+<h3>Erp_DailyStaffCheckIn — günlük kişi çizelgesi</h3>
+<p>Benzersiz anahtar: <code>CompanyId, DepartmentId, FiscalYear, FiscalMonth</code>. <code>DepartmentId</code> → <code>Erp_Department.RecId</code>.</p>
+<table>
+  <thead><tr><th>Kolon</th><th>Tip</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>FiscalYear</code> / <code>FiscalMonth</code></td><td>smallint / tinyint</td><td>Yıl ve ay. Ay 1–12.</td></tr>
+    <tr><td><code>Day01</code> … <code>Day31</code></td><td>UdtInt32</td><td>O günkü kişi sayısı. Ayda olmayan gün 0 kalır.</td></tr>
+  </tbody>
+</table>
+
+<h3>Erp_BudgetCoverLine — kapak şablonu</h3>
+<p>Benzersiz anahtar: <code>CompanyId, ReportCode, LineCode</code>.</p>
+<table>
+  <thead><tr><th>Kolon</th><th>Tip</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>ReportCode</code></td><td>nvarchar(100)</td><td>Şablonun bağlı olduğu rapor kodu.</td></tr>
+    <tr><td><code>LineCode</code></td><td>nvarchar(100)</td><td>Satır kodu.</td></tr>
+    <tr><td><code>Label</code></td><td>nvarchar(1000)</td><td>Kapakta görünen kalem adı.</td></tr>
+    <tr><td><code>SortOrder</code></td><td>UdtInt32</td><td>Basım sırası.</td></tr>
+    <tr><td><code>Section</code></td><td>nvarchar(100)</td><td>Bölüm.</td></tr>
+    <tr><td><code>Kind</code></td><td>nvarchar(100)</td><td>Satır türü.</td></tr>
+    <tr><td><code>Format</code></td><td>nvarchar(100)</td><td>Sayı biçimi.</td></tr>
+    <tr><td><code>SourceKind</code></td><td>nvarchar(100)</td><td>Değerin geldiği kaynak türü.</td></tr>
+    <tr><td><code>GroupCodes</code></td><td>nvarchar(100)</td><td>Toplanacak grup kodları.</td></tr>
+    <tr><td><code>BudgetSide</code></td><td>nvarchar(100)</td><td>Gelir veya gider tarafı.</td></tr>
+    <tr><td><code>Role</code></td><td>nvarchar(100)</td><td>Formüldeki rol adı.</td></tr>
+    <tr><td><code>Formula</code></td><td>nvarchar(500)</td><td>Ay formülü.</td></tr>
+    <tr><td><code>YearFormula</code></td><td>nvarchar(500)</td><td>Yıl formülü.</td></tr>
+    <tr><td><code>YearRule</code></td><td>nvarchar(100)</td><td>Hangi yılın okunacağı.</td></tr>
+    <tr><td><code>InUse</code></td><td>bit</td><td>Satır kapakta kullanılır.</td></tr>
+  </tbody>
+</table>
+
+<h3>Rapor tanımı — dört tablo</h3>
+<p><code>Erp_BudgetReport</code> benzersiz anahtarı <code>CompanyId, ReportCode</code>. <code>SourceReportId</code> aynı tablodaki başka rapora bakar. Kapak ve icmal, kaynak raporu bu kolonla seçer.</p>
+<table>
+  <thead><tr><th>Kolon</th><th>Tip</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>ReportCode</code> / <code>ReportName</code></td><td>nvarchar(100) / nvarchar(1000)</td><td>Rapor kodu ve adı.</td></tr>
+    <tr><td><code>ReportLevel</code></td><td>tinyint</td><td>Katman. Genel, icmal, kapak.</td></tr>
+    <tr><td><code>SourceReportId</code></td><td>UdtInt32</td><td>Kaynak raporun RecId değeri.</td></tr>
+    <tr><td><code>ShowAccount</code></td><td>bit</td><td>Hesap kırılımı açılsın.</td></tr>
+    <tr><td><code>ShowCostCenter</code></td><td>bit</td><td>Masraf yeri kırılımı açılsın.</td></tr>
+    <tr><td><code>GroupByReportCard</code></td><td>bit</td><td>Rapor kartına göre grupla.</td></tr>
+    <tr><td><code>SortOrder</code></td><td>smallint</td><td>Rapor sırası.</td></tr>
+    <tr><td><code>InUse</code></td><td>bit</td><td>Rapor kullanımda.</td></tr>
+  </tbody>
+</table>
+<p><code>Erp_BudgetReportLine</code> benzersiz anahtarı <code>CompanyId, ReportId, LineCode</code>. <code>ReportId</code> → <code>Erp_BudgetReport.RecId</code>.</p>
+<table>
+  <thead><tr><th>Kolon</th><th>Tip</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>LineCode</code> / <code>Label</code></td><td>nvarchar(100) / nvarchar(1000)</td><td>Satır kodu ve ekrandaki kalem adı.</td></tr>
+    <tr><td><code>SortOrder</code></td><td>smallint</td><td>Satır sırası.</td></tr>
+    <tr><td><code>Section</code></td><td>nvarchar(100)</td><td>Bölüm.</td></tr>
+    <tr><td><code>LineKind</code></td><td>nvarchar(100)</td><td>Normal satır, toplam, başlık.</td></tr>
+    <tr><td><code>ExpandMode</code></td><td>nvarchar(100)</td><td>Hesap veya masraf yerine açılım.</td></tr>
+    <tr><td><code>ValueKind</code></td><td>nvarchar(100)</td><td>Tutar, miktar, oran.</td></tr>
+    <tr><td><code>YearRule</code></td><td>nvarchar(100)</td><td>Yıl kuralı.</td></tr>
+    <tr><td><code>Role</code></td><td>nvarchar(100)</td><td>Formüldeki ad.</td></tr>
+    <tr><td><code>Marker</code></td><td>nvarchar(100)</td><td>Satır işareti.</td></tr>
+    <tr><td><code>IncludeInTotal</code></td><td>bit</td><td>Üst toplama girer.</td></tr>
+    <tr><td><code>InUse</code></td><td>bit</td><td>Satır açık.</td></tr>
+  </tbody>
+</table>
+<p><code>Erp_BudgetReportSource</code> satırın bir kaynağıdır. Dizin <code>LineId, SortOrder</code> tekil değildir. Bir satırın birden fazla kaynağı olabilir. <code>LineId</code> → satır, <code>RefReportId</code> → başka rapor.</p>
+<table>
+  <thead><tr><th>Kolon</th><th>Tip</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>Sign</code></td><td>smallint</td><td>Toplama işareti. Artı veya eksi.</td></tr>
+    <tr><td><code>SourceKind</code></td><td>nvarchar(100)</td><td>Bütçe, fiili, formül veya başka rapor satırı.</td></tr>
+    <tr><td><code>BudgetType</code></td><td>smallint</td><td>Okunacak bütçe tipi.</td></tr>
+    <tr><td><code>CdType</code></td><td>tinyint</td><td>Gelir veya gider tarafı.</td></tr>
+    <tr><td><code>Measure</code></td><td>nvarchar(100)</td><td>Tutar, borç, alacak, miktar.</td></tr>
+    <tr><td><code>AccountPrefix</code></td><td>nvarchar(100)</td><td>Hesap kodu öneki.</td></tr>
+    <tr><td><code>AccountSide</code></td><td>tinyint</td><td>Hesabın borç veya alacak tarafı.</td></tr>
+    <tr><td><code>RefReportId</code> / <code>RefLineCode</code></td><td>UdtInt32 / nvarchar(100)</td><td>Başka raporun satırına referans.</td></tr>
+    <tr><td><code>Formula</code></td><td>nvarchar(100)</td><td>Kısa formül. Uzun formül toplam tablolarındadır.</td></tr>
+  </tbody>
+</table>
+<p><code>Erp_BudgetReportSourceMember</code> benzersiz anahtarı <code>SourceId, MemberKind, MemberCode</code>. <code>MemberKind</code> üyenin türü, <code>MemberCode</code> grup veya hesap kodudur.</p>
+
+<h3>Erp_BudgetReportTotal ve Erp_BudgetReportTotalFormula</h3>
+<p>İkisinin de benzersiz anahtarı <code>CompanyId, Code</code>. <code>Formula</code> tipi <code>nvarchar(max)</code>. Formül tablosunda ek kolon <code>Locked bit</code> vardır. Kilitli formül parametre ekranından ezilmez.</p>
+<table>
+  <thead><tr><th>Kolon</th><th>Tip</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>Code</code> / <code>Name</code></td><td>nvarchar(100) / nvarchar(1000)</td><td>Toplam kodu ve adı.</td></tr>
+    <tr><td><code>Description</code></td><td>nvarchar(1000)</td><td>Açıklama.</td></tr>
+    <tr><td><code>Formula</code></td><td>nvarchar(max)</td><td>Hangi satırların toplanacağı.</td></tr>
+    <tr><td><code>Step</code></td><td>tinyint</td><td>Yalnız toplam tablosunda. Hesaplama basamağı.</td></tr>
+    <tr><td><code>ParentCode</code></td><td>nvarchar(100)</td><td>Yalnız toplam tablosunda. Üst toplam.</td></tr>
+    <tr><td><code>Section</code></td><td>nvarchar(100)</td><td>Bölüm.</td></tr>
+    <tr><td><code>SortOrder</code></td><td>UdtInt32</td><td>Sıra.</td></tr>
+    <tr><td><code>ValueKind</code></td><td>nvarchar(100)</td><td>Yalnız toplam tablosunda.</td></tr>
+    <tr><td><code>YearRule</code></td><td>nvarchar(100)</td><td>Yıl kuralı.</td></tr>
+    <tr><td><code>LineCode</code></td><td>nvarchar(100)</td><td>Izgara satır kodu.</td></tr>
+    <tr><td><code>Locked</code></td><td>bit</td><td>Yalnız formül tablosunda. 1 ise formül kilitlidir.</td></tr>
+  </tbody>
+</table>
+
+<h3>Erp_BudgetActual — fiili küme başlığı</h3>
+<p>Filtreli tekil dizin: <code>CompanyId, FiscalYear</code> ve yalnız <code>IsApproved = 1 AND IsDeleted = 0</code>. Aynı şirket ve yılda bir hazır küme durur. Veri Al eski hazır kümeyi <code>IsDeleted = 1</code> yapar, yeni başlık açar. Bütçe fişlerine (tip 1, 2, 10, 20, 21, 30) yazılmaz.</p>
+<table>
+  <thead><tr><th>Kolon</th><th>Tip</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>BudgetNo</code></td><td>nvarchar(100)</td><td>Küme belge numarası.</td></tr>
+    <tr><td><code>FiscalYear</code></td><td>smallint</td><td>Kümenin yılı.</td></tr>
+    <tr><td><code>StartDate</code> / <code>EndDate</code></td><td>datetime</td><td>Kümenin tarih aralığı.</td></tr>
+    <tr><td><code>WorkplaceId</code></td><td>UdtRecId32</td><td>İş yeri. <code>Erp_Workplace.RecId</code>.</td></tr>
+    <tr><td><code>SpecialCode</code></td><td>nvarchar(100)</td><td>Özel kod.</td></tr>
+    <tr><td><code>IsApproved</code></td><td>bit</td><td>0 küme yazılıyor, 1 hazır. Raporlar 1 olanı okur.</td></tr>
+    <tr><td><code>ApprovedAt</code> / <code>ApprovedBy</code></td><td>datetime / int</td><td>Hazırlayan.</td></tr>
+    <tr><td><code>IsChecked</code> / <code>IsLocked</code> / <code>IsClosed</code> / <code>IsCancelled</code></td><td>bit</td><td>Kontrol, kilit, kapalı, iptal.</td></tr>
+    <tr><td><code>ControlCode</code></td><td>smallint</td><td>Kontrol kodu.</td></tr>
+  </tbody>
+</table>
+
+<h3>Erp_BudgetActualItem — fiili satır</h3>
+<p>Dizin: <code>BudgetActualId, ItemType, FiscalMonth</code>. Kod ve ad kolonları okuma anının kart metnidir. Kart sonradan değişirse satır, küme yenilenmeden değişmez.</p>
+<p><code>ItemType</code> satırın türüdür:</p>
+<table>
+  <thead><tr><th>Değer</th><th>Tür</th><th>Dolu kolonlar</th><th>Kaynak</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Fatura tonajı</td><td>Quantity, Amount, UnitPrice, CurrentAccountId</td><td><code>Erp_Invoice.UD_Kilo</code> ve <code>SubTotal</code>. Fiş tipi 138, özel kod Laundry.</td></tr>
+    <tr><td>2</td><td>Gelir yevmiyesi</td><td>Debit, Credit, AccountId, CDType=0, ReceiptNo</td><td><code>Erp_GLReceiptItem</code>. Tutar alacak eksi borç.</td></tr>
+    <tr><td><code>3</code></td><td>Gider yevmiyesi</td><td>Debit, Credit, AccountId, CostCenterId, ProjectId, CDType=1</td><td>Yevmiye. Tutar borç eksi alacak. Grup önce masraf yerinden, yoksa hesaptan.</td></tr>
+    <tr><td>4</td><td>Döviz kuru</td><td>ForexId, ForexRate, ForexDebit, ForexCredit</td><td>Aylık ortalama kur.</td></tr>
+    <tr><td>5</td><td>İrsaliye tonajı</td><td>Quantity, Amount, CurrentAccountId, CategoryId</td><td><code>Erp_InventoryReceiptItem.UD_KG</code> ve <code>ItemTotal</code>. Fiş tipi 125.</td></tr>
+    <tr><td>6</td><td>Sabit kıymet</td><td>Amount, Debit, InventoryId, AccountId, ProjectId, CDType=1</td><td>Dönem amortismanı. Gider yevmiyesine eklenmez.</td></tr>
+  </tbody>
+</table>
+<table>
+  <thead><tr><th>Kolon</th><th>Tip</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>BudgetActualId</code></td><td>UdtRecId</td><td>Başlık.</td></tr>
+    <tr><td><code>ItemOrderNo</code></td><td>UdtInt32</td><td>Küme içi sıra.</td></tr>
+    <tr><td><code>ItemType</code></td><td>smallint</td><td>Yukarıdaki tür.</td></tr>
+    <tr><td><code>FiscalMonth</code></td><td>tinyint</td><td>Ay.</td></tr>
+    <tr><td><code>CDType</code></td><td>tinyint</td><td>0 gelir, 1 gider.</td></tr>
+    <tr><td><code>AccountId</code></td><td>UdtRecId32</td><td>Muhasebe hesabı.</td></tr>
+    <tr><td><code>ItemId</code></td><td>UdtRecId</td><td>Çekirdek bütçe satırında hesap burada durabilir. Okuma <code>COALESCE(NULLIF(ItemId,0), AccountId)</code> ile yapılır.</td></tr>
+    <tr><td><code>AccountCode</code> / <code>AccountName</code></td><td>nvarchar(100) / nvarchar(1000)</td><td>Okuma anındaki hesap metni.</td></tr>
+    <tr><td><code>CostCenterId</code> / kod / ad</td><td>UdtRecId32 / nvarchar</td><td>Masraf yeri kopyası.</td></tr>
+    <tr><td><code>ProjectId</code> / <code>ProjectCode</code></td><td>UdtRecId32 / nvarchar(100)</td><td>Proje.</td></tr>
+    <tr><td><code>DepartmentId</code></td><td>UdtRecId32</td><td>Departman.</td></tr>
+    <tr><td><code>CurrentAccountId</code></td><td>UdtRecId</td><td>Cari. Tonaj satırında.</td></tr>
+    <tr><td><code>ServiceCardId</code> / kod / ad</td><td>UdtRecId / nvarchar</td><td>Hizmet kartı kopyası.</td></tr>
+    <tr><td><code>InventoryId</code></td><td>UdtRecId</td><td>Sabit kıymet kartı. Tür 6.</td></tr>
+    <tr><td><code>CategoryId</code></td><td>UdtInt32</td><td>İrsaliye kategori kartı. Tür 5.</td></tr>
+    <tr><td><code>ForexId</code> / <code>ForexRate</code></td><td>UdtRecId32 / decimal(28,8)</td><td>Döviz ve kur.</td></tr>
+    <tr><td><code>BudgetGroupId</code> / kod / ad</td><td>UdtRecId32 / nvarchar</td><td>Satırın ana grubu.</td></tr>
+    <tr><td><code>AccountGroupCode</code></td><td>nvarchar(100)</td><td>Hesabın kendi grup kodu. Giderde masraf yeri grubundan ayrı tutulur.</td></tr>
+    <tr><td><code>BudgetReportId</code></td><td>UdtRecId32</td><td>Hizmet veya masraf yerinin rapor kartı. Hedef yine ana grup tablosudur.</td></tr>
+    <tr><td><code>Quantity</code> / <code>UnitId</code> / <code>UnitPrice</code> / <code>Amount</code></td><td>decimal(28,8) / UdtRecId32</td><td>Miktar, birim seti, birim fiyat, tutar. Birim fiyat = tutar / miktar.</td></tr>
+    <tr><td><code>Pax</code></td><td>UdtInt32</td><td>Kişi sayısı.</td></tr>
+    <tr><td><code>Debit</code> / <code>Credit</code></td><td>decimal(28,8)</td><td>Yevmiye borç ve alacak.</td></tr>
+    <tr><td><code>ForexDebit</code> / <code>ForexCredit</code></td><td>decimal(28,8)</td><td>Döviz borç ve alacak.</td></tr>
+    <tr><td><code>ReceiptNo</code></td><td>nvarchar(100)</td><td>Kaynak fiş numarası.</td></tr>
+  </tbody>
+</table>
+
+<h3>Erp_BudgetActualClose — dönem kapanışı</h3>
+<p>Başlık, fiili başlığın kopyasıdır. Ek kolonlar kapanışı anlatır. Benzersiz anahtar <code>CompanyId, FiscalYear, FiscalMonth, VersionNo</code>. Aynı ayın güncel sürümü için ikinci tekil dizin <code>CompanyId, FiscalYear, FiscalMonth</code> ve <code>IsCurrent = 1</code>. Yeni kapanış eskisini silmez. Eskinin <code>IsCurrent</code> değeri 0 olur. <code>SourceActualId</code> canlı kümeye yabancı anahtar değildir. Veri Al canlı kümeyi sildiği için bağ kopabilir.</p>
+<table>
+  <thead><tr><th>Kolon</th><th>Tip</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>FiscalMonth</code></td><td>tinyint</td><td>Kapanan son ay. Satırlar 1’den bu aya kadardır.</td></tr>
+    <tr><td><code>VersionNo</code></td><td>smallint</td><td>1’den başlayan sürüm.</td></tr>
+    <tr><td><code>IsCurrent</code></td><td>bit</td><td>Bu ayın güncel arşivi.</td></tr>
+    <tr><td><code>ClosedAt</code> / <code>ClosedBy</code></td><td>datetime / int</td><td>Kapanışı yapan.</td></tr>
+    <tr><td><code>ArchiveTime</code></td><td>datetime</td><td>Arşiv zamanı.</td></tr>
+    <tr><td><code>ArchiveComputer</code></td><td>nvarchar(1000)</td><td>Arşivin alındığı bilgisayar.</td></tr>
+    <tr><td><code>ArchiveUserId</code></td><td>UdtInt32</td><td>Arşivi yazan kullanıcı.</td></tr>
+    <tr><td><code>SourceActualId</code></td><td>UdtRecId</td><td>Kopyalanan canlı küme.</td></tr>
+    <tr><td><code>Note</code></td><td>nvarchar(100)</td><td>Kullanıcının kapanış notu.</td></tr>
+  </tbody>
+</table>
+<p><code>Erp_BudgetActualCloseItem</code> fiili satırın aynı kolonlarını taşır. İki ek kolon vardır: <code>CloseId</code> başlık, <code>SourceItemId</code> kopyalanan fiili satır. Karşılaştırma raporu ayrı tablo tutmaz, bu satırları okur.</p>
+
+<h2 id="ek" class="chapter">4. Standart tablolara eklenen kolonlar</h2>
+<p>Bu kolonlar Live’ın kendi tablosuna modül şemasıyla eklenir. Tablonun diğer kolonları Live kurulumuyla gelir. Burada yalnız modülün eklediği kolon ve modülün o tabloda kullandığı standart kolonlar yazılıdır.</p>
+
+<h3>Erp_Budget — bütçe fiş başlığı</h3>
+<p>Ek kolon:</p>
+<table>
+  <thead><tr><th>Kolon</th><th>Tip</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>CDType</code></td><td>tinyint</td><td>Fişin tarafı. 0 gelir, 1 gider. Gelir listesi gelir veya boş tarafı, gider listesi gider veya boş tarafı alır.</td></tr>
+  </tbody>
+</table>
+<p>Modülün okuduğu standart kolonlar: <code>RecId</code>, <code>CompanyId</code>, <code>BudgetNo</code>, <code>BudgetType</code>, <code>StartDate</code>, <code>EndDate</code>, <code>Explanation</code>, <code>IsDeleted</code>. Ay, <code>StartDate</code> ayından çıkar. Muhasebe bütçesi <code>BudgetType = 2</code>.</p>
+
+<h3>Erp_BudgetItem — bütçe fiş satırı</h3>
+<p>Ek kolonlar. <code>DepartmentId</code> için yabancı anahtar <code>Erp_Department.RecId</code>.</p>
+<table>
+  <thead><tr><th>Kolon</th><th>Tip</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>DepartmentId</code></td><td>UdtInt32</td><td>Satırın departmanı. Satır anahtarına girer.</td></tr>
+    <tr><td><code>Pax</code></td><td>UdtInt32</td><td>Bütçe kişi sayısı. Doluysa satır kişi satırı sayılır, tutar satırından ayrı tutulur.</td></tr>
+    <tr><td><code>ActualPax</code></td><td>UdtInt32</td><td>Fiili kişi sayısı.</td></tr>
+    <tr><td><code>CDType</code></td><td>tinyint</td><td>Satır tarafı. Başlıktaki tarafla birlikte okunur.</td></tr>
+  </tbody>
+</table>
+<p>Okunan standart kolonlar: <code>BudgetId</code>, <code>AccountId</code>, <code>ItemId</code>, <code>CostCenterId</code>, <code>ProjectId</code>, <code>Amount</code>, <code>StartDate</code>, <code>Explanation</code>, <code>IsDeleted</code>. İsteğe bağlı kullanıcı alanı <code>UD_ProjectCode</code> kolon duruyorsa proje kodu boşsa devreye girer.</p>
+
+<h3>Erp_GLAccount — hesap kartı</h3>
+<table>
+  <thead><tr><th>Kolon</th><th>Tip</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>BudgetGroupId</code></td><td>UdtInt32</td><td>Hesabın bütçe ana grubu. Yabancı anahtar <code>Erp_BudgetMainGroup.RecId</code>. Boş veya 0 ise hesap gider kart listesine girmez. Gelir fiili grubu bu kolonla bulunur.</td></tr>
+  </tbody>
+</table>
+<p>Okunan standart kolonlar: <code>RecId</code>, <code>CompanyId</code>, <code>AccountCode</code>, <code>AccountName</code>, <code>IsDeleted</code>.</p>
+
+<h3>Erp_CostCenter — masraf yeri</h3>
+<table>
+  <thead><tr><th>Kolon</th><th>Tip</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>BudgetGroupId</code></td><td>UdtInt32</td><td>Masraf yerinin ana grubu. Gider fiili, grup için önce bunu, boşsa hesabın grubunu kullanır.</td></tr>
+    <tr><td><code>BudgetReportId</code></td><td>UdtInt32</td><td>Bütçe rapor kartı. Yabancı anahtar yine <code>Erp_BudgetMainGroup.RecId</code>. Rapor kırılımında kullanılır.</td></tr>
+  </tbody>
+</table>
+<p>Okunan standart kolonlar: <code>RecId</code>, <code>CompanyId</code>, <code>CostCenterCode</code>, <code>CostCenterName</code>, <code>IsDeleted</code>.</p>
+
+<h3>Erp_Project — proje</h3>
+<table>
+  <thead><tr><th>Kolon</th><th>Tip</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>BudgetReportId</code></td><td>UdtInt32</td><td>Projenin rapor kartı. Hedef ana grup tablosudur.</td></tr>
+  </tbody>
+</table>
+<p>Okunan standart kolonlar: <code>RecId</code>, <code>CompanyId</code>, <code>ProjectCode</code>, <code>ProjectName</code>, <code>IsDeleted</code>. Gider Excel aktarımı proje kodunu bu kartla eşler.</p>
+
+<h3>Erp_Service — hizmet kartı</h3>
+<table>
+  <thead><tr><th>Kolon</th><th>Tip</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>BudgetReportId</code></td><td>UdtInt32</td><td>Hizmetin rapor kartı. Tonaj fiili satırına yazılır.</td></tr>
+  </tbody>
+</table>
+<p>Okunan standart kolonlar: <code>RecId</code>, <code>ServiceCode</code>, <code>ServiceName</code>, özel kod. Satış tonaj listesi özel kodu parametredeki değerle, boşsa <code>Bütçe</code> ile süzer.</p>
+
+<h3>Erp_Department — departman</h3>
+<table>
+  <thead><tr><th>Kolon</th><th>Tip</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>ProjectId</code></td><td>UdtInt32</td><td>Departmanın projesi. Yabancı anahtar <code>Erp_Project.RecId</code>. Kişi çizelgesi ve bütçe satırı departmanı buradan ayırır.</td></tr>
+  </tbody>
+</table>
+
+<h3>Meta_Forex — döviz</h3>
+<table>
+  <thead><tr><th>Kolon</th><th>Tip</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>BudgetInUse</code></td><td>bit</td><td>1 ise döviz kur bütçesi ve fiili kur satırı bu kartı kullanır. 0 olan döviz bütçe ızgarasına gelmez.</td></tr>
+  </tbody>
+</table>
+<p>Okunan standart kolonlar: <code>RecId</code>, <code>ForexCode</code>, <code>ForexName</code>, <code>InUse</code>, <code>IsDeleted</code>.</p>
+
+<h2 id="ud" class="chapter">5. Okunan kullanıcı tanımlı alanlar</h2>
+<div class="warn">
+  Bu kolonlar modül şemasında yaratılmaz. Live’da kullanıcı tanımlı alan olarak ilgili şirketin veritabanında durur. Kolon yoksa modül o okumayı 0 kabul eder veya sabit kıymette bir sonraki eşleme yoluna düşer. Tip, müşteri tanımına göredir. Aşağıdaki tip, kodun beklediği kullanımdır.
+</div>
+<table>
+  <thead><tr><th>Tablo</th><th>Kolon</th><th>Beklenen kullanım</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>Erp_GLAccount</code></td><td><code>UD_ButceEtiket</code></td><td>bigint</td><td>Hesabın bütçe etiketi. Değer <code>Meta_DataFieldValue.RecId</code> kimliğidir. Etiket kodu <code>CodeValue</code>, adı <code>Explanation</code> kolonundadır. Alan tanımı <code>Meta_DataField</code> satırındadır: tablo <code>Erp_GLAccount</code>, alan adı <code>UD_ButceEtiket</code>. Kolon yoksa hesap kartında etiket kolonları gizlenir.</td></tr>
+    <tr><td><code>Erp_GLAccount</code></td><td><code>UD_Project</code></td><td>metin</td><td>Sabit kıymet gider hesabındaki proje kodu. <code>Erp_Project.ProjectCode</code> ile eşlenir. Kolon yoksa kıymet kartındaki kullanım yerine bakılır.</td></tr>
+    <tr><td><code>Erp_BudgetItem</code></td><td><code>UD_ProjectCode</code></td><td>nvarchar</td><td>Satırda proje kartı boşsa yedek proje kodu. Sabit kıymet ve gelir tablosu okumasında kullanılır.</td></tr>
+    <tr><td><code>Erp_Invoice</code></td><td><code>UD_Kilo</code></td><td>sayı</td><td>Fatura başlığındaki kilogram. Fiili tonaj tür 1. Kolon yoksa miktar 0 yazılır ve arşiv aktarımı fatura parçasını reddeder.</td></tr>
+    <tr><td><code>Erp_Invoice</code></td><td><code>UD_Beyan</code></td><td>metin</td><td>Beyan. Boş veya Temiz ise Temiz sayılır. Tonaj raporunda kirli beyan ayrılır.</td></tr>
+    <tr><td><code>Erp_Invoice</code></td><td><code>UD_Bedelsiz</code></td><td>sayı</td><td>Bedelsiz kilogram. Sözleşme bedelsizinde temiz tondan düşülür.</td></tr>
+    <tr><td><code>Erp_InventoryReceiptItem</code></td><td><code>UD_KG</code></td><td>sayı</td><td>İrsaliye satırı kilogramı. Fiili tür 5. Parametredeki fatura satırı kg kolonu da öndeğer olarak bu addır. Kolon yoksa arşiv aktarımı irsaliye parçasını reddeder.</td></tr>
+    <tr><td><code>Erp_Inventory</code></td><td><code>UD_KullanimYeri</code></td><td>metin</td><td>Sabit kıymetin kullanım yeri. Proje adı ile eşlenir. Hesapta <code>UD_Project</code> varsa bu yola girilmez.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="ortak">6. Okunan ortak Live tabloları</h2>
+<p>Bu tablolara modül kolon eklemez. Fiili küme ve raporlar standart kolonlarını okur.</p>
+<table>
+  <thead><tr><th>Tablo</th><th>Okunan kolonlar</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>Erp_Company</code></td><td><code>RecId</code></td><td>Bütün modül tablolarının şirket bağı.</td></tr>
+    <tr><td><code>Erp_Workplace</code></td><td><code>RecId</code></td><td>Ana grup ve fiili başlığının iş yeri.</td></tr>
+    <tr><td><code>Erp_CurrentAccount</code></td><td><code>RecId</code>, <code>CompanyId</code>, ticari grup</td><td>Fatura ve irsaliye tonajının carisi. Excel gelir aktarımında cari kodu eşlenir.</td></tr>
+    <tr><td><code>Erp_Invoice</code></td><td><code>ReceiptDate</code>, <code>ReceiptType</code>, <code>ReceiptNo</code>, <code>SpecialCode</code>, <code>CurrentAccountId</code>, <code>SubTotal</code>, <code>IsApproved</code>, <code>IsCancelled</code>, <code>IsDeleted</code>, <code>UD_Kilo</code></td><td>Fatura tonajı. Tip 138 ve özel kod Laundry.</td></tr>
+    <tr><td><code>Erp_InventoryReceipt</code></td><td><code>ReceiptDate</code>, <code>ReceiptType</code>, <code>ReceiptNo</code>, <code>SpecialCode</code>, <code>CurrentAccountId</code>, onay ve silinme</td><td>İrsaliye başlığı. Tip 125, özel kod dolu.</td></tr>
+    <tr><td><code>Erp_InventoryReceiptItem</code></td><td><code>InventoryReceiptId</code>, <code>InventoryId</code>, <code>ItemTotal</code>, <code>UD_KG</code>, silinme, iptal</td><td>İrsaliye satır tonajı.</td></tr>
+    <tr><td><code>Erp_Inventory</code></td><td><code>RecId</code>, <code>CategoryId</code>, <code>UD_KullanimYeri</code></td><td>Malzeme kategorisi ve sabit kıymet kullanım yeri.</td></tr>
+    <tr><td><code>Erp_Category</code></td><td><code>RecId</code></td><td>İrsaliye satırının kategori kimliği.</td></tr>
+    <tr><td><code>Erp_GLReceipt</code></td><td><code>RecId</code>, <code>CompanyId</code>, <code>ReceiptNo</code></td><td>Yevmiye başlığı.</td></tr>
+    <tr><td><code>Erp_GLReceiptItem</code></td><td><code>GLReceiptId</code>, <code>AccountId</code>, <code>CostCenterId</code>, <code>ProjectId</code>, <code>ReceiptDate</code>, <code>Debit</code>, <code>Credit</code></td><td>Gelir ve gider fiili. Gelir 6 ile başlayan hesap, gider parametredeki 7xx önekleri.</td></tr>
+    <tr><td><code>Meta_UnitSet</code></td><td><code>RecId</code></td><td>Fiili satırdaki birim. <code>Erp_BudgetActualItem.UnitId</code>.</td></tr>
+    <tr><td><code>Meta_DataField</code></td><td><code>RecId</code>, <code>TableName</code>, <code>FieldName</code></td><td>Etiket alanının tanımı.</td></tr>
+    <tr><td><code>Meta_DataFieldValue</code></td><td><code>RecId</code>, <code>FieldId</code>, <code>CodeValue</code>, <code>Explanation</code></td><td>Etiket kodu ve adı.</td></tr>
+    <tr><td><code>Erp_Parameter</code></td><td>modül 3035 satırları</td><td>Çalışma yılı, hesap önekleri, fiş serisi, tonaj fiş tipi, kg kolon adı, renk ve formül parametreleri. Yeni tablo değildir. Satır anahtarı parametre numarasıdır.</td></tr>
+  </tbody>
+</table>
+
+<h3>Erp_Parameter içinde tutulan bütçe değerleri</h3>
+<p>Grup 3035. Değer metin olarak durur. Aşağıdaki numaralar kodda sabittir.</p>
+<table>
+  <thead><tr><th>No</th><th>Ad</th><th>Öndeğer</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Bütçe kontrolü</td><td>kapalı</td><td>Bütçe kontrolünün açık olup olmadığı.</td></tr>
+    <tr><td>4</td><td>Gider hesap önekleri</td><td><code>710,720,730,740,750,760,770,780,790</code></td><td>Gider bütçesi ve gider fiili süzgeci.</td></tr>
+    <tr><td>5</td><td>Gelir hesap öneki</td><td><code>6</code></td><td>Gelir hesap ve gelir fiili süzgeci.</td></tr>
+    <tr><td>6</td><td>Fatura tonaj fiş tipi</td><td>138</td><td><code>Erp_Invoice.ReceiptType</code> süzgeci.</td></tr>
+    <tr><td>7</td><td>Cari ticari grup</td><td>1</td><td>Tonaj carisi.</td></tr>
+    <tr><td>8</td><td>Satış hizmet özel kodu</td><td>Bütçe</td><td>Hizmet kartı süzgeci.</td></tr>
+    <tr><td>9</td><td>Fatura kg kolonu</td><td><code>UD_KG</code></td><td>Satır kilogramının okunduğu kolon adı.</td></tr>
+    <tr><td>10</td><td>Gelir fiş serisi</td><td><code>GL00#####</code></td><td><code>#</code> yıl ve ayın yeridir.</td></tr>
+    <tr><td>11</td><td>Gider fiş serisi</td><td><code>GD00####</code></td><td>Gider bütçe fiş numarası.</td></tr>
+    <tr><td>12 / 13</td><td>Fiili tonaj hizmeti ve birimi</td><td>boş / 0</td><td>Tonaj satırının yazılacağı hizmet ve birim.</td></tr>
+    <tr><td>14–24</td><td>Diğer fiş serileri</td><td>tip kataloğu</td><td>Satış, personel, döviz, fiili, sabit kıymet seri başlangıcı.</td></tr>
+    <tr><td>26</td><td>Çalışma yılı</td><td>0</td><td>0 ise bugünün yılı.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="kod">7. Kod değerleri</h2>
+<table>
+  <thead><tr><th>Yer</th><th>Değer</th><th>Anlam</th></tr></thead>
+  <tbody>
+    <tr><td><code>Erp_Budget.BudgetType</code></td><td>1</td><td>Satış bütçesi.</td></tr>
+    <tr><td></td><td>2</td><td>Muhasebe bütçesi. Gelir GL, gider GD fişleri.</td></tr>
+    <tr><td></td><td>5</td><td>Personel bütçesi. Numara yyyyAA. Tutar ve kişi aynı satırda.</td></tr>
+    <tr><td></td><td>10</td><td>Döviz kuru bütçesi.</td></tr>
+    <tr><td></td><td>20</td><td>Muhasebe fiili tipi. Gelir ve gider aynı tiptedir, taraf önek ve CDType ile ayrılır.</td></tr>
+    <tr><td></td><td>21</td><td>Satış fiili.</td></tr>
+    <tr><td></td><td>30</td><td>Döviz fiili.</td></tr>
+    <tr><td></td><td>33</td><td>Sabit kıymet bütçesi. Numara SKB0yyyyMM.</td></tr>
+    <tr><td></td><td>99</td><td>Diğer.</td></tr>
+    <tr><td></td><td>133</td><td>Sabit kıymet önceki yıl. Yalnız fiş serisi parametresi 23. Bütçe tipi listesine yazılmaz.</td></tr>
+    <tr><td><code>CDType</code></td><td>0 / 1</td><td>Gelir / gider. Başlık, satır, ana grup ve fiili satırda aynı anlam.</td></tr>
+    <tr><td><code>Erp_BudgetActual.IsApproved</code></td><td>0 / 1</td><td>Yazılıyor / hazır. Hazır ve silinmemiş kayıt şirket yılda tektir.</td></tr>
+    <tr><td><code>IsDeleted</code></td><td>0 / 1</td><td>Duruyor / silinmiş. Silinen satır rapora girmez.</td></tr>
+  </tbody>
+</table>
+
+<div class="footer">
+  Bütçe Yönetimi teknik tablo dokümanı. Kolon listesi şema 1.0.22 ve fiili kurulum betiklerindedir.
+  Live standart tablolarının burada yazılmayan kolonları ürün şemasındadır. Bu doküman o kolonları yeniden tanımlamaz.
+  <code>UD_</code> kolonları müşteri tanımıdır. Eksik kolon modül kurulumunu durdurmaz. İlgili fiili parça 0 kalır veya arşiv aktarımı o parçayı reddeder.
+</div>
+
+</body>
+</html>

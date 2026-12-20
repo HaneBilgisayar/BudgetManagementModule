@@ -13,11 +13,7 @@ Kaynak:
 BudgetManagementModule\bin\Release\net6.0-windows\BudgetManagementModule.dll
 ```
 
-Hedef:
-
-```
-E:\SENTEZ\Erp\OZGORKEY\2026\BudgetManagementModule.dll
-```
+Hedef, proje kökündeki `tools/live-dll-target.txt` dosyasının ilk boş olmayan satırıdır. Dosya yoksa veya satır boşsa kopyalama.
 
 - Kopyadan önce `dotnet build` Release çalıştır. Kaynak DLL son değişiklikten eskiyse kopyalama.
 - Live açıksa ve dosya kilitliyse hedefi `BudgetManagementModule.dll.bak` yap, kopyala, bak dosyasını silmeye çalış.

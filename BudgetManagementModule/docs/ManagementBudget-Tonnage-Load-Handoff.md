@@ -1,6 +1,6 @@
 # İş emri — Fiili tonajın iki kaynağı
 
-Bu dosyanın yerini `ManagementBudget-Actual-Load-Handoff.md` aldı. Tutar, birim fiyat, şema 1.0.9 ve güncel yükleme sırası oradadır.
+Bu dosyanın yerini `ManagementBudget-Actual-Load-Handoff.md` aldı. Tutar, birim fiyat ve güncel yükleme sırası oradadır. Şema damgası `../../docs/Sema-Surum-Tablosu.md` içindedir.
 
 **Hedef proje:** ManagementBudget  
 **Kaynak:** Sentez Live ERP, `E:\SENTEZ\ExtarnalModule\BudgetManagementModule`  
