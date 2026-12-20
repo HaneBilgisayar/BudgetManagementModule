@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using BudgetManagementModule.Common;
 using BudgetManagementModule.Services;
 using ClosedXML.Excel;
@@ -48,15 +49,12 @@ namespace BudgetManagementModule.PresentationModels
         readonly Dictionary<int, string> _groupNames = new Dictionary<int, string>();
         readonly Dictionary<int, string> _reportCodes = new Dictionary<int, string>();
         readonly Dictionary<int, string> _reportNames = new Dictionary<int, string>();
+        readonly HashSet<string> _boundGrids = new HashSet<string>();
         bool _wired;
         bool _filling;
         bool _loading;
-        bool _viewLoaded;
-        bool _skipOpenReInit;
+        bool _openReInitPending;
         bool _lookupsReady;
-        bool _expenseBound;
-        bool _incomeBound;
-        bool _costBound;
         bool _detailLayout;
 
         public DataView ExpenseView => _expense?.DefaultView;
@@ -113,22 +111,35 @@ namespace BudgetManagementModule.PresentationModels
             PmTitle = Text(ExpenseAccountControlEngine.Menu);
             RestoreLayouts();
             WireGrids();
-            LoadRows(true);
-            _viewLoaded = true;
-            _skipOpenReInit = true;
+            if (_expense == null)
+                LoadRows(true);
+            else
+                BindLoadedGrids();
+            _openReInitPending = true;
+            ClearOpenReInitLater();
         }
 
         public override void ReInit()
         {
             base.ReInit();
-            if (!_viewLoaded)
-                return;
-            if (_skipOpenReInit)
+            if (_openReInitPending)
             {
-                _skipOpenReInit = false;
+                _openReInitPending = false;
                 return;
             }
             LoadRows(true);
+        }
+
+        void ClearOpenReInitLater()
+        {
+            DispatcherObject view = ActiveViewControl as DispatcherObject;
+            Dispatcher dispatcher = view != null ? view.Dispatcher : Application.Current?.Dispatcher;
+            if (dispatcher == null)
+            {
+                _openReInitPending = false;
+                return;
+            }
+            dispatcher.BeginInvoke(new Action(() => _openReInitPending = false), DispatcherPriority.Background);
         }
 
         void RestoreLayouts()
@@ -199,9 +210,7 @@ namespace BudgetManagementModule.PresentationModels
             LiveGridControl grid = sender as LiveGridControl;
             if (grid == null)
                 return;
-            ContextMenu menu = grid.ContextMenu;
-            if (menu == null)
-                return;
+            ContextMenu menu = EnsureContextMenu(grid);
             EnsureMenuItem(menu, Text("Öndeğer"), () => RestoreDefault(grid));
             EnsureMenuItem(menu, Text("Hesap Kartı") + " (Shift+F9)", () => OpenAccount(grid, false));
             EnsureMenuItem(menu, Text("Hesap Kartı Ekstresi") + " (Ctrl+E)", () => OpenAccount(grid, true));
@@ -212,10 +221,17 @@ namespace BudgetManagementModule.PresentationModels
             LiveGridControl grid = sender as LiveGridControl;
             if (grid == null)
                 return;
-            ContextMenu menu = grid.ContextMenu;
-            if (menu == null)
-                return;
+            ContextMenu menu = EnsureContextMenu(grid);
             EnsureMenuItem(menu, Text("Öndeğer"), () => RestoreDefault(grid));
+        }
+
+        static ContextMenu EnsureContextMenu(LiveGridControl grid)
+        {
+            if (grid.ContextMenu != null)
+                return grid.ContextMenu;
+            ContextMenu menu = new ContextMenu();
+            grid.ContextMenu = menu;
+            return menu;
         }
 
         static void EnsureMenuItem(ContextMenu menu, string header, Action action)
@@ -327,12 +343,12 @@ namespace BudgetManagementModule.PresentationModels
             {
                 bool lookups = refreshLookups || !_lookupsReady;
                 ExpenseAccountControlEngine.ScreenLoad screen = ExpenseAccountControlEngine.LoadScreen(BudgetDb.CompanyId, lookups);
-                _cost = screen.CostCenterRows;
+                _cost = screen.CostCenters;
                 if (lookups)
                     FillLookups(screen);
                 _expense = screen.Accounts;
-                _expenseCost = screen.CostCenters;
-                _expenseProject = screen.Projects;
+                _expenseCost = screen.CostCenterLinks;
+                _expenseProject = screen.ProjectLinks;
                 _expenseReflect = screen.Reflections;
                 _income = screen.Income;
                 _expense.AcceptChanges();
@@ -361,6 +377,11 @@ namespace BudgetManagementModule.PresentationModels
             OnPropertyChanged(nameof(IncomeView));
             OnPropertyChanged(nameof(CostView));
             WireGrids();
+            BindLoadedGrids();
+        }
+
+        void BindLoadedGrids()
+        {
             BindLookups(ExpenseGrid);
             BindLookups(IncomeGrid);
             BindLookups(CostGrid);
@@ -394,6 +415,8 @@ namespace BudgetManagementModule.PresentationModels
                     e.Row["ReportCardCode"] = NameOf(_reportCodes, id);
                     e.Row["ReportCardName"] = NameOf(_reportNames, id);
                 }
+                if (e.Column.ColumnName == "BudgetGroupId" || e.Column.ColumnName == "BudgetReportId" || e.Column.ColumnName == "CostCenterId" || e.Column.ColumnName == "ProjectId")
+                    ExpenseAccountControlEngine.RefreshStatus(e.Row);
             }
             finally
             {
@@ -416,9 +439,7 @@ namespace BudgetManagementModule.PresentationModels
             ReplaceLookup(GroupList, GroupLookup(screen.BudgetGroups, _groupCodes, _groupNames));
             ReplaceLookup(ReportList, GroupLookup(screen.ReportCards, _reportCodes, _reportNames));
             _lookupsReady = true;
-            _expenseBound = false;
-            _incomeBound = false;
-            _costBound = false;
+            _boundGrids.Clear();
         }
 
         static DataTable GroupLookup(DataTable groups, Dictionary<int, string> codes, Dictionary<int, string> names)
@@ -451,10 +472,7 @@ namespace BudgetManagementModule.PresentationModels
 
         static DataTable CostCenterLookup(DataTable centers)
         {
-            DataTable table = new DataTable("Lookup");
-            table.Columns.Add("RecId", typeof(int));
-            table.Columns.Add("Display", typeof(string));
-            table.Rows.Add(0, "");
+            DataTable table = EmptyLookup();
             if (centers == null || !centers.Columns.Contains("CostCenterId"))
                 return table;
             foreach (DataRow row in centers.Rows)
@@ -479,30 +497,18 @@ namespace BudgetManagementModule.PresentationModels
             if (grid == null)
                 return;
             grid.ItemsSource = gridName == ExpenseGrid ? ExpenseView : gridName == IncomeGrid ? IncomeView : CostView;
-            if (GridBound(gridName))
-            {
-                if (grid.View is TableView boundView)
-                    boundView.AllowEditing = true;
-                return;
-            }
+            bool bound = _boundGrids.Contains(gridName);
             foreach (GridColumn column in grid.Columns)
             {
                 if (column == null)
                     continue;
-                if (column.FieldName == "Missing" || column.FieldName == "AccountId" || column.FieldName == "CostCenterCount" || column.FieldName == "ProjectCount" || column.FieldName == "CostDimensionId" || column.FieldName == "ProjectDimensionId" || column.FieldName == "CostCenterId" && gridName == CostGrid)
+                if (!bound && HiddenColumn(column.FieldName, gridName))
                     column.Visible = false;
-                string lookup = null;
-                if (column.FieldName == "CostCenterId" && gridName == ExpenseGrid)
-                    lookup = CostCenterList;
-                else if (column.FieldName == "ProjectId")
-                    lookup = ProjectList;
-                else if (column.FieldName == "BudgetGroupId")
-                    lookup = GroupList;
-                else if (column.FieldName == "BudgetReportId")
-                    lookup = ReportList;
+                string lookup = LookupName(column.FieldName, gridName);
                 if (lookup == null)
                     continue;
-                column.ReadOnly = false;
+                if (!bound)
+                    column.ReadOnly = false;
                 ComboBoxEditSettings combo = column.EditSettings as ComboBoxEditSettings ?? new ComboBoxEditSettings();
                 combo.IsTextEditable = false;
                 combo.DisplayMember = "Display";
@@ -512,26 +518,26 @@ namespace BudgetManagementModule.PresentationModels
             }
             if (grid.View is TableView view)
                 view.AllowEditing = true;
-            MarkBound(gridName, grid.Columns.Count > 0);
+            if (!bound && grid.Columns.Count > 0)
+                _boundGrids.Add(gridName);
         }
 
-        bool GridBound(string gridName)
+        static bool HiddenColumn(string fieldName, string gridName)
         {
-            if (gridName == ExpenseGrid)
-                return _expenseBound;
-            if (gridName == IncomeGrid)
-                return _incomeBound;
-            return _costBound;
+            return fieldName == "Missing" || fieldName == "AccountId" || fieldName == "CostCenterCount" || fieldName == "ProjectCount" || fieldName == "CostDimensionId" || fieldName == "ProjectDimensionId" || fieldName == "Reflected" || fieldName == "CostCenterId" && gridName == CostGrid;
         }
 
-        void MarkBound(string gridName, bool bound)
+        static string LookupName(string fieldName, string gridName)
         {
-            if (gridName == ExpenseGrid)
-                _expenseBound = bound;
-            else if (gridName == IncomeGrid)
-                _incomeBound = bound;
-            else
-                _costBound = bound;
+            if (fieldName == "CostCenterId" && gridName == ExpenseGrid)
+                return CostCenterList;
+            if (fieldName == "ProjectId")
+                return ProjectList;
+            if (fieldName == "BudgetGroupId")
+                return GroupList;
+            if (fieldName == "BudgetReportId")
+                return ReportList;
+            return null;
         }
 
         void SaveRows()
@@ -539,17 +545,23 @@ namespace BudgetManagementModule.PresentationModels
             FCtrl<LiveGridControl>(ExpenseGrid)?.View?.CommitEditing();
             FCtrl<LiveGridControl>(IncomeGrid)?.View?.CommitEditing();
             FCtrl<LiveGridControl>(CostGrid)?.View?.CommitEditing();
-            if (!HasChanges(_expense) && !HasChanges(_income) && !HasChanges(_cost))
+            if (!ExpenseAccountControlEngine.HasSaveableChanges(_expense, _income, _cost))
             {
                 StatusText = Text("Kaydedilecek satır yok.");
                 return;
             }
             try
             {
-                string error = ExpenseAccountControlEngine.Save(BudgetDb.CompanyId, BudgetDb.UserId, _expense, _income, _cost);
+                bool wrote;
+                string error = ExpenseAccountControlEngine.Save(BudgetDb.CompanyId, BudgetDb.UserId, _expense, _income, _cost, out wrote);
                 if (error != null)
                 {
                     Warn(error);
+                    return;
+                }
+                if (!wrote)
+                {
+                    StatusText = Text("Kaydedilecek satır yok.");
                     return;
                 }
                 LoadRows(false);
@@ -594,18 +606,6 @@ namespace BudgetManagementModule.PresentationModels
             if (table == null || !table.Columns.Contains("AccountId"))
                 return;
             table.DefaultView.RowFilter = "AccountId = " + accountId.ToString(CultureInfo.InvariantCulture);
-        }
-
-        static bool HasChanges(DataTable table)
-        {
-            if (table == null)
-                return false;
-            foreach (DataRow row in table.Rows)
-            {
-                if (row.RowState == DataRowState.Modified)
-                    return true;
-            }
-            return false;
         }
 
         static string CountText(DataTable table)

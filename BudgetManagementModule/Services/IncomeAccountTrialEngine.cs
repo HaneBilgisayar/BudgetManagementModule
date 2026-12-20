@@ -182,8 +182,8 @@ LEFT JOIN dbo.Erp_BudgetMainGroup AS g WITH (NOLOCK)
     ON g.RecId = a.BudgetGroupId
    AND ISNULL(g.IsDeleted, 0) = 0
    AND ISNULL(g.CDType, 1) = " + scope.GroupType.ToString(CultureInfo.InvariantCulture) + @"
-WHERE LTRIM(RTRIM(a.AccountCode)) >= N'" + scope.FromCode + @"'
-  AND LTRIM(RTRIM(a.AccountCode)) < N'" + scope.ToCode + @"'
+WHERE LTRIM(RTRIM(a.AccountCode)) >= @From
+  AND LTRIM(RTRIM(a.AccountCode)) < @To
   AND ISNULL(a.IsDeleted, 0) = 0
 GROUP BY LTRIM(RTRIM(ISNULL(g.BudgetGroupCode, N''))),
          LTRIM(RTRIM(ISNULL(g.BudgetGroupName, N''))),
@@ -192,7 +192,7 @@ GROUP BY LTRIM(RTRIM(ISNULL(g.BudgetGroupCode, N''))),
          a.RecId,
          LTRIM(RTRIM(ISNULL(a.AccountCode, N''))),
          LTRIM(RTRIM(ISNULL(a.AccountName, N''))),
-         MONTH(gli.ReceiptDate)", BudgetDb.Args("C", companyId, "Y", year));
+         MONTH(gli.ReceiptDate)", BudgetDb.Args("C", companyId, "Y", year, "From", scope.FromCode, "To", scope.ToCode));
 
             Dictionary<string, Fact> map = new Dictionary<string, Fact>(StringComparer.OrdinalIgnoreCase);
             foreach (DataRow row in table.Rows)

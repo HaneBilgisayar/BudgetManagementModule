@@ -1,6 +1,8 @@
 ﻿/.vs
 /BudgetManagementModule/obj
 /BudgetManagementModule/bin/
+/BudgetManagementModule.Tests/obj
+/BudgetManagementModule.Tests/bin/
 /_build_verify/
 /ReceptenGelen/
 /_findstr/

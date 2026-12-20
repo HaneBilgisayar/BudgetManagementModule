@@ -94,7 +94,8 @@ namespace BudgetManagementModule.Services
                 "ReportId", reportId,
                 "UnitId", unitId,
                 "GroupCode", groupCode,
-                "GroupName", groupName));
+                "GroupName", groupName,
+                "IncomeLike", IncomePrefix() + "%"));
         }
 
         static string EnsureReceiptNo()
@@ -175,7 +176,7 @@ UPDATE Erp_BudgetActual
         /// <summary>Gelir ve gider fiş satırını bir kez okur. Toplamlar ayrı ayrı aynı anahtarla yazılır.</summary>
         static void AppendLedger(StringBuilder sql)
         {
-            string income = "a.AccountCode LIKE N'" + IncomePrefix() + "%'"
+            string income = "a.AccountCode LIKE @IncomeLike"
                 + " AND LEN(d.Digits) >= 2 AND LEFT(d.Digits, 1) = N'6'"
                 + " AND LEFT(d.Digits, 2) IN (N'60', N'61', N'62', N'63', N'64', N'65', N'66', N'67', N'68', N'69')";
             string expense = BudgetActualService.ExpenseAccountFilter.Trim();

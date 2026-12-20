@@ -526,7 +526,7 @@ CROSS APPLY (SELECT Digits = REPLACE(REPLACE(REPLACE(ISNULL(a.AccountCode, N''),
 WHERE g.CompanyId = @SourceCompany
   AND gi.ReceiptDate >= DATEFROMPARTS(@Year, 1, 1) AND gi.ReceiptDate < DATEFROMPARTS(@Year + 1, 1, 1)"
                 + BudgetActualService.ReceiptFilter + BudgetActualService.GlSourceFilter + @"
-  AND a.AccountCode LIKE N'" + IncomePrefix() + @"%'
+  AND a.AccountCode LIKE @IncomeLike
   AND LEN(d.Digits) >= 2 AND LEFT(d.Digits, 1) = N'6'
   AND LEFT(d.Digits, 2) IN (N'60', N'61', N'62', N'63', N'64', N'65', N'66', N'67', N'68', N'69')
 GROUP BY MONTH(gi.ReceiptDate), LTRIM(RTRIM(ISNULL(a.AccountCode, N'')))";
@@ -685,7 +685,9 @@ WHERE s.name = N'dbo' AND t.name = N'" + table + "' AND c.name = N'" + column + 
 
         static Dictionary<string, object> Args(int sourceCompanyId, int targetCompanyId, int year)
         {
-            return BudgetDb.Args("SourceCompany", sourceCompanyId, "TargetCompany", targetCompanyId, "Year", year);
+            Dictionary<string, object> args = BudgetDb.Args("SourceCompany", sourceCompanyId, "TargetCompany", targetCompanyId, "Year", year);
+            args["IncomeLike"] = IncomePrefix() + "%";
+            return args;
         }
 
         static void CheckYear(int year)

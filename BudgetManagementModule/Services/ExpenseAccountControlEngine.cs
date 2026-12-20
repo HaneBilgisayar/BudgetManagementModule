@@ -19,11 +19,11 @@ namespace BudgetManagementModule.Services
         public sealed class ScreenLoad
         {
             public DataTable Accounts;
-            public DataTable CostCenters;
-            public DataTable Projects;
+            public DataTable CostCenterLinks;
+            public DataTable ProjectLinks;
             public DataTable Reflections;
             public DataTable Income;
-            public DataTable CostCenterRows;
+            public DataTable CostCenters;
             public DataTable ProjectLookup;
             public DataTable BudgetGroups;
             public DataTable ReportCards;
@@ -40,10 +40,10 @@ namespace BudgetManagementModule.Services
             List<AccountRow> incomeAccounts = new List<AccountRow>();
             foreach (AccountRow account in ReadAccounts(companyId, accountPrefixes))
             {
-                if (HasPrefix(account.Code, incomePrefix))
-                    incomeAccounts.Add(account);
-                else
+                if (HasAnyPrefix(account.Code, expensePrefixes))
                     expenseAccounts.Add(account);
+                else if (HasPrefix(account.Code, incomePrefix))
+                    incomeAccounts.Add(account);
             }
             Dictionary<int, AccountRow> byId = expenseAccounts.ToDictionary(a => a.Id);
             List<DimLink> centers = new List<DimLink>();
@@ -55,19 +55,20 @@ namespace BudgetManagementModule.Services
             return new ScreenLoad
             {
                 Accounts = BuildExpenseAccounts(expenseAccounts, centers, projects, reflected),
-                CostCenters = BuildDimensionTable(byId, centers),
-                Projects = BuildDimensionTable(byId, projects),
+                CostCenterLinks = BuildDimensionTable(byId, centers),
+                ProjectLinks = BuildDimensionTable(byId, projects),
                 Reflections = reflections,
                 Income = BuildIncome(incomeAccounts),
-                CostCenterRows = BuildCostCenters(companyId),
+                CostCenters = BuildCostCenters(companyId),
                 ProjectLookup = lookups ? ReadProjectLookup(companyId) : null,
                 BudgetGroups = FilterGroups(groups, BudgetManagementConsts.GLAccountBudgetType),
                 ReportCards = FilterGroups(groups, BudgetManagementConsts.CoverBudgetType)
             };
         }
 
-        public static string Save(int companyId, int userId, DataTable expense, DataTable income, DataTable costCenters)
+        public static string Save(int companyId, int userId, DataTable expense, DataTable income, DataTable costCenters, out bool wrote)
         {
+            wrote = false;
             string check = CheckExpense(expense);
             if (check != null)
                 return check;
@@ -77,7 +78,35 @@ namespace BudgetManagementModule.Services
             AppendCostCenters(sql, costCenters);
             if (sql.Length == 0)
                 return null;
-            return BudgetDb.Execute(sql.ToString(), BudgetDb.Args("CompanyId", companyId, "UserId", userId));
+            string error = BudgetDb.Execute(sql.ToString(), BudgetDb.Args("CompanyId", companyId, "UserId", userId));
+            wrote = error == null;
+            return error;
+        }
+
+        public static bool HasSaveableChanges(DataTable expense, DataTable income, DataTable costCenters)
+        {
+            return HasExpenseChanges(expense) || HasAccountGroupChanges(income) || HasCostChanges(costCenters);
+        }
+
+        public static void RefreshStatus(DataRow row)
+        {
+            if (row == null || row.RowState == DataRowState.Deleted || row.RowState == DataRowState.Detached)
+                return;
+            if (row.Table.Columns.Contains("CostCenterCount"))
+            {
+                int costCount = EffectiveCount(row, "CostCenterCount", "CostCenterId");
+                int projectCount = EffectiveCount(row, "ProjectCount", "ProjectId");
+                bool reflected = row.Table.Columns.Contains("Reflected") && BudgetDb.Int(row["Reflected"]) == 1;
+                SetStatus(row, ExpenseExplanation(costCount, projectCount, reflected, BudgetDb.Int(row["BudgetGroupId"])));
+                return;
+            }
+            if (row.Table.Columns.Contains("BudgetReportId"))
+            {
+                SetStatus(row, CostExplanation(BudgetDb.Int(row["BudgetGroupId"]), BudgetDb.Int(row["BudgetReportId"])));
+                return;
+            }
+            if (row.Table.Columns.Contains("AccountId"))
+                SetStatus(row, BudgetDb.Int(row["BudgetGroupId"]) > 0 ? string.Empty : "Bütçe grubu yok");
         }
 
         static DataTable BuildExpenseAccounts(List<AccountRow> accounts, List<DimLink> centers, List<DimLink> projects, HashSet<int> reflected)
@@ -85,18 +114,14 @@ namespace BudgetManagementModule.Services
             Dictionary<int, List<DimLink>> centerMap = GroupLinks(centers);
             Dictionary<int, List<DimLink>> projectMap = GroupLinks(projects);
             DataTable table = new DataTable();
-            table.Columns.Add("AccountId", typeof(int));
-            table.Columns.Add("AccountCode", typeof(string));
-            table.Columns.Add("AccountName", typeof(string));
-            table.Columns.Add("BudgetGroupId", typeof(int));
-            table.Columns.Add("BudgetGroupCode", typeof(string));
-            table.Columns.Add("BudgetGroupName", typeof(string));
+            AddAccountColumns(table);
             table.Columns.Add("CostCenterId", typeof(int));
             table.Columns.Add("ProjectId", typeof(int));
             table.Columns.Add("CostCenterCount", typeof(int));
             table.Columns.Add("ProjectCount", typeof(int));
             table.Columns.Add("CostDimensionId", typeof(int));
             table.Columns.Add("ProjectDimensionId", typeof(int));
+            table.Columns.Add("Reflected", typeof(int));
             table.Columns.Add("Explanation", typeof(string));
             table.Columns.Add("Missing", typeof(int));
             foreach (AccountRow account in accounts)
@@ -104,21 +129,15 @@ namespace BudgetManagementModule.Services
                 List<DimLink> accountCenters = LinksOf(centerMap, account.Id);
                 List<DimLink> accountProjects = LinksOf(projectMap, account.Id);
                 DataRow row = table.NewRow();
-                row["AccountId"] = account.Id;
-                row["AccountCode"] = account.Code;
-                row["AccountName"] = account.Name;
-                row["BudgetGroupId"] = account.BudgetGroupId;
-                row["BudgetGroupCode"] = account.BudgetGroupCode;
-                row["BudgetGroupName"] = account.BudgetGroupName;
+                FillAccount(row, account);
                 row["CostCenterId"] = accountCenters.Count == 0 ? 0 : accountCenters[0].TargetId;
                 row["ProjectId"] = accountProjects.Count == 0 ? 0 : accountProjects[0].TargetId;
                 row["CostCenterCount"] = accountCenters.Count;
                 row["ProjectCount"] = accountProjects.Count;
                 row["CostDimensionId"] = accountCenters.Count == 1 ? accountCenters[0].DimensionId : 0;
                 row["ProjectDimensionId"] = accountProjects.Count == 1 ? accountProjects[0].DimensionId : 0;
-                string explanation = ExpenseExplanation(accountCenters.Count, accountProjects.Count, reflected.Contains(account.Id), account.BudgetGroupId);
-                row["Explanation"] = explanation;
-                row["Missing"] = explanation.Length == 0 ? 0 : 1;
+                row["Reflected"] = reflected.Contains(account.Id) ? 1 : 0;
+                SetStatus(row, ExpenseExplanation(accountCenters.Count, accountProjects.Count, reflected.Contains(account.Id), account.BudgetGroupId));
                 table.Rows.Add(row);
             }
             return table;
@@ -215,29 +234,29 @@ ORDER BY r.GLAccountId, p.ProjectCode, r.RecId";
             return !string.IsNullOrEmpty(code) && !string.IsNullOrEmpty(prefix) && code.StartsWith(prefix, StringComparison.Ordinal);
         }
 
+        static bool HasAnyPrefix(string code, List<string> prefixes)
+        {
+            if (prefixes == null)
+                return false;
+            foreach (string prefix in prefixes)
+            {
+                if (HasPrefix(code, prefix))
+                    return true;
+            }
+            return false;
+        }
+
         static DataTable BuildIncome(List<AccountRow> accounts)
         {
             DataTable table = new DataTable();
-            table.Columns.Add("AccountId", typeof(int));
-            table.Columns.Add("AccountCode", typeof(string));
-            table.Columns.Add("AccountName", typeof(string));
-            table.Columns.Add("BudgetGroupId", typeof(int));
-            table.Columns.Add("BudgetGroupCode", typeof(string));
-            table.Columns.Add("BudgetGroupName", typeof(string));
+            AddAccountColumns(table);
             table.Columns.Add("Explanation", typeof(string));
             table.Columns.Add("Missing", typeof(int));
             foreach (AccountRow account in accounts)
             {
                 DataRow row = table.NewRow();
-                row["AccountId"] = account.Id;
-                row["AccountCode"] = account.Code;
-                row["AccountName"] = account.Name;
-                row["BudgetGroupId"] = account.BudgetGroupId;
-                row["BudgetGroupCode"] = account.BudgetGroupCode;
-                row["BudgetGroupName"] = account.BudgetGroupName;
-                string explanation = account.BudgetGroupId > 0 ? string.Empty : "Bütçe grubu yok";
-                row["Explanation"] = explanation;
-                row["Missing"] = explanation.Length == 0 ? 0 : 1;
+                FillAccount(row, account);
+                SetStatus(row, account.BudgetGroupId > 0 ? string.Empty : "Bütçe grubu yok");
                 table.Rows.Add(row);
             }
             return table;
@@ -269,9 +288,7 @@ ORDER BY r.GLAccountId, p.ProjectCode, r.RecId";
                 row["BudgetReportId"] = center.BudgetReportId;
                 row["ReportCardCode"] = center.ReportCardCode;
                 row["ReportCardName"] = center.ReportCardName;
-                string explanation = CostExplanation(center.BudgetGroupId, center.BudgetReportId);
-                row["Explanation"] = explanation;
-                row["Missing"] = explanation.Length == 0 ? 0 : 1;
+                SetStatus(row, CostExplanation(center.BudgetGroupId, center.BudgetReportId));
                 table.Rows.Add(row);
             }
             return table;
@@ -279,10 +296,7 @@ ORDER BY r.GLAccountId, p.ProjectCode, r.RecId";
 
         static DataTable ReadProjectLookup(int companyId)
         {
-            DataTable table = new DataTable("Lookup");
-            table.Columns.Add("RecId", typeof(int));
-            table.Columns.Add("Display", typeof(string));
-            table.Rows.Add(0, "");
+            DataTable table = EmptyLookup();
             const string sql = @"
 SELECT RecId, ProjectCode, ProjectName
 FROM Erp_Project WITH (NOLOCK)
@@ -461,6 +475,89 @@ ORDER BY a.AccountCode, d.Type, Code";
             if (budgetGroupId <= 0)
                 missing.Add("Bütçe grubu yok");
             return string.Join(", ", missing);
+        }
+
+        static void AddAccountColumns(DataTable table)
+        {
+            table.Columns.Add("AccountId", typeof(int));
+            table.Columns.Add("AccountCode", typeof(string));
+            table.Columns.Add("AccountName", typeof(string));
+            table.Columns.Add("BudgetGroupId", typeof(int));
+            table.Columns.Add("BudgetGroupCode", typeof(string));
+            table.Columns.Add("BudgetGroupName", typeof(string));
+        }
+
+        static void FillAccount(DataRow row, AccountRow account)
+        {
+            row["AccountId"] = account.Id;
+            row["AccountCode"] = account.Code;
+            row["AccountName"] = account.Name;
+            row["BudgetGroupId"] = account.BudgetGroupId;
+            row["BudgetGroupCode"] = account.BudgetGroupCode;
+            row["BudgetGroupName"] = account.BudgetGroupName;
+        }
+
+        static void SetStatus(DataRow row, string explanation)
+        {
+            row["Explanation"] = explanation ?? string.Empty;
+            row["Missing"] = string.IsNullOrEmpty(explanation) ? 0 : 1;
+        }
+
+        static int EffectiveCount(DataRow row, string countColumn, string idColumn)
+        {
+            int count = BudgetDb.Int(row[countColumn]);
+            if (count > 1)
+                return count;
+            return BudgetDb.Int(row[idColumn]) > 0 ? 1 : 0;
+        }
+
+        static DataTable EmptyLookup()
+        {
+            DataTable table = new DataTable("Lookup");
+            table.Columns.Add("RecId", typeof(int));
+            table.Columns.Add("Display", typeof(string));
+            table.Rows.Add(0, "");
+            return table;
+        }
+
+        static bool HasExpenseChanges(DataTable rows)
+        {
+            if (rows == null || !rows.Columns.Contains("AccountId"))
+                return false;
+            foreach (DataRow row in rows.Rows)
+            {
+                if (row.RowState != DataRowState.Modified)
+                    continue;
+                if (Changed(row, "BudgetGroupId") || Changed(row, "CostCenterId") || Changed(row, "ProjectId"))
+                    return true;
+            }
+            return false;
+        }
+
+        static bool HasAccountGroupChanges(DataTable rows)
+        {
+            if (rows == null || !rows.Columns.Contains("AccountId"))
+                return false;
+            foreach (DataRow row in rows.Rows)
+            {
+                if (row.RowState == DataRowState.Modified && Changed(row, "BudgetGroupId"))
+                    return true;
+            }
+            return false;
+        }
+
+        static bool HasCostChanges(DataTable rows)
+        {
+            if (rows == null || !rows.Columns.Contains("CostCenterId"))
+                return false;
+            foreach (DataRow row in rows.Rows)
+            {
+                if (row.RowState != DataRowState.Modified)
+                    continue;
+                if (Changed(row, "BudgetGroupId") || Changed(row, "BudgetReportId"))
+                    return true;
+            }
+            return false;
         }
 
         static string CostExplanation(int budgetGroupId, int reportId)

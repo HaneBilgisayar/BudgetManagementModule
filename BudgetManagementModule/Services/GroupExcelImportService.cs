@@ -601,44 +601,46 @@ WHERE CompanyId = @CompanyId", BudgetDb.Args("CompanyId", companyId));
             if (companyId <= 0)
                 return T("Şirket seçili değil.");
             StringBuilder sql = new StringBuilder();
+            Dictionary<string, object> args = BudgetDb.Args("CompanyId", companyId, "UserId", userId);
+            int index = 0;
             foreach (GroupExcelCard card in cards)
             {
+                string n = index.ToString(CultureInfo.InvariantCulture);
+                index++;
                 int? income = card.Income ? card.IncomeOrder : null;
                 int? expense = card.Income ? null : card.ExpenseOrder;
+                args["Name" + n] = card.Name ?? string.Empty;
+                args["Exp" + n] = card.Explanation ?? string.Empty;
+                args["Code" + n] = card.Code ?? string.Empty;
+                args["Cd" + n] = card.Income ? 0 : 1;
+                args["Use" + n] = card.InUse ? 1 : 0;
+                args["Inc" + n] = income.HasValue ? (object)income.Value : DBNull.Value;
+                args["Expn" + n] = expense.HasValue ? (object)expense.Value : DBNull.Value;
                 if (card.RecId > 0)
                 {
-                    sql.Append("UPDATE Erp_BudgetMainGroup SET BudgetGroupName = ").Append(BudgetSql.Literal(card.Name));
-                    sql.Append(", Explanation = ").Append(BudgetSql.Literal(card.Explanation));
-                    sql.Append(", CDType = ").Append(card.Income ? "0" : "1");
-                    sql.Append(", InUse = ").Append(card.InUse ? "1" : "0");
-                    sql.Append(", IncomeOrderNo = ").Append(SqlInt(income));
-                    sql.Append(", ExpenseOrderNo = ").Append(SqlInt(expense));
-                    sql.Append(", IsDeleted = 0, DeletedAt = NULL, DeletedBy = NULL, UpdatedAt = GETDATE(), UpdatedBy = ").Append(userId.ToString(CultureInfo.InvariantCulture));
-                    sql.Append(" WHERE RecId = ").Append(card.RecId.ToString(CultureInfo.InvariantCulture));
-                    sql.Append(" AND CompanyId = ").Append(companyId.ToString(CultureInfo.InvariantCulture)).AppendLine(";");
+                    args["Rec" + n] = card.RecId;
+                    sql.Append("UPDATE Erp_BudgetMainGroup SET BudgetGroupName = @Name").Append(n);
+                    sql.Append(", Explanation = @Exp").Append(n);
+                    sql.Append(", CDType = @Cd").Append(n);
+                    sql.Append(", InUse = @Use").Append(n);
+                    sql.Append(", IncomeOrderNo = @Inc").Append(n);
+                    sql.Append(", ExpenseOrderNo = @Expn").Append(n);
+                    sql.Append(", IsDeleted = 0, DeletedAt = NULL, DeletedBy = NULL, UpdatedAt = GETDATE(), UpdatedBy = @UserId");
+                    sql.Append(" WHERE RecId = @Rec").Append(n);
+                    sql.AppendLine(" AND CompanyId = @CompanyId;");
                 }
                 else
                 {
+                    args["Wp" + n] = card.WorkplaceId > 0 ? (object)card.WorkplaceId : DBNull.Value;
+                    args["Type" + n] = card.BudgetType;
                     sql.Append("INSERT INTO Erp_BudgetMainGroup (CompanyId, WorkplaceId, BudgetType, BudgetGroupCode, BudgetGroupName, Explanation, CDType, InUse, IncomeOrderNo, ExpenseOrderNo, InsertedAt, InsertedBy, IsDeleted) VALUES (");
-                    sql.Append(companyId.ToString(CultureInfo.InvariantCulture)).Append(", ");
-                    sql.Append(card.WorkplaceId > 0 ? card.WorkplaceId.ToString(CultureInfo.InvariantCulture) : "NULL").Append(", ");
-                    sql.Append(card.BudgetType.ToString(CultureInfo.InvariantCulture)).Append(", ");
-                    sql.Append(BudgetSql.Literal(card.Code)).Append(", ");
-                    sql.Append(BudgetSql.Literal(card.Name)).Append(", ");
-                    sql.Append(BudgetSql.Literal(card.Explanation)).Append(", ");
-                    sql.Append(card.Income ? "0" : "1").Append(", ");
-                    sql.Append(card.InUse ? "1" : "0").Append(", ");
-                    sql.Append(SqlInt(income)).Append(", ");
-                    sql.Append(SqlInt(expense));
-                    sql.Append(", GETDATE(), ").Append(userId.ToString(CultureInfo.InvariantCulture)).AppendLine(", 0);");
+                    sql.Append("@CompanyId, @Wp").Append(n).Append(", @Type").Append(n).Append(", @Code").Append(n);
+                    sql.Append(", @Name").Append(n).Append(", @Exp").Append(n).Append(", @Cd").Append(n).Append(", @Use").Append(n);
+                    sql.Append(", @Inc").Append(n).Append(", @Expn").Append(n);
+                    sql.AppendLine(", GETDATE(), @UserId, 0);");
                 }
             }
-            return BudgetDb.Execute(sql.ToString());
-        }
-
-        static string SqlInt(int? value)
-        {
-            return value.HasValue ? value.Value.ToString(CultureInfo.InvariantCulture) : "NULL";
+            return BudgetDb.Execute(sql.ToString(), args);
         }
 
         sealed class CardHit
