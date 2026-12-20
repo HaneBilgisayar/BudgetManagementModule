@@ -4,7 +4,7 @@
 **Hedef:** diğer bütçe projesi (ManagementBudget). Bu ağacı ve `BudgetManagementModulez` / `BudgetManagementModule_Recep` ağaçlarını bu iş için düzenleme. Taşıma hedef projenin kendi ağacında yapılır.
 
 **DLL:** `E:\SENTEZ\Erp\OZGORKEY\2026\BudgetManagementModule.dll`  
-**Veritabanı:** OZGORKEY2026, program `3035`. Bu not yazıldığı gün şema `1.0.8`, Build `8` idi. Güncel damga `../../docs/Sema-Surum-Tablosu.md` içindedir: şema `1.0.1`, Build `1`, canlı `ReleaseNo` `1`.
+**Veritabanı:** OZGORKEY2026, program `3035`. Bu not yazıldığı gün şema `1.0.8`, Build `8` idi. Güncel damga `../../docs/Sema-Surum-Tablosu.md` içindedir: şema `1.0.22`, Build `22`. Canlı `ReleaseNo`, yeni DLL açılışında `22` olur.
 
 Menüdeki Türkçe başlıklar Türkçe kalır. Güvenlik enum sayılarını kaydırma. `Erp_Budget` tip 1, 2, 10, 20, 21 ve 30 fişlerine bu kümeyi yazma.
 

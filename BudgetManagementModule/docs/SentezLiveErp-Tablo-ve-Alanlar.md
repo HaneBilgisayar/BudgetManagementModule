@@ -1,8 +1,8 @@
 # Sentez Live ERP — bütçe modülünün tablo ve alanları
 
 **Program:** 3035 (`ExternalModule37`)  
-**Şema:** `BudgetManagementModuleDataSchema.xml`, sürüm `1.0.1`  
-**Güncelleme:** `BudgetManagementModuleDbUpdateScripts.xml`, Build `1`  
+**Şema:** `BudgetManagementModuleDataSchema.xml`, sürüm `1.0.22`  
+**Güncelleme:** `BudgetManagementModuleDbUpdateScripts.xml`, Build `22`  
 **Sürüm notu:** `../../docs/Sema-Surum-Tablosu.md`. Eski handoff `1.0.9` ve Build `9` yazar.
 **Veritabanı:** şirket veritabanı (örnek OZGORKEY2026)
 
@@ -176,6 +176,9 @@ Bu kolonlar Live’ın kendi kartlarındadır. Modül yalnızca bütçe bağın�
 | `Erp_Service` | `BudgetReportId` | `UdtInt32` | Hizmet kartının rapor kartı |
 | `Erp_Project` | `BudgetReportId` | `UdtInt32` | Proje kartının rapor kartı |
 | `Erp_Department` | `ProjectId` | `UdtInt32` | Departmanın bağlı olduğu proje. `Erp_Project` |
+| `Erp_CurrentAccount` | `ContractStartDate` | `UdtDateTime` | Cari sözleşme başlangıcı |
+| `Erp_CurrentAccount` | `ContractEndDate` | `UdtDateTime` | Cari sözleşme bitişi |
+| `Erp_CurrentAccount` | `ContractStatus` | `UdtInt8` | Cari sözleşme durumu |
 | `Meta_Forex` | `BudgetInUse` | `UdtBool` | Döviz bütçe kurunda kullanılsın mı |
 
 `Erp_BudgetMainGroup` modülün kendi tablosudur. Sonradan eklenen `IncomeOrderNo` ve `ExpenseOrderNo`, gelir ve gider raporlarındaki sıra numarasıdır.

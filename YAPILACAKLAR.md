@@ -63,8 +63,8 @@ Plan: `docs/BolmePlani.md`. Davranış değişmez, yalnızca `partial class` dos
 
 ## 6. Şema ve sürüm tutarlılığı (P2)
 
-- [x] `BudgetManagementModuleDataSchema.xml` sürümü (`1.0.1`) ile handoff `1.0.8` / `1.0.9` farkı netleşti. Handoff numaraları eski; güncel damga `1.0.1`.
-- [x] `BudgetManagementModuleDbUpdateScripts.xml` içinde yalnız `Build 1` var. `Updates` bölümü yok. Canlı `ReleaseNo` de `1`.
+- [x] `BudgetManagementModuleDataSchema.xml` sürümü (`1.0.22`) ile handoff `1.0.8` / `1.0.9` farkı netleşti. Handoff numaraları eski; güncel damga `1.0.22`.
+- [x] `BudgetManagementModuleDbUpdateScripts.xml` içinde `CreateScript` ve `Updates` Build `22` var. 22 sonrası alanlar bu blokta toplanır. Canlı `ReleaseNo`, DLL açılışında `22` olur.
 - [x] Sürüm tablosu: `docs/Sema-Surum-Tablosu.md`
 - [ ] Yeni bir ortamda sıfırdan kurulum ve yükseltme senaryosunu dene. Canlı OZGORKEY2026 üzerinde `ReleaseNo` ve `Amount` / `UnitPrice` okundu.
 

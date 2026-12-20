@@ -41,7 +41,7 @@ NuGet: ClosedXML 0.96.0, Prism.DryIoc 8.1.97, Prism.Wpf 8.1.97.
 
 ## Şema
 
-Geçerli damgalar `docs/Sema-Surum-Tablosu.md` içindedir. Şema `1.0.1`, güncelleme Build `1`.
+Geçerli damgalar `docs/Sema-Surum-Tablosu.md` içindedir. Şema `1.0.22`, kurulum ve güncelleme Build `22`.
 
 ## Git hook
 

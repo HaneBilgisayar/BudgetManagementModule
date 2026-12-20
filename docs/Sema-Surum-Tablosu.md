@@ -1,18 +1,22 @@
 # Şema ve sürüm tablosu
 
-Kaynak dosyalar ve canlı veritabanı 20.12.2026 tarihinde okundu. Handoff notlarındaki eski numaralar bu tabloya göre okunur.
+Kaynak dosyalar 20.12.2026 tarihinde sürüme 22 olarak ayarlandı. Canlı `ReleaseNo`, yeni DLL ile Live açılınca yazılır.
 
 ## Geçerli değerler
 
 | Yer | Değer | Ne işe yarar |
 |---|---|---|
-| `BudgetManagementModuleDataSchema.xml` | `Version="1.0.1"` | Live meta şema damgası |
-| `BudgetManagementModuleDbUpdateScripts.xml` | `CreateScript` / `Build` `1` | İlk kurulum betiği. `Updates` bölümü yok |
-| OZGORKEY2026 `Meta_DBVersion` | Program `3035`, `ReleaseNo` `1`, `UpdatedAt` `2026-12-20 00:13` | Live’ın uyguladığı son Build |
+| `BudgetManagementModuleDataSchema.xml` | `Version="1.0.22"` | Live meta şema damgası. `Meta_DBVersion` bu değeri yazar |
+| `BudgetManagementModuleDbUpdateScripts.xml` | `CreateScript` / `Build` `22` | İlk kurulum betiği |
+| `BudgetManagementModuleDbUpdateScripts.xml` | `Updates` / `Build` `22` | 22 ve sonrası alanları tek blokta uygular |
+| OZGORKEY2026 `Meta_DBVersion` | Program `3035`, `ReleaseNo` `1`, `UpdatedAt` `2026-12-20 00:13` | DLL açılmadan önceki kayıt. Açılışta `22` olur |
+| `Erp_CurrentAccount.ContractStartDate` | şema ve Build `22` | 22 sonrası alan |
+| `Erp_CurrentAccount.ContractEndDate` | şema ve Build `22` | 22 sonrası alan |
+| `Erp_CurrentAccount.ContractStatus` | şema ve Build `22` | 22 sonrası alan |
 | `Erp_BudgetActualItem.Amount` | kolon var, uzunluk 13 | `UdtAmount` |
 | `Erp_BudgetActualItem.UnitPrice` | kolon var, uzunluk 13 | `UdtAmount` |
 
-Üç damga şu an aynı sayıyı taşır: şema dosyası `1.0.1`, güncelleme Build `1`, canlı `ReleaseNo` `1`.
+Şema dosyası `1.0.22`, kurulum Build `22`, güncelleme Build `22`. Ayrı Build `23` veya `24` yoktur. Eski Build `23` parametresi, Build `24` `NETGELIR` formülü ve cari sözleşme alanları Build `22` içindedir.
 
 ## Handoff farkı
 
@@ -26,8 +30,10 @@ Kaynak dosyalar ve canlı veritabanı 20.12.2026 tarihinde okundu. Handoff notla
 
 ## Kurulum ve yükseltme
 
-Yeni ortamda Live, `Meta_DBVersion` satırı yoksa veya `ReleaseNo` Build değerinden küçükse `CreateScript` çalıştırır. Betik `IF NOT EXISTS` kullandığı için duran tabloyu yeniden yaratmaz; eksik kolonu ekler.
+Live, `Meta_DBVersion` satırındaki `1.0.x` değerini şema `Version` ile karşılaştırır. Şema daha büyükse `Updates` içinden kayıtlı sürümden büyük Build bloklarını çalıştırır, sonra `ReleaseNo` değerini şema Build’ine yazar.
 
-Mevcut ortamda `ReleaseNo` zaten `1` ise Live bu betiği yeniden çalıştırmaz. Bundan sonra eklenecek kolon için `Updates` altında yeni bir Build gerekir. Yalnız `CreateScript` içine yazılan kolon, `ReleaseNo = 1` olan veritabanına inmez.
+OZGORKEY2026 şu an `ReleaseNo` `1` taşır. Yeni DLL ile Live açılınca Build `22` bloğu çalışır ve `ReleaseNo` `22` olur. Blok `IF NOT EXISTS` ve `COL_LENGTH` kullanır; duran tabloyu yeniden yaratmaz, duran parametre ve formül satırını silmez.
 
-Boş bir şirket veritabanında sıfırdan kurulum bu turda denenmedi. Canlı OZGORKEY2026 üzerinde `ReleaseNo` ve iki kolon okundu.
+Yeni ortamda `Meta_DBVersion` satırı yoksa Live `CreateScript` çalıştırır. `CreateScript` Build değeri de `22` dir.
+
+Boş bir şirket veritabanında sıfırdan kurulum bu turda denenmedi. Canlı `ReleaseNo` yeni DLL açılışından sonra okunmalıdır.
