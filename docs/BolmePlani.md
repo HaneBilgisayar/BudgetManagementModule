@@ -73,4 +73,4 @@ Bölmeden önce: kapak alanları (`CoverFields`) çok bağlı olduğu için `...
 
 Bölünenler: `WashKgChartPM`, `BudgetManagementModule.CardHooks`, `AssetBudgetEngine`, `MonthlyIncomeStatementEngine`, `CoverFieldPreview`, `BudgetWorkbookPM`. `YearComparePM` daha önce bölündü.
 
-Hâlâ 1000+ satır: `LaundryGroupEngine.cs` (1035), `ExpenseBudgetReviewPM.cs` (1031), `BudgetAccountListPM.cs` (1013), `MainGroupRevenueEngine.cs` (1008).
+Son turda bölünenler: `LaundryGroupEngine`, `ExpenseBudgetReviewPM`, `BudgetAccountListPM`, `MainGroupRevenueEngine`.

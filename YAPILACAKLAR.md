@@ -41,7 +41,7 @@ Plan: `docs/BolmePlani.md`. Davranış değişmez, yalnızca `partial class` dos
   - [x] `Services/MonthlyIncomeStatementEngine.cs` → Build, Read, Math
   - [x] `Services/CoverFieldPreview.cs` → Place, Formula, Load
   - [x] `PresentationModels/BudgetWorkbookPM.cs` → Models, Grid, Menu, Export
-- [ ] Hâlâ 1000+ satır: `LaundryGroupEngine.cs` (1035), `ExpenseBudgetReviewPM.cs` (1031), `BudgetAccountListPM.cs` (1013), `MainGroupRevenueEngine.cs` (1008).
+- [x] Kalan 1000+ satırlık dosyalar bölündü: `LaundryGroupEngine`, `ExpenseBudgetReviewPM`, `BudgetAccountListPM`, `MainGroupRevenueEngine`.
 - [x] Bölmeden önce temiz commit alındı (`c4e3b3d`).
 - [ ] Dosya başına ayrı commit yapılmadı.
 - [ ] Doğrulama: Release derleme ve test geçti. Parametre ekranı ve bütçe raporu duman testi Live açıkken yapılacak.
@@ -95,5 +95,5 @@ Plan: `docs/BolmePlani.md`. Davranış değişmez, yalnızca `partial class` dos
 1. Test projesi + kabul senaryoları (Bölüm 1) — testler yazıldı, Live arayüzü kaldı
 2. SQL birleştirme envanteri (Bölüm 2) — envanter ve kullanıcı girdisi dönüşümü yapıldı
 3. Hata günlüğü ve önbellek politikası (Bölüm 4, 5) — yardımcı ve belge yazıldı, tüm catch'ler bağlanmadı
-4. Dosya bölme (Bölüm 3) — listedeki altı dosya bölündü; 1000+ satırlık dört dosya duruyor
+4. Dosya bölme (Bölüm 3) — 1000+ satırlık dosyalar bölündü; Live duman testi kaldı
 5. Sürüm tutarlılığı, README, depo düzeni (Bölüm 6, 7, 8) — tablo, README ve taşıma yapıldı; boş kurulum denemesi kaldı
