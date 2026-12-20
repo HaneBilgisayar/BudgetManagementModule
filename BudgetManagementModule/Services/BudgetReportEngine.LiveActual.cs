@@ -35,12 +35,10 @@ namespace BudgetManagementModule.Services
 SELECT i.FiscalMonth Mon, SUM(ISNULL(i.Quantity, 0)) Qty,
   ISNULL(i.ServiceCode, N'') ServiceCode, ISNULL(i.ServiceName, N'') ServiceName,
   ISNULL(rc.BudgetGroupCode, N'') ReportCardCode, ISNULL(rc.BudgetGroupName, N'') ReportCardName
-FROM Erp_BudgetActualItem i WITH (NOLOCK)
-INNER JOIN Erp_BudgetActual a WITH (NOLOCK) ON a.RecId = i.BudgetActualId
+FROM " + BudgetSql.TonnageActual + @" i
 INNER JOIN Erp_CurrentAccount c WITH (NOLOCK) ON c.RecId = i.CurrentAccountId
 LEFT JOIN Erp_BudgetMainGroup rc WITH (NOLOCK) ON rc.RecId = i.BudgetReportId AND ISNULL(rc.IsDeleted, 0) = 0
-WHERE a.CompanyId = @C AND a.FiscalYear = @Y AND i.ItemType = " + BudgetManagementConsts.ActualItemTonnage + @"
-  AND ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0
+WHERE i.CompanyId = @C AND i.FiscalYear = @Y
   AND ISNULL(c.TradingGroupId, 0) = @TradingGroup
 GROUP BY i.FiscalMonth, ISNULL(i.ServiceCode, N''), ISNULL(i.ServiceName, N''), ISNULL(rc.BudgetGroupCode, N''), ISNULL(rc.BudgetGroupName, N'')", args);
             foreach (DataRow row in sales.Rows)

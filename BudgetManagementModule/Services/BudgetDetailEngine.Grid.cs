@@ -44,11 +44,6 @@ namespace BudgetManagementModule.Services
             list.Add(new Column { Field = rateField, Caption = caption + "\nOran", Width = 90, Amount = true, Sapma = true });
         }
 
-        static void AddBudgetColumn(List<Column> list, string field, string caption)
-        {
-            list.Add(new Column { Field = field, Caption = caption + "\nBütçe", Width = 120, Amount = true });
-        }
-
         static DataTable Grid(List<Line> lines, List<Column> columns, int[] months, int[] window)
         {
             DataTable table = new DataTable("BudgetDetail");

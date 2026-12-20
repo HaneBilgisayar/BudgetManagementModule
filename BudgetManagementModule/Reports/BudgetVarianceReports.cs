@@ -275,20 +275,4 @@ namespace BudgetManagementModule.Reports
 
         protected override BudgetVarianceDimension Dimension => BudgetVarianceDimension.Account;
     }
-
-    /// <summary>Gelir (6xx) hesapları; gelir bütçesi proje ve masraf yeri olmadan yazıldığı için hesap bazında karşılaştırılır.</summary>
-    public class IncomeBudgetRpr : BudgetVarianceReportBase
-    {
-        public const string ReportName = "IncomeBudgetRpr";
-
-        public IncomeBudgetRpr(IContainerExtension container) : base(container, ReportName, "Muhasebe Gelir Bütçesi Raporu")
-        {
-        }
-
-        protected override BudgetVarianceDimension Dimension => BudgetVarianceDimension.Account;
-
-        protected override bool Income => true;
-
-        protected override bool AccountOnly => true;
-    }
 }

@@ -6,8 +6,9 @@ Dönem, görünüm ve tutar/tonaj/fiyat kutuları fişi yeniden okumaz.
 @Y  yıl
 @T  bütçe tipi, satış = 1
 
-Fiili: fiş tipi 138, özel kod Laundry. Kilo UD_Kilo. Tutar ara toplam eksi iskonto.
-Rapor ay ay toplar; fiş satırı ile ay toplamı aynıdır.
+Fiili: onaylı Erp_BudgetActual kümesi, ItemType tonaj = 1.
+Kilo Quantity, tutar Amount. Kayıt yoksa rapor açılmaz.
+Rapor ay ay toplar.
 */
 SET NOCOUNT ON;
 SET STATISTICS TIME ON;
@@ -20,6 +21,8 @@ DECLARE @T SMALLINT = 1;
 /* 1. Bütçe. Onaylı satış bütçesi, carisi dolu satırlar. Ay, satır başlangıcıdır. */
 SELECT ISNULL(ca.CurrentAccountCode, N'') Code,
        ISNULL(ca.CurrentAccountName, N'') Name,
+       MAX(ca.ContractStartDate) ContractStart,
+       MAX(ca.ContractEndDate) ContractEnd,
        MONTH(i.StartDate) Mon,
        SUM(ISNULL(i.Quantity, 0)) Qty,
        SUM(ISNULL(i.Amount, 0)) Amt
@@ -33,19 +36,22 @@ WHERE b.CompanyId = @C AND b.BudgetType = @T
   AND i.StartDate >= DATEFROMPARTS(@Y, 1, 1) AND i.StartDate < DATEFROMPARTS(@Y + 1, 1, 1)
 GROUP BY ISNULL(ca.CurrentAccountCode, N''), ISNULL(ca.CurrentAccountName, N''), MONTH(i.StartDate);
 
-/* 2. Fiili. Tip 138, özel kod Laundry. Kilo kolonu yoksa miktar 0 kalır. Ay toplamı fiş toplamıyla aynıdır. */
-DECLARE @Kg NVARCHAR(80) = CASE WHEN COL_LENGTH(N'Erp_Invoice', N'UD_Kilo') IS NULL THEN N'0' ELSE N'ISNULL(inv.UD_Kilo, 0)' END;
-DECLARE @Sql NVARCHAR(MAX) = N'
-SELECT ISNULL(c.CurrentAccountCode, N'''') Code,
-       MAX(ISNULL(c.CurrentAccountName, N'''')) Name,
-       MONTH(inv.ReceiptDate) Mon,
-       SUM(' + @Kg + N') Qty,
-       SUM(ISNULL(inv.SubTotal, 0) - ISNULL(inv.DiscountsTotal, 0)) Amt
-FROM Erp_Invoice inv WITH (NOLOCK)
-INNER JOIN Erp_CurrentAccount c WITH (NOLOCK) ON c.RecId = inv.CurrentAccountId
-WHERE inv.CompanyId = @C AND c.CompanyId = @C
-  AND inv.ReceiptType = 138 AND inv.SpecialCode = N''Laundry''
-  AND ISNULL(inv.IsApproved, 0) = 1 AND ISNULL(inv.IsDeleted, 0) = 0 AND ISNULL(inv.IsCancelled, 0) = 0
-  AND inv.ReceiptDate >= DATEFROMPARTS(@Y, 1, 1) AND inv.ReceiptDate < DATEFROMPARTS(@Y + 1, 1, 1)
-GROUP BY ISNULL(c.CurrentAccountCode, N''''), MONTH(inv.ReceiptDate)';
-EXEC sp_executesql @Sql, N'@C INT, @Y INT', @C, @Y;
+/* 2. Fiili. Onaylı fiili küme, tonaj kalemi. Ay toplamı kayıt toplamıyla aynıdır.
+   Uygulama BudgetSql.TonnageActual türevini kullanır: onay, silinme ve ItemType 1 türev içindedir. */
+SELECT ISNULL(c.CurrentAccountCode, N'') Code,
+       MAX(ISNULL(c.CurrentAccountName, N'')) Name,
+       MAX(c.ContractStartDate) ContractStart,
+       MAX(c.ContractEndDate) ContractEnd,
+       i.FiscalMonth Mon,
+       SUM(ISNULL(i.Quantity, 0)) Qty,
+       SUM(ISNULL(i.Amount, 0)) Amt
+FROM (
+    SELECT a.CompanyId, a.FiscalYear, i.FiscalMonth, ISNULL(i.CurrentAccountId, 0) AS CurrentAccountId,
+           ISNULL(i.Quantity, 0) AS Quantity, ISNULL(i.Amount, 0) AS Amount
+    FROM Erp_BudgetActualItem i WITH (NOLOCK)
+    INNER JOIN Erp_BudgetActual a WITH (NOLOCK) ON a.RecId = i.BudgetActualId
+    WHERE ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0 AND i.ItemType = 1
+) i
+INNER JOIN Erp_CurrentAccount c WITH (NOLOCK) ON c.RecId = i.CurrentAccountId
+WHERE i.CompanyId = @C AND c.CompanyId = @C AND i.FiscalYear = @Y
+GROUP BY ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth;

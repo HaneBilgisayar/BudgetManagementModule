@@ -139,3 +139,6 @@
 0138  2026-12-20  Bütçe modülü tek kurulum sürümü  docs/changes/0138-butce-modulu-tek-kurulum-surumu.doc
 0139  2026-12-20  Cari hesap satış yıkama bütçe aylık açılır  docs/changes/0139-cari-hesap-satis-yikama-butce-aylik-acilir.doc
 0140  2026-12-20  Cari hesap yıkama karşılaştırma adı ve sözleşme tarihleri  docs/changes/0140-cari-hesap-yikama-karsilastirma-adi-ve-sozlesme.doc
+0141  2026-12-20  Cari hesap yıkama raporunda ilk kısım açıklaması  docs/changes/0141-cari-hesap-yikama-raporunda-ilk-kisim-aciklamasi.doc
+0142  2026-12-20  Temiz kod kontrol maddeleri sırayla uygulandı  docs/changes/0142-temiz-kod-kontrol-maddeleri-sirayla-uygulandi.doc
+0143  2026-12-20  Temiz kod kontrol devam maddeleri sırayla uygulandı  docs/changes/0143-temiz-kod-kontrol-devam-maddeleri-sirayla-uygula.doc

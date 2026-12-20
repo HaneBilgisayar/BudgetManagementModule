@@ -178,10 +178,8 @@ namespace BudgetManagementModule.Services.Workbook
   GROUP BY MONTH(i.StartDate), i.ServiceCardId
 ), Act AS (
   SELECT i.FiscalMonth AS Mon, i.ServiceCardId, SUM(ISNULL(i.Quantity, 0)) AS Qty, SUM(ISNULL(i.Amount, 0)) AS Amount
-  FROM Erp_BudgetActualItem i WITH (NOLOCK)
-  INNER JOIN Erp_BudgetActual a WITH (NOLOCK) ON a.RecId = i.BudgetActualId
-  WHERE a.CompanyId = @CompanyId AND a.FiscalYear = @Year AND i.ItemType = " + BudgetManagementConsts.ActualItemTonnage + @" AND ISNULL(i.ServiceCardId, 0) <> 0
-    AND ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0
+  FROM " + BudgetSql.TonnageActual + @" i
+  WHERE i.CompanyId = @CompanyId AND i.FiscalYear = @Year AND ISNULL(i.ServiceCardId, 0) <> 0
   GROUP BY i.FiscalMonth, i.ServiceCardId
 )
 SELECT COALESCE(b.Mon, a.Mon) AS Mon, ISNULL(s.ServiceCode, N'') AS Code, ISNULL(s.ServiceName, N'') AS Name,

@@ -227,22 +227,6 @@ namespace BudgetManagementModule.PresentationModels
             return "#FACC15";
         }
 
-        public static void SetHeader(GridColumn column, string caption, string back)
-        {
-            if (column == null)
-                return;
-            column.Header = caption ?? string.Empty;
-            try
-            {
-                column.HeaderTemplate = HeaderTemplate(caption, string.IsNullOrEmpty(back) ? "#FACC15" : back, "#1F2937");
-            }
-            catch (Exception ex)
-            {
-                // Şablon kurulamazsa kolon düz başlıkla kalır. Tutar değişmez.
-                Trace.WriteLine("BudgetScreenGrid başlık yazılamadı: " + ex.Message);
-            }
-        }
-
         static DataTemplate HeaderTemplate(string caption, string back, string fore)
         {
             FrameworkElementFactory border = new FrameworkElementFactory(typeof(Border));

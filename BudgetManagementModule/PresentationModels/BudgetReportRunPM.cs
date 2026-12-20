@@ -327,7 +327,7 @@ namespace BudgetManagementModule.PresentationModels
             DependencyObject root = ActiveViewControl as DependencyObject;
             if (root == null)
                 return;
-            root.Dispatcher.BeginInvoke(new Action(() => PushMonthChecks(root)), DispatcherPriority.ContextIdle);
+            MonthOptionMark.Later(root, () => PushMonthChecks(root));
         }
 
         void PushMonthChecks(DependencyObject root)
@@ -341,7 +341,7 @@ namespace BudgetManagementModule.PresentationModels
             months.selectedItem = all;
             _optionGuard = false;
             RememberChoices();
-            MonthOptionMark.Apply(root, months, all);
+            MonthOptionMark.Push(root, months, all);
         }
 
         void SyncYearFromPolicy()

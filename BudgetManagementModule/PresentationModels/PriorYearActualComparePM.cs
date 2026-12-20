@@ -14,7 +14,6 @@ using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Markup;
 using System.Windows.Media;
-using System.Windows.Threading;
 using BudgetManagementModule.Common;
 using BudgetManagementModule.Services;
 using ClosedXML.Excel;
@@ -510,10 +509,10 @@ namespace BudgetManagementModule.PresentationModels
             DependencyObject root = ActiveViewControl as DependencyObject;
             if (root == null)
                 return;
-            root.Dispatcher.BeginInvoke(new Action(() => PushMonthChecks(root, 0)), DispatcherPriority.ContextIdle);
+            MonthOptionMark.Later(root, () => PushMonthChecks(root));
         }
 
-        void PushMonthChecks(DependencyObject root, int attempt)
+        void PushMonthChecks(DependencyObject root)
         {
             RepOps months = _policy?.MonthOption;
             if (months?.Items == null || months.Items.Count == 0)
@@ -523,9 +522,7 @@ namespace BudgetManagementModule.PresentationModels
             months.selindex = -1;
             months.selectedItem = all;
             _optionGuard = false;
-            bool found = MonthOptionMark.Apply(root, months, all);
-            if (!found && attempt < 4)
-                root.Dispatcher.BeginInvoke(new Action(() => PushMonthChecks(root, attempt + 1)), DispatcherPriority.ApplicationIdle);
+            MonthOptionMark.Push(root, months, all);
         }
 
         void PushValueChoice()
@@ -533,10 +530,10 @@ namespace BudgetManagementModule.PresentationModels
             DependencyObject root = ActiveViewControl as DependencyObject;
             if (root == null)
                 return;
-            root.Dispatcher.BeginInvoke(new Action(() => PushValueChoice(root, 0)), DispatcherPriority.ContextIdle);
+            MonthOptionMark.Later(root, () => PushValueChoice(root));
         }
 
-        void PushValueChoice(DependencyObject root, int attempt)
+        void PushValueChoice(DependencyObject root)
         {
             RepOps ops = _policy?.ValueChoiceOps;
             if (ops?.Items == null || ops.Items.Count == 0)
@@ -552,9 +549,7 @@ namespace BudgetManagementModule.PresentationModels
             _optionGuard = true;
             ops.selectedItem = picked;
             _optionGuard = false;
-            bool found = MonthOptionMark.Apply(root, ops, picked);
-            if (!found && attempt < 4)
-                root.Dispatcher.BeginInvoke(new Action(() => PushValueChoice(root, attempt + 1)), DispatcherPriority.ApplicationIdle);
+            MonthOptionMark.Push(root, ops, picked);
         }
 
         string Heading(bool group, string tabHeader)

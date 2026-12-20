@@ -274,36 +274,6 @@ namespace BudgetManagementModule.Services
             return field ?? string.Empty;
         }
 
-        public static string HeaderRole(string field, int valueMode)
-        {
-            if (valueMode == 2)
-                return "plain";
-            if (valueMode == 3)
-                return TryMonth(field, 'A', out _) || field == "ActualTotal" ? "actual" : "plain";
-            if (TryMonth(field, 'M', out _) || field == "Total")
-                return "budget";
-            if (TryMonth(field, 'A', out _) || field == "ActualTotal")
-                return "actual";
-            if (TryMonth(field, 'D', out _) || field == "DiffTotal")
-                return "diff";
-            if (TryMonth(field, 'S', out _) || field == "SapmaTotal")
-                return "rate";
-            return "plain";
-        }
-
-        public static string HeaderColor(string role)
-        {
-            if (role == "budget")
-                return "#FDE047";
-            if (role == "actual")
-                return "#86EFAC";
-            if (role == "diff")
-                return "#FDBA74";
-            if (role == "rate")
-                return "#C4B5FD";
-            return "#E2E8F0";
-        }
-
         public static bool TryMonth(string field, char prefix, out int month)
         {
             month = 0;

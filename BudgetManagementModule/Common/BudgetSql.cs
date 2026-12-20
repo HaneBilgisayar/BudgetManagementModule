@@ -109,6 +109,13 @@ namespace BudgetManagementModule.Common
         /// <summary>Gider hesap aralığı. Alias a.</summary>
         public const string ExpenseAccountBand = "a.AccountCode >= N'7' AND a.AccountCode < N'8'";
 
+        /// <summary>
+        /// Onaylı tonaj fiili. Kalem tipi 1. Alias çağıran sorgudadır.
+        /// Kolonlar: RecId, CompanyId, FiscalYear, FiscalMonth, CurrentAccountId, ServiceCardId, ItemId, BudgetReportId, ServiceCode, ServiceName, Quantity, Amount.
+        /// </summary>
+        public const string TonnageActual =
+            "(SELECT i.RecId, a.CompanyId, a.FiscalYear, i.FiscalMonth, ISNULL(i.CurrentAccountId, 0) AS CurrentAccountId, ISNULL(i.ServiceCardId, 0) AS ServiceCardId, ISNULL(i.ItemId, 0) AS ItemId, ISNULL(i.BudgetReportId, 0) AS BudgetReportId, ISNULL(i.ServiceCode, N'') AS ServiceCode, ISNULL(i.ServiceName, N'') AS ServiceName, ISNULL(i.Quantity, 0) AS Quantity, ISNULL(i.Amount, 0) AS Amount FROM Erp_BudgetActualItem i WITH (NOLOCK) INNER JOIN Erp_BudgetActual a WITH (NOLOCK) ON a.RecId = i.BudgetActualId WHERE ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0 AND i.ItemType = " + BudgetManagementConsts.ActualItemTonnage + ")";
+
         /// <summary>Onaylı satış fiili. Fiş tipi @R, yani InvoiceTonnageReceiptType. Alias çağıran sorgudadır.</summary>
         public const string InvoiceActual =
             "(SELECT i.RecId, a.CompanyId, i.CurrentAccountId, i.ServiceCardId, DATEFROMPARTS(a.FiscalYear, CASE WHEN ISNULL(i.FiscalMonth, 1) BETWEEN 1 AND 12 THEN ISNULL(i.FiscalMonth, 1) ELSE 1 END, 1) AS ReceiptDate, CAST(@R AS int) AS ReceiptType, N'Laundry' AS SpecialCode, CAST(1 AS tinyint) AS IsApproved, CAST(0 AS tinyint) AS IsDeleted, CAST(0 AS tinyint) AS IsCancelled, ISNULL(i.Quantity, 0) AS UD_Kilo, ISNULL(i.Amount, 0) AS SubTotal, CAST(0 AS decimal(18, 2)) AS DiscountsTotal, CAST(0 AS decimal(18, 2)) AS VatAmount, CAST(0 AS decimal(18, 2)) AS WithholdingAmount1, CAST(0 AS decimal(18, 2)) AS WithholdingAmount2, ISNULL(i.Amount, 0) AS GrandTotal, N'Temiz' AS UD_Beyan, CAST(0 AS decimal(18, 2)) AS UD_Bedelsiz FROM Erp_BudgetActualItem i WITH (NOLOCK) INNER JOIN Erp_BudgetActual a WITH (NOLOCK) ON a.RecId = i.BudgetActualId WHERE ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0 AND i.ItemType = " + BudgetManagementConsts.ActualItemTonnage + ")";

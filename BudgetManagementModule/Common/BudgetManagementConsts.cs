@@ -128,11 +128,6 @@ namespace BudgetManagementModule.Common
             return ForexActualPrefix + BudgetNo(year, month);
         }
 
-        public static DateTime MonthStart(int year, int month)
-        {
-            return new DateTime(year, month, 1);
-        }
-
         public static DateTime MonthEnd(int year, int month)
         {
             return new DateTime(year, month, DateTime.DaysInMonth(year, month));

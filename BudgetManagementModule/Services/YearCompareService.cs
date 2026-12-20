@@ -243,67 +243,6 @@ namespace BudgetManagementModule.Services
             }
         }
 
-        static string DetailCompare(int companyId, int year, int compareYear, DataTable grid)
-        {
-            WriteSeries(grid, companyId, year, true);
-            WriteSeries(grid, companyId, compareYear, false);
-            Finish(grid);
-            return null;
-        }
-
-        static void WriteSeries(DataTable grid, int companyId, int year, bool current)
-        {
-            BudgetReportRunResult result = new BudgetReportRunResult();
-            result.Rows.AddRange(BudgetDetailEngine.ReportRows(companyId, year, true, null));
-            foreach (BudgetReportResultRow row in result.Rows)
-            {
-                if (!string.IsNullOrEmpty(row.MainGroupCode))
-                    row.LineCode = row.MainGroupCode;
-                if (!BudgetReportEngine.ShowsOnGrid(row, true))
-                    continue;
-                string detail = row.Account ?? row.CostCenter ?? string.Empty;
-                bool any = false;
-                for (int month = 1; month <= 12; month++)
-                {
-                    decimal budget = row.Months[month];
-                    decimal actual = row.ActualMonths[month];
-                    if (budget == 0m && actual == 0m)
-                        continue;
-                    any = true;
-                    DataRow target = Touch(grid, month, row.LineCode, row.Label, detail);
-                    CopyYear(grid, target, row.LineCode, detail);
-                    if (current)
-                    {
-                        target["BudgetThis"] = BudgetDb.Dec(target["BudgetThis"]) + budget;
-                        target["ActualThis"] = BudgetDb.Dec(target["ActualThis"]) + actual;
-                    }
-                    else
-                    {
-                        target["BudgetPrior"] = BudgetDb.Dec(target["BudgetPrior"]) + budget;
-                        target["ActualPrior"] = BudgetDb.Dec(target["ActualPrior"]) + actual;
-                    }
-                }
-                bool yearHas = row.YearValue != 0m || row.ActualYear != 0m;
-                if (!any && yearHas)
-                {
-                    DataRow holder = Touch(grid, 0, row.LineCode, row.Label, detail);
-                    CopyYear(grid, holder, row.LineCode, detail);
-                }
-                if (!any && !yearHas)
-                    continue;
-                if (current)
-                {
-                    Stamp(grid, row.LineCode, detail, "YearBudget", row.YearValue);
-                    Stamp(grid, row.LineCode, detail, "YearActual", row.ActualYear);
-                }
-                else
-                {
-                    Stamp(grid, row.LineCode, detail, "YearBudgetPrior", row.YearValue);
-                    Stamp(grid, row.LineCode, detail, "YearPrior", row.ActualYear);
-                }
-            }
-        }
-
         static void CopyYear(DataTable grid, DataRow target, string code, string detail)
         {
             foreach (DataRow row in grid.Rows)
@@ -416,12 +355,10 @@ namespace BudgetManagementModule.Services
                 return @"
 SELECT i.FiscalMonth AS Mon, ISNULL(c.CurrentAccountCode, N'') AS Code, MAX(ISNULL(c.CurrentAccountName, N'')) AS Name, " + detail + @" AS Detail,
        " + measure + @"
-FROM Erp_BudgetActualItem i WITH (NOLOCK)
-INNER JOIN Erp_BudgetActual a WITH (NOLOCK) ON a.RecId = i.BudgetActualId
+FROM " + BudgetSql.TonnageActual + @" i
 INNER JOIN Erp_CurrentAccount c WITH (NOLOCK) ON c.RecId = i.CurrentAccountId
 " + serviceJoin + @"
-WHERE a.CompanyId = @C AND a.FiscalYear = @Y AND i.ItemType = " + BudgetManagementConsts.ActualItemTonnage + @"
-  AND ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0
+WHERE i.CompanyId = @C AND i.FiscalYear = @Y
 GROUP BY i.FiscalMonth, ISNULL(c.CurrentAccountCode, N'')" + serviceGroup;
             return @"
 SELECT MONTH(i.StartDate) AS Mon, ISNULL(c.CurrentAccountCode, N'') AS Code, ISNULL(c.CurrentAccountName, N'') AS Name, " + detail + @" AS Detail,
@@ -715,36 +652,6 @@ GROUP BY " + code + ", " + name + ", " + detailGroup + splitGroup + " s.Mon";
         {
             row[diffColumn] = current - basis;
             row[rateColumn] = basis == 0m ? (object)DBNull.Value : (current - basis) / basis;
-        }
-
-        /// <summary>Yıllık kapak satırı. Üç fark da yazılır. yearGapBudget ise yıllar bütçeden, değilse fiiliden çıkarılır.</summary>
-        public static void WriteYearGaps(DataRow row, decimal selBudget, decimal selActual, decimal cmpBudget, decimal cmpActual, bool yearGapBudget)
-        {
-            WriteGap(row, "SelDiff", "SelRate", selActual, selBudget);
-            WriteGap(row, "CmpDiff", "CmpRate", cmpActual, cmpBudget);
-            decimal left = yearGapBudget ? selBudget : selActual;
-            decimal right = yearGapBudget ? cmpBudget : cmpActual;
-            WriteGap(row, "Diff", "Rate", left, right);
-        }
-
-        /// <summary>Ay veya toplam pivot ölçüsü. Kolon adı prefix ve tail ile kurulur.</summary>
-        public static void WritePivotMeasures(DataRow target, string prefix, string tail, decimal selBudget, decimal selActual, decimal cmpBudget, decimal cmpActual, bool paired, bool budget)
-        {
-            if (paired)
-            {
-                target[prefix + "SelBudget" + tail] = selBudget;
-                target[prefix + "SelActual" + tail] = selActual;
-                WriteGap(target, prefix + "SelDiff" + tail, prefix + "SelRate" + tail, selActual, selBudget);
-                target[prefix + "CmpBudget" + tail] = cmpBudget;
-                target[prefix + "CmpActual" + tail] = cmpActual;
-                WriteGap(target, prefix + "CmpDiff" + tail, prefix + "CmpRate" + tail, cmpActual, cmpBudget);
-                return;
-            }
-            decimal left = budget ? selBudget : selActual;
-            decimal right = budget ? cmpBudget : cmpActual;
-            target[prefix + (budget ? "SelBudget" : "SelActual") + tail] = left;
-            target[prefix + (budget ? "CmpBudget" : "CmpActual") + tail] = right;
-            WriteGap(target, prefix + "Diff" + tail, prefix + "Rate" + tail, left, right);
         }
 
         static void Finish(DataTable grid)

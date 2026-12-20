@@ -791,15 +791,10 @@ SELECT ISNULL(i.ServiceCode, N'') Kod,
        ISNULL(i.ServiceName, N'') Ad,
        i.FiscalMonth Ay,
        SUM(ISNULL(i.Quantity, 0)) Kg
-FROM Erp_BudgetActualItem i WITH (NOLOCK)
-INNER JOIN Erp_BudgetActual a WITH (NOLOCK) ON a.RecId = i.BudgetActualId
-WHERE a.CompanyId = @C
-  AND a.FiscalYear = @Y
-  AND i.ItemType = " + BudgetManagementConsts.ActualItemTonnage + @"
+FROM " + BudgetSql.TonnageActual + @" i
+WHERE i.CompanyId = @C
+  AND i.FiscalYear = @Y
   AND i.FiscalMonth BETWEEN 1 AND 12
-  AND ISNULL(a.IsDeleted, 0) = 0
-  AND ISNULL(a.IsApproved, 0) = 1
-  AND ISNULL(i.IsDeleted, 0) = 0
 GROUP BY ISNULL(i.ServiceCode, N''), ISNULL(i.ServiceName, N''), i.FiscalMonth",
                 BudgetDb.Args("C", companyId, "Y", year));
             Dictionary<string, ServiceKg> map = new Dictionary<string, ServiceKg>(StringComparer.OrdinalIgnoreCase);

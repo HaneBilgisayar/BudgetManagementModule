@@ -45,6 +45,7 @@ namespace BudgetManagementModule.Services
             public string ScopeDetail;
             public string ScopeRollup;
             public string PairedCount;
+            public string PairedTitle;
             public string PairedTotal;
             public string BudgetOnlyCount;
             public string ActualOnlyCount;
@@ -71,6 +72,7 @@ namespace BudgetManagementModule.Services
                 ScopeDetail = "cari",
                 ScopeRollup = "satış kümüle",
                 PairedCount = "karşılaştırmalı cari",
+                PairedTitle = "Karşılaştırmalı cariler",
                 PairedTotal = "Fiili = Bütçe toplam",
                 BudgetOnlyCount = "bütçe var fiili yok",
                 ActualOnlyCount = "bütçesiz fiili",
@@ -95,6 +97,7 @@ namespace BudgetManagementModule.Services
                 ScopeDetail = "kategori ve cari",
                 ScopeRollup = "satış kümüle",
                 PairedCount = "iki yılda da olan",
+                PairedTitle = "İki yılda da olan",
                 PairedTotal = "İki yılda da olan toplam",
                 BudgetOnlyCount = "yalnız karşılaştırma yılı",
                 ActualOnlyCount = "yalnız seçilen yıl",
@@ -135,7 +138,6 @@ namespace BudgetManagementModule.Services
         {
             public string Field;
             public string Caption;
-            public string HeaderBack;
             public string CellBack;
             public bool Amount;
             public bool Frozen;
@@ -248,18 +250,18 @@ namespace BudgetManagementModule.Services
             List<Line> rows = new List<Line>();
             if (options.ByAccount)
             {
-                AddAccounts(rows, paired, measures, "Paired", columns, window, options.Beside);
-                AddTotal(rows, paired, measures, labels.PairedTotal, columns, window, options.Beside);
-                AddSection(rows, budgetOnly, measures, labels.BudgetOnlyTitle, "BudgetOnly", columns, window, options.Beside);
-                AddTotal(rows, budgetOnly, measures, labels.BudgetOnlyTotal, columns, window, options.Beside);
-                AddSection(rows, actualOnly, measures, labels.ActualOnlyTitle, "Unbudgeted", columns, window, options.Beside);
-                AddTotal(rows, actualOnly, measures, labels.ActualOnlyTotal, columns, window, options.Beside);
+                AddSection(rows, paired, measures, labels.PairedTitle, "Paired", columns, window);
+                AddTotal(rows, paired, measures, labels.PairedTotal, columns, window);
+                AddSection(rows, budgetOnly, measures, labels.BudgetOnlyTitle, "BudgetOnly", columns, window);
+                AddTotal(rows, budgetOnly, measures, labels.BudgetOnlyTotal, columns, window);
+                AddSection(rows, actualOnly, measures, labels.ActualOnlyTitle, "Unbudgeted", columns, window);
+                AddTotal(rows, actualOnly, measures, labels.ActualOnlyTotal, columns, window);
             }
             else
             {
-                AddCumulative(rows, paired, measures, labels.RollupPaired, "Paired", columns, window, options.Beside);
-                AddCumulative(rows, budgetOnly, measures, labels.RollupBudget, "BudgetOnly", columns, window, options.Beside);
-                AddCumulative(rows, actualOnly, measures, labels.RollupActual, "Unbudgeted", columns, window, options.Beside);
+                AddCumulative(rows, paired, measures, labels.RollupPaired, "Paired", columns, window);
+                AddCumulative(rows, budgetOnly, measures, labels.RollupBudget, "BudgetOnly", columns, window);
+                AddCumulative(rows, actualOnly, measures, labels.RollupActual, "Unbudgeted", columns, window);
             }
 
             List<Bucket> all = new List<Bucket>();
@@ -270,7 +272,7 @@ namespace BudgetManagementModule.Services
             {
                 string reportLabel = options.ByAccount ? labels.ReportTotal : labels.GrandTotal;
                 foreach (Measure measure in measures)
-                    rows.Add(ToRow(Sum(all), measure, "Total", true, reportLabel, columns, window, options.Beside));
+                    rows.Add(ToRow(Sum(all), measure, "Total", true, reportLabel, columns, window));
             }
 
             if (!options.Beside)
@@ -323,11 +325,9 @@ SELECT ISNULL(c.CurrentAccountCode, N'') Code,
        i.FiscalMonth Mon,
        SUM(ISNULL(i.Quantity, 0)) Qty,
        SUM(ISNULL(i.Amount, 0)) Amt
-FROM Erp_BudgetActualItem i WITH (NOLOCK)
-INNER JOIN Erp_BudgetActual a WITH (NOLOCK) ON a.RecId = i.BudgetActualId
+FROM " + BudgetSql.TonnageActual + @" i
 INNER JOIN Erp_CurrentAccount c WITH (NOLOCK) ON c.RecId = i.CurrentAccountId
-WHERE a.CompanyId = @C AND c.CompanyId = @C AND a.FiscalYear = @Y AND i.ItemType = " + BudgetManagementConsts.ActualItemTonnage + @"
-  AND ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0
+WHERE i.CompanyId = @C AND c.CompanyId = @C AND i.FiscalYear = @Y
 GROUP BY ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth",
                 BudgetDb.Args("C", companyId, "Y", year));
             foreach (DataRow row in table.Rows)
@@ -356,48 +356,46 @@ GROUP BY ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth",
         {
             List<Column> list = new List<Column>
             {
-                new Column { Field = "Sira", Caption = "Sıra", HeaderBack = "#1E3A5F", CellBack = "#FFFFFF", Frozen = true, Width = 56 }
+                new Column { Field = "Sira", Caption = "Sıra", CellBack = "#FFFFFF", Frozen = true, Width = 56 }
             };
             Labels labels = options.Labels ?? Labels.Account;
             if (options.ByAccount)
             {
                 if (labels.ShowAccount)
                 {
-                    list.Add(new Column { Field = "AccountCode", Caption = labels.AccountCodeCaption, HeaderBack = "#1E3A5F", CellBack = "#FFFFFF", Frozen = true, Width = 140 });
-                    list.Add(new Column { Field = "AccountName", Caption = labels.AccountNameCaption, HeaderBack = "#1E3A5F", CellBack = "#FFFFFF", Frozen = true, Width = 220 });
+                    list.Add(new Column { Field = "AccountCode", Caption = labels.AccountCodeCaption, CellBack = "#FFFFFF", Frozen = true, Width = 140 });
+                    list.Add(new Column { Field = "AccountName", Caption = labels.AccountNameCaption, CellBack = "#FFFFFF", Frozen = true, Width = 220 });
                 }
-                list.Add(new Column { Field = "Code", Caption = labels.CodeCaption, HeaderBack = "#1E3A5F", CellBack = "#FFFFFF", Frozen = true, Width = 140 });
-                list.Add(new Column { Field = "Name", Caption = labels.NameCaption, HeaderBack = "#1E3A5F", CellBack = "#FFFFFF", Frozen = true, Width = 220 });
+                list.Add(new Column { Field = "Code", Caption = labels.CodeCaption, CellBack = "#FFFFFF", Frozen = true, Width = 140 });
+                list.Add(new Column { Field = "Name", Caption = labels.NameCaption, CellBack = "#FFFFFF", Frozen = true, Width = 220 });
                 if (options.ShowContractDates && !labels.ShowAccount)
                 {
-                    list.Add(new Column { Field = "ContractStart", Caption = "Sözleşme Başlangıç Tarihi", HeaderBack = "#1E3A5F", CellBack = "#FFFFFF", Frozen = true, Width = 150 });
-                    list.Add(new Column { Field = "ContractEnd", Caption = "Sözleşme Bitiş Tarihi", HeaderBack = "#1E3A5F", CellBack = "#FFFFFF", Frozen = true, Width = 140 });
+                    list.Add(new Column { Field = "ContractStart", Caption = "Sözleşme Başlangıç Tarihi", CellBack = "#FFFFFF", Frozen = true, Width = 150 });
+                    list.Add(new Column { Field = "ContractEnd", Caption = "Sözleşme Bitiş Tarihi", CellBack = "#FFFFFF", Frozen = true, Width = 140 });
                 }
             }
             else
-                list.Add(new Column { Field = "Name", Caption = labels.GroupCaption, HeaderBack = "#1E3A5F", CellBack = "#FFFFFF", Frozen = true, Width = 240 });
-            list.Add(new Column { Field = "Kalem", Caption = "Kalem", HeaderBack = "#1E3A5F", CellBack = "#FFFFFF", Frozen = true, Width = 80 });
+                list.Add(new Column { Field = "Name", Caption = labels.GroupCaption, CellBack = "#FFFFFF", Frozen = true, Width = 240 });
+            list.Add(new Column { Field = "Kalem", Caption = "Kalem", CellBack = "#FFFFFF", Frozen = true, Width = 80 });
 
-            int slot = 0;
             if (options.Period != "Yıllık")
             {
                 foreach (int month in ColumnMonths(options))
-                    AddGroup(list, ref slot, BudgetManagementConsts.MonthName(month), options);
+                    AddGroup(list, BudgetManagementConsts.MonthName(month), options);
             }
-            AddGroup(list, ref slot, "Toplam", options);
+            AddGroup(list, "Toplam", options);
             return list;
         }
 
-        static void AddGroup(List<Column> list, ref int slot, string title, Options options)
+        static void AddGroup(List<Column> list, string title, Options options)
         {
             Labels labels = options.Labels ?? Labels.Account;
             int origin = GroupCount(list) * 4;
-            AddMetric(list, origin, title, string.IsNullOrEmpty(labels.LeftCaption) ? "Bütçe" : labels.LeftCaption, "#1D4ED8", "#DBEAFE", 120);
+            AddMetric(list, origin, title, string.IsNullOrEmpty(labels.LeftCaption) ? "Bütçe" : labels.LeftCaption, "#DBEAFE", 120);
             if (options.Beside)
-                AddMetric(list, origin + 1, title, string.IsNullOrEmpty(labels.RightCaption) ? "Fiili" : labels.RightCaption, "#047857", "#D1FAE5", 120);
-            AddMetric(list, origin + 2, title, "Fark", "#B45309", "#FEF3C7", 110);
-            AddMetric(list, origin + 3, title, "%", "#6D28D9", "#EDE9FE", 84);
-            slot = list.Count;
+                AddMetric(list, origin + 1, title, string.IsNullOrEmpty(labels.RightCaption) ? "Fiili" : labels.RightCaption, "#D1FAE5", 120);
+            AddMetric(list, origin + 2, title, "Fark", "#FEF3C7", 110);
+            AddMetric(list, origin + 3, title, "%", "#EDE9FE", 84);
         }
 
         static int GroupCount(List<Column> list)
@@ -411,13 +409,12 @@ GROUP BY ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth",
             return count;
         }
 
-        static void AddMetric(List<Column> list, int valueIndex, string title, string label, string header, string cell, double width)
+        static void AddMetric(List<Column> list, int valueIndex, string title, string label, string cell, double width)
         {
             list.Add(new Column
             {
                 Field = "V" + valueIndex.ToString(CultureInfo.InvariantCulture),
                 Caption = title + "\n" + label,
-                HeaderBack = header,
                 CellBack = cell,
                 Amount = true,
                 Width = width,
@@ -490,44 +487,44 @@ GROUP BY ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth",
             return true;
         }
 
-        static void AddSection(List<Line> rows, List<Bucket> accounts, List<Measure> measures, string title, string look, int[] columns, int[] window, bool beside)
+        static void AddSection(List<Line> rows, List<Bucket> accounts, List<Measure> measures, string title, string look, int[] columns, int[] window)
         {
             if (accounts.Count == 0)
                 return;
             Line section = new Line { Name = title, Look = "Section", Section = true };
             Blank(section, columns);
             rows.Add(section);
-            AddAccounts(rows, accounts, measures, look, columns, window, beside);
+            AddAccounts(rows, accounts, measures, look, columns, window);
         }
 
-        static void AddAccounts(List<Line> rows, List<Bucket> accounts, List<Measure> measures, string look, int[] columns, int[] window, bool beside)
+        static void AddAccounts(List<Line> rows, List<Bucket> accounts, List<Measure> measures, string look, int[] columns, int[] window)
         {
             foreach (Bucket bucket in accounts)
             {
                 foreach (Measure measure in measures)
-                    rows.Add(ToRow(bucket, measure, look, false, null, columns, window, beside));
+                    rows.Add(ToRow(bucket, measure, look, false, null, columns, window));
             }
         }
 
-        static void AddCumulative(List<Line> rows, List<Bucket> accounts, List<Measure> measures, string label, string look, int[] columns, int[] window, bool beside)
+        static void AddCumulative(List<Line> rows, List<Bucket> accounts, List<Measure> measures, string label, string look, int[] columns, int[] window)
         {
             if (accounts.Count == 0)
                 return;
             Bucket bucket = Sum(accounts);
             foreach (Measure measure in measures)
-                rows.Add(ToRow(bucket, measure, look, false, label, columns, window, beside));
+                rows.Add(ToRow(bucket, measure, look, false, label, columns, window));
         }
 
-        static void AddTotal(List<Line> rows, List<Bucket> accounts, List<Measure> measures, string label, int[] columns, int[] window, bool beside)
+        static void AddTotal(List<Line> rows, List<Bucket> accounts, List<Measure> measures, string label, int[] columns, int[] window)
         {
             if (accounts.Count == 0)
                 return;
             Bucket bucket = Sum(accounts);
             foreach (Measure measure in measures)
-                rows.Add(ToRow(bucket, measure, "Total", true, label, columns, window, beside));
+                rows.Add(ToRow(bucket, measure, "Total", true, label, columns, window));
         }
 
-        static Line ToRow(Bucket bucket, Measure measure, string look, bool total, string nameOverride, int[] columns, int[] window, bool beside)
+        static Line ToRow(Bucket bucket, Measure measure, string look, bool total, string nameOverride, int[] columns, int[] window)
         {
             bool showCode = !total && nameOverride == null;
             Line line = new Line

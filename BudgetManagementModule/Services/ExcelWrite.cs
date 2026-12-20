@@ -40,38 +40,6 @@ namespace BudgetManagementModule.Services
                 && month >= 1 && month <= 12;
         }
 
-        public static ExcelNumberKind ForValueKind(string kind)
-        {
-            if (string.Equals(kind, BudgetReportValueKinds.Quantity, StringComparison.OrdinalIgnoreCase))
-                return ExcelNumberKind.Quantity;
-            if (string.Equals(kind, BudgetReportValueKinds.ForexRate, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(kind, BudgetReportValueKinds.Fx, StringComparison.OrdinalIgnoreCase))
-                return ExcelNumberKind.Forex;
-            if (string.Equals(kind, BudgetReportValueKinds.Rate, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(kind, BudgetReportValueKinds.Share, StringComparison.OrdinalIgnoreCase))
-                return ExcelNumberKind.PercentPoints;
-            return ExcelNumberKind.Money;
-        }
-
-        public static ExcelNumberKind ForSection(string section)
-        {
-            if (string.Equals(section, BudgetReportSections.Tonaj, StringComparison.OrdinalIgnoreCase))
-                return ExcelNumberKind.Quantity;
-            if (string.Equals(section, BudgetReportSections.Kur, StringComparison.OrdinalIgnoreCase))
-                return ExcelNumberKind.Forex;
-            return ExcelNumberKind.Money;
-        }
-
-        /// <summary>Bütçe toplam tablosu: ay ve toplam bölümüne göre, pay sütunu yüzde.</summary>
-        public static ExcelNumberKind KindForSectionRow(string section, string column)
-        {
-            if (string.Equals(column, "SharePct", StringComparison.OrdinalIgnoreCase))
-                return ExcelNumberKind.PercentPoints;
-            if (!IsMonthOrTotal(column))
-                return ExcelNumberKind.Text;
-            return ForSection(section);
-        }
-
         public static ExcelNumberKind KindForAmountRow(string column)
         {
             return IsMonthOrTotal(column) ? ExcelNumberKind.Money : ExcelNumberKind.Text;

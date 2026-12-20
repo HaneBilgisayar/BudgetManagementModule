@@ -14,7 +14,6 @@ using Microsoft.Win32;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
-using System.Windows.Threading;
 using BudgetManagementModule.Common;
 using BudgetManagementModule.Services;
 using DevExpress.Xpf.Core.ConditionalFormatting;
@@ -190,7 +189,7 @@ namespace BudgetManagementModule.PresentationModels
             DependencyObject root = ActiveViewControl as DependencyObject;
             if (root == null)
                 return;
-            root.Dispatcher.BeginInvoke(new Action(() => PushMonthChecks(root)), DispatcherPriority.ContextIdle);
+            MonthOptionMark.Later(root, () => PushMonthChecks(root));
         }
 
         void PushMonthChecks(DependencyObject root)
@@ -203,7 +202,7 @@ namespace BudgetManagementModule.PresentationModels
             months.selindex = -1;
             months.selectedItem = all;
             _optionGuard = false;
-            MonthOptionMark.Apply(root, months, all);
+            MonthOptionMark.Push(root, months, all);
         }
 
         void Bind()

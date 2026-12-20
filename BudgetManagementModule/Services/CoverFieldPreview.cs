@@ -887,11 +887,8 @@ GROUP BY MONTH(i.StartDate)", extra);
             string sql = actual
                 ? @"
 SELECT i.FiscalMonth AS Ay, SUM(ISNULL(i.Quantity, 0)) AS Amt
-FROM Erp_BudgetActual h WITH (NOLOCK)
-INNER JOIN Erp_BudgetActualItem i WITH (NOLOCK) ON i.BudgetActualId = h.RecId
-WHERE h.CompanyId = @C AND h.FiscalYear = @Y
-  AND ISNULL(h.IsDeleted, 0) = 0 AND ISNULL(h.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0
-  AND i.ItemType = " + BudgetManagementConsts.ActualItemTonnage + @"
+FROM " + BudgetSql.TonnageActual + @" i
+WHERE i.CompanyId = @C AND i.FiscalYear = @Y
 GROUP BY i.FiscalMonth"
                 : @"
 SELECT l.Ay, SUM(l.Kg) AS Amt

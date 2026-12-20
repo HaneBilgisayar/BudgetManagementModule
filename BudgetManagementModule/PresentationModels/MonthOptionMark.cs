@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media;
+using System.Windows.Threading;
 using DevExpress.Xpf.Editors;
 using Sentez.Common;
 using Sentez.Common.Report;
@@ -21,6 +22,28 @@ namespace BudgetManagementModule.PresentationModels
             typeof(bool),
             typeof(MonthOptionMark),
             new PropertyMetadata(false));
+
+        /// <summary>Seçenek ızgarası yerleşince ay veya değer kutusunu işaretler. Kutu henüz yoksa birkaç kez yeniden dener.</summary>
+        public static void Push(DependencyObject root, object data, IList selected)
+        {
+            Push(root, data, selected, 0);
+        }
+
+        static void Push(DependencyObject root, object data, IList selected, int attempt)
+        {
+            if (root == null || data == null || selected == null)
+                return;
+            bool found = Apply(root, data, selected);
+            if (!found && attempt < 4)
+                root.Dispatcher.BeginInvoke(new Action(() => Push(root, data, selected, attempt + 1)), DispatcherPriority.ApplicationIdle);
+        }
+
+        public static void Later(DependencyObject root, Action action)
+        {
+            if (root == null || action == null)
+                return;
+            root.Dispatcher.BeginInvoke(action, DispatcherPriority.ContextIdle);
+        }
 
         public static bool Apply(DependencyObject node, object data, IList all)
         {

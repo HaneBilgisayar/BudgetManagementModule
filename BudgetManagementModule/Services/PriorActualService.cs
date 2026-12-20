@@ -184,11 +184,9 @@ SELECT i.ServiceCardId, i.CurrentAccountId, i.FiscalMonth AS Month,
        ISNULL(i.ServiceCode, N'') AS Code, ISNULL(i.ServiceName, N'') AS Name,
        ISNULL(c.CurrentAccountCode, N'') AS Detail, ISNULL(c.CurrentAccountName, N'') AS AccountName,
        SUM(ISNULL(i.Quantity, 0)) AS Quantity, SUM(ISNULL(i.Amount, 0)) AS Amount
-FROM Erp_BudgetActualItem i WITH (NOLOCK)
-INNER JOIN Erp_BudgetActual a WITH (NOLOCK) ON a.RecId = i.BudgetActualId
+FROM " + BudgetSql.TonnageActual + @" i
 LEFT JOIN Erp_CurrentAccount c WITH (NOLOCK) ON c.RecId = i.CurrentAccountId
-WHERE a.CompanyId = @CompanyId AND a.FiscalYear = @Year AND i.ItemType = " + BudgetManagementConsts.ActualItemTonnage + @"
-  AND ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0
+WHERE i.CompanyId = @CompanyId AND i.FiscalYear = @Year
 GROUP BY i.ServiceCardId, i.CurrentAccountId, i.FiscalMonth, i.ServiceCode, i.ServiceName, c.CurrentAccountCode, c.CurrentAccountName
 HAVING SUM(ISNULL(i.Quantity, 0)) <> 0 OR SUM(ISNULL(i.Amount, 0)) <> 0", Args(year));
             foreach (DataRow row in table.Rows)

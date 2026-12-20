@@ -45,32 +45,6 @@ namespace BudgetManagementModule.Services
             return months;
         }
 
-        public static string Verify()
-        {
-            decimal[] full = Months(1200m, new DateTime(2020, 1, 1), null, null, 2026);
-            if (full[1] != 100m || full[11] != 100m || full[12] != 100m || Sum(full) != 1200m)
-                return "Yıl boyu açık kıymet 12 x 100 olmalı.";
-
-            decimal[] june = Months(1200m, new DateTime(2026, 6, 1), null, null, 2026);
-            if (june[1] != 0m || june[5] != 0m || june[6] != 100m || june[11] != 100m)
-                return "Haziran başlangıcında Ocak-Mayıs sıfır olmalı.";
-            if (Sum(june) != decimal.Round(1200m * 7m / 12m, 2, MidpointRounding.AwayFromZero))
-                return "Haziran başlangıcının dönem toplamı tutmuyor.";
-
-            decimal[] sold = Months(1200m, new DateTime(2020, 1, 1), null, new DateTime(2026, 3, 15), 2026);
-            if (sold[3] == 0m || sold[4] != 0m || sold[12] != 0m)
-                return "Mart satışında Nisan-Aralık sıfır olmalı.";
-            return null;
-        }
-
-        static decimal Sum(decimal[] months)
-        {
-            decimal total = 0m;
-            for (int i = 1; i <= 12; i++)
-                total += months[i];
-            return total;
-        }
-
         static bool IsReal(DateTime? value)
         {
             return value.HasValue && value.Value.Year > 1900;

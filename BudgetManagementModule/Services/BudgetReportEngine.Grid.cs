@@ -1,61 +1,10 @@
 using System;
-using System.Collections.Generic;
-using System.Data;
-using System.Globalization;
-using System.Linq;
-using System.Text;
 using BudgetManagementModule.Common;
-using Sentez.Localization;
 
 namespace BudgetManagementModule.Services
 {
     public static partial class BudgetReportEngine
     {
-        public static DataTable ToGridTable(BudgetReportRunResult result)
-        {
-            DataTable t = new DataTable("BudgetReportResult");
-            t.Columns.Add("Sira", typeof(int));
-            t.Columns.Add("Marker", typeof(string));
-            t.Columns.Add("LineCode", typeof(string));
-            t.Columns.Add("Label", typeof(string));
-            t.Columns.Add("Account", typeof(string));
-            t.Columns.Add("CostCenter", typeof(string));
-            for (int m = 1; m <= 12; m++)
-            {
-                t.Columns.Add("M" + m, typeof(decimal));
-                t.Columns.Add("A" + m, typeof(decimal));
-            }
-            t.Columns.Add("Total", typeof(decimal));
-            t.Columns.Add("ActualTotal", typeof(decimal));
-            t.Columns.Add("SharePct", typeof(decimal));
-            BudgetGridTone.Ensure(t);
-            if (result?.Rows == null)
-                return t;
-            foreach (BudgetReportResultRow r in result.Rows)
-            {
-                if (!ShowsOnGrid(r, result.ShowCostCenter))
-                    continue;
-                DataRow row = t.NewRow();
-                row["Sira"] = r.Sira;
-                row["Marker"] = r.Sira > 0 ? r.Sira.ToString(CultureInfo.InvariantCulture) : (object)DBNull.Value;
-                row["LineCode"] = r.LineCode;
-                row["Label"] = r.Label;
-                row["Account"] = r.Account ?? (object)DBNull.Value;
-                row["CostCenter"] = r.CostCenter ?? (object)DBNull.Value;
-                for (int m = 1; m <= 12; m++)
-                {
-                    row["M" + m] = r.Months[m];
-                    row["A" + m] = r.ActualMonths[m];
-                }
-                row["Total"] = r.YearValue;
-                row["ActualTotal"] = r.ActualYear;
-                row["SharePct"] = r.SharePct.HasValue ? (object)r.SharePct.Value : DBNull.Value;
-                BudgetGridTone.Paint(row, ToneOf(r), BudgetGridTone.FormatOfValueKind(r.ValueKind));
-                t.Rows.Add(row);
-            }
-            return t;
-        }
-
         public static string RowTone(BudgetReportResultRow row)
         {
             return ToneOf(row);

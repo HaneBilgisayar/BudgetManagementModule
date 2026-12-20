@@ -218,7 +218,6 @@ SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
             AddView("PeriodCloseViewW", "PeriodCloseView");
             AddView("ActualArchiveCompareViewW", "ActualArchiveCompareView");
             AddView("ArchiveGroupReceiptViewW", "ArchiveGroupReceiptView");
-            AddView("BudgetGroupMovementViewW", "BudgetGroupMovementView");
             AddView("BudgetServiceReportTabViewW", "BudgetServiceReportTabView");
             AddView("BudgetProjectReportTabViewW", "BudgetProjectReportTabView");
             AddView("BudgetLedgerSideTabViewW", "BudgetLedgerSideTabView");
@@ -323,7 +322,6 @@ SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
             _container.Register<IPMBase, PeriodClosePM>("PeriodClosePM");
             _container.Register<IPMBase, ActualArchiveComparePM>("ActualArchiveComparePM");
             _container.Register<IPMBase, ArchiveGroupReceiptPM>("ArchiveGroupReceiptPM");
-            _container.Register<IPMBase, BudgetGroupMovementPM>("BudgetGroupMovementPM");
             _container.Register<IPMBase, FixedAssetBudgetDefinitionPM>("FixedAssetBudgetDefinitionPM");
             _container.Register<IPMBase, FixedAssetBudgetLinePM>("FixedAssetBudgetLinePM");
         }

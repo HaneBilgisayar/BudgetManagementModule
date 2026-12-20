@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Text;
 
 namespace BudgetManagementModule.Services
 {
@@ -391,20 +390,6 @@ namespace BudgetManagementModule.Services
                 count++;
             }
             return count == 0 ? 0m : total / count;
-        }
-
-        public static string NormalizeFormula(string formula)
-        {
-            if (string.IsNullOrWhiteSpace(formula))
-                return string.Empty;
-            StringBuilder sb = new StringBuilder();
-            foreach (string t in Tokenize(formula))
-            {
-                if (sb.Length > 0 && t != "," && t != ")" && sb[sb.Length - 1] != '(')
-                    sb.Append(' ');
-                sb.Append(t);
-            }
-            return sb.ToString();
         }
     }
 }

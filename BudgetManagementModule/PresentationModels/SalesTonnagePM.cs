@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -7,12 +6,10 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
-using System.Windows.Threading;
 using BudgetManagementModule.Common;
 using BudgetManagementModule.Services;
 using ClosedXML.Excel;
@@ -61,11 +58,11 @@ namespace BudgetManagementModule.PresentationModels
 
         protected virtual string BudgetQtyNote => "Satış bütçesi miktarı";
 
-        protected virtual string ActualQtyNote => "Fatura kilosu";
+        protected virtual string ActualQtyNote => "Onaylı fiili kayıttaki yıkama kilosu";
 
         protected virtual string BudgetAmtNote => "Satış bütçesi tutarı";
 
-        protected virtual string ActualAmtNote => "Ara toplam eksi iskonto";
+        protected virtual string ActualAmtNote => "Onaylı fiili kayıttaki tutar";
 
         public SalesTonnagePM(IContainerExtension container) : base(container)
         {
@@ -435,7 +432,7 @@ namespace BudgetManagementModule.PresentationModels
             DependencyObject root = ActiveViewControl as DependencyObject;
             if (root == null)
                 return;
-            root.Dispatcher.BeginInvoke(new Action(() => PushMonthChecks(root)), DispatcherPriority.ContextIdle);
+            MonthOptionMark.Later(root, () => PushMonthChecks(root));
         }
 
         void PushMonthChecks(DependencyObject root)
@@ -453,7 +450,7 @@ namespace BudgetManagementModule.PresentationModels
             months.selindex = -1;
             months.selectedItem = all;
             _optionGuard = false;
-            MonthOptionMark.Apply(root, months, all);
+            MonthOptionMark.Push(root, months, all);
         }
 
         void Preview()
@@ -691,7 +688,7 @@ namespace BudgetManagementModule.PresentationModels
         protected virtual string HelpText =>
             "Cari bazında tonaj\r\n\r\n" +
             "Giriş\r\n\r\n" +
-            "Bu rapor ana sayfadaki Satış Pazarlama Bütçeleri menüsünden açılır. Satış bütçesini cari hesaba göre döker. Satır bir müşteridir. Cari hesap adının sağında sözleşme başlangıç ve bitiş tarihi durur. Yıkama KG, özel kodu Laundry olan onaylı faturanın kilosudur. Tutar, aynı faturanın ara toplamından iskontonun düşülmüş halidir.\r\n\r\n" +
+            "Bu rapor ana sayfadaki Satış Pazarlama Bütçeleri menüsünden açılır. Satış bütçesini cari hesaba göre döker. Satır bir müşteridir. Cari hesap adının sağında sözleşme başlangıç ve bitiş tarihi durur. Yıkama KG ve tutar, onaylı fiili kaydından okunur. Kayıt yoksa rapor açılmaz. Fiili kayıt yazılırken yıkama kilosu, özel kodu Laundry olan onaylı faturanın kilosudur. Tutar, aynı faturanın ara toplamıdır.\r\n\r\n" +
             "Dönem\r\n\r\n" +
             "Ekran aylık açılır. On iki ay kolon olarak durur. Her ayda Bütçe, Fiili, Fark ve yüzde yan yanadır. Yıllık görünüm cari toplamını verir. Dönemselde işaretli aylar kolon olur. İşaretli aylarda fiili tutarı olmayan cari, Bütçesi olup fiili olmayan cariler grubuna alınır. Üst liste, seçilen dönemde fiili tutarı olan carileri gösterir. Fişin kendisi Satış Bütçe Tanımları listesindedir.";
 

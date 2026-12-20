@@ -145,28 +145,4 @@ namespace BudgetManagementModule.Reports
             AddMonthColumns(statement);
         }
     }
-
-    /// <summary>Ana grup bazında gider çeşidi: proje sayfaları yerine proje kolonu; masraf yeri (gider çeşidi) ve hesap kırılımı.</summary>
-    public class MainGroupExpenseRpr : ExpensePivotReportBase
-    {
-        public const string ReportName = "MainGroupExpenseRpr";
-
-        public MainGroupExpenseRpr(IContainerExtension container) : base(container, ReportName, "Ana Grup Bazında Gider Çeşidi")
-        {
-        }
-
-        protected override string SortExpression => "ISNULL(cc.CostCenterCode, N'') + N'|' + ISNULL(a.AccountCode, N'')";
-
-        protected override void AddColumns(Statement statement)
-        {
-            AddText(statement, "ProjectCode", "Proje Kodu");
-            AddText(statement, "ProjectName", "Proje Adı");
-            AddText(statement, "GroupName", "Grup Adı", false);
-            AddText(statement, "CostCenterCode", "Masraf Yeri Kodu");
-            AddText(statement, "CostCenterName", "Gider Çeşidi");
-            AddText(statement, "AccountCode", "Hesap Kodu");
-            AddText(statement, "AccountName", "Hesap Adı");
-            AddMonthColumns(statement);
-        }
-    }
 }

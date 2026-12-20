@@ -71,11 +71,9 @@ GROUP BY i.CurrentAccountId, s.RecId, MONTH(i.StartDate);
 
 INSERT INTO @Fact (CurrentAccountId, ServiceCardId, Mon, BudKg, BudAmt, ActKg, ActAmt)
 SELECT i.CurrentAccountId, i.ServiceCardId, i.FiscalMonth, 0, 0, SUM(ISNULL(i.Quantity, 0)), SUM(ISNULL(i.Amount, 0))
-FROM Erp_BudgetActualItem i WITH (NOLOCK)
-INNER JOIN Erp_BudgetActual a WITH (NOLOCK) ON a.RecId = i.BudgetActualId
+FROM " + BudgetSql.TonnageActual + @" i
 INNER JOIN Erp_CurrentAccount c WITH (NOLOCK) ON c.RecId = i.CurrentAccountId
-WHERE a.CompanyId = @CompanyId AND a.FiscalYear = @Year AND i.ItemType = " + BudgetManagementConsts.ActualItemTonnage + @"
-  AND ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0
+WHERE i.CompanyId = @CompanyId AND i.FiscalYear = @Year
   AND c.TradingGroupId = @TradingGroup
 GROUP BY i.CurrentAccountId, i.ServiceCardId, i.FiscalMonth;
 

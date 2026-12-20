@@ -478,38 +478,5 @@ ORDER BY BudgetGroupCode, RecId", BudgetDb.Args("CompanyId", companyId));
         }
 
         static string Esc(string s) => (s ?? string.Empty).Replace("'", "''");
-
-        public sealed class GenelLineContract
-        {
-            public string Code { get; set; }
-            public string Kind { get; set; }
-            public string Expand { get; set; }
-            public bool IncludeInTotal { get; set; }
-        }
-
-        public static IReadOnlyList<GenelLineContract> FixedGenelContract()
-        {
-            return new[]
-            {
-                Line("GIDER", BudgetReportLineKinds.Internal, BudgetReportExpandModes.ByCostCenter, true),
-                Line("H740", BudgetReportLineKinds.Detail, BudgetReportExpandModes.None, true),
-                Line("H760", BudgetReportLineKinds.Detail, BudgetReportExpandModes.None, true),
-                Line("H770", BudgetReportLineKinds.Detail, BudgetReportExpandModes.None, true),
-                Line("H780", BudgetReportLineKinds.Detail, BudgetReportExpandModes.None, true),
-                Line("DIGER", BudgetReportLineKinds.Detail, BudgetReportExpandModes.None, false),
-                Line("GELIR_BORC", BudgetReportLineKinds.Detail, BudgetReportExpandModes.None, true)
-            };
-        }
-
-        static GenelLineContract Line(string code, string kind, string expand, bool includeInTotal)
-        {
-            return new GenelLineContract
-            {
-                Code = code,
-                Kind = kind,
-                Expand = expand,
-                IncludeInTotal = includeInTotal
-            };
-        }
     }
 }

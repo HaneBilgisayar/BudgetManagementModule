@@ -1,12 +1,7 @@
 using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
 using System.Windows;
 using BudgetManagementModule.Common;
 using Prism.Ioc;
-using Sentez.Common;
 using Sentez.Common.Report;
 using Sentez.Data.MetaData;
 using Sentez.Localization;

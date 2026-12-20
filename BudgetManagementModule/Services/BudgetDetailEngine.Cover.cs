@@ -49,46 +49,6 @@ namespace BudgetManagementModule.Services
             return rows;
         }
 
-        /// <summary>
-        /// Fiili Detay Raporu ana grup gideri. GÇ satırları ve giderler toplamı,
-        /// Bütçe Detay Raporunun imzalı fiili tutarıdır.
-        /// </summary>
-        public static List<BudgetReportResultRow> ExpenseGroupRows(int companyId, int year, bool actualReady)
-        {
-            Book book = LoadDetail(companyId, year, actualReady);
-            List<Line> lines = BuildLines(book, ShapeGroup);
-            ApplyFormulas(lines);
-            return Publish(lines, SelectExpenseGroups(lines));
-        }
-
-        /// <summary>
-        /// Fiili Detay Raporu başı. İlk iki satır yıkama kg ve kurdur.
-        /// Ardından GL grupları, gelir toplamı, kg ve döviz gelir satırları, GD grupları ve GD toplamı gelir.
-        /// </summary>
-        public static List<BudgetReportResultRow> GlGdRows(int companyId, int year, bool actualReady)
-        {
-            Book book = BudgetDetailCache.Load(companyId, year, actualReady, null);
-            List<Line> lines = BuildLines(book, ShapeGroup);
-            ApplyFormulas(lines);
-            List<BudgetReportResultRow> rows = Publish(lines, SelectGlGd(lines));
-            foreach (BudgetReportResultRow row in rows)
-            {
-                if (row.LineCode.Equals("TONAJ", StringComparison.OrdinalIgnoreCase))
-                    row.Label = "Yıkama KG";
-                else if (row.LineCode.Equals("KUR", StringComparison.OrdinalIgnoreCase))
-                    row.Label = "Kur";
-                else if (row.LineCode.Equals("BRUT_KG", StringComparison.OrdinalIgnoreCase))
-                    row.Label = "Brüt Gelir/Kg";
-                else if (row.LineCode.Equals("SATIS_KG", StringComparison.OrdinalIgnoreCase))
-                    row.Label = "Satış Gelir / Kg";
-                else if (row.LineCode.Equals("NET_KG", StringComparison.OrdinalIgnoreCase))
-                    row.Label = "Net Satış Gelir / Kg";
-                else if (row.LineCode.Equals("FX_GELIR", StringComparison.OrdinalIgnoreCase))
-                    row.Label = "Döviz Gelir/Kg Baş.";
-            }
-            return rows;
-        }
-
         static List<BudgetReportResultRow> Publish(List<Line> lines, IEnumerable<Line> picked)
         {
             int[] window = All();
@@ -125,18 +85,6 @@ namespace BudgetManagementModule.Services
             return list;
         }
 
-        /// <summary>
-        /// Bütçe Raporunun sonundaki alt toplamlar.
-        /// Kg başına maliyetten E Bitda orana kadar. Tutar, Bütçe Raporu ile aynı formüldür.
-        /// </summary>
-        public static List<BudgetReportResultRow> FooterRows(int companyId, int year, bool actualReady)
-        {
-            Book book = Load(companyId, year, actualReady);
-            List<Line> lines = BuildLines(book, ShapeGroup);
-            ApplyFormulas(lines);
-            return Publish(lines, SelectFooter(lines));
-        }
-
         static List<Line> SelectFooter(List<Line> rows)
         {
             List<Line> list = new List<Line>();
@@ -150,44 +98,6 @@ namespace BudgetManagementModule.Services
             Take(list, rows, "EBITDA_EUR");
             Take(list, rows, "EBITDA_PCT");
             return list;
-        }
-
-        static List<Line> SelectExpenseGroups(List<Line> rows)
-        {
-            List<Line> list = new List<Line>();
-            AddPrefixed(list, rows, "G:");
-            Take(list, rows, "GIDER_TOP_ALT");
-            return list;
-        }
-
-        static List<Line> SelectGlGd(List<Line> rows)
-        {
-            List<Line> list = new List<Line>();
-            Take(list, rows, "TONAJ");
-            Take(list, rows, "KUR");
-            Take(list, rows, "GELIR_HDR");
-            AddGlGroups(list, rows);
-            Take(list, rows, "GELIR_TOP");
-            Take(list, rows, "BRUT_KG");
-            Take(list, rows, "SATIS_KG");
-            Take(list, rows, "NET_KG");
-            Take(list, rows, "FX_GELIR");
-            Take(list, rows, "GIDER_HDR");
-            AddPrefixed(list, rows, "GD:");
-            Take(list, rows, "GIDER_TOP");
-            return list;
-        }
-
-        static void AddGlGroups(List<Line> list, List<Line> rows)
-        {
-            foreach (Line row in rows)
-            {
-                if (!row.LineCode.StartsWith("I:T:", StringComparison.OrdinalIgnoreCase)
-                    && !row.LineCode.StartsWith("I:G:", StringComparison.OrdinalIgnoreCase))
-                    continue;
-                if (GroupOf(row).StartsWith("GL", StringComparison.OrdinalIgnoreCase))
-                    list.Add(row);
-            }
         }
 
         static void AddPrefixed(List<Line> list, List<Line> rows, string prefix)

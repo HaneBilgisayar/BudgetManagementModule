@@ -444,16 +444,5 @@ SELECT TOP 1 RecId, FiscalMonth, VersionNo, ArchiveTime, Note
                 result.ArchiveTime = Convert.ToDateTime(header["ArchiveTime"]);
             return result;
         }
-
-        public static int LatestClosedMonth(int companyId, int year)
-        {
-            object month = BudgetDb.Scalar(@"
-SELECT TOP 1 FiscalMonth FROM Erp_BudgetActualClose WITH (NOLOCK)
- WHERE CompanyId = @CompanyId AND FiscalYear = @Year AND ISNULL(IsCurrent, 0) = 1 AND ISNULL(IsDeleted, 0) = 0
- ORDER BY FiscalMonth DESC",
-                BudgetDb.Args("CompanyId", companyId, "Year", year));
-            int value = BudgetDb.Int(month);
-            return value >= 1 && value <= 12 ? value : 0;
-        }
     }
 }
