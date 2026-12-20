@@ -165,3 +165,5 @@
 0164  2026-12-20  Karşılaştırma Sonuçları Kapak Raporuna satır renkleri  docs/changes/0164-karsilastirma-sonuclari-kapak-raporuna-satir-ren.doc
 0165  2026-12-20  Kontrol tablosu yükleme ve kayıt sadeleştirildi  docs/changes/0165-kontrol-tablosu-yukleme-ve-kayit-sadelestirildi.doc
 0166  2026-12-20  Kontrol tablosu çift yükleme kesildi  docs/changes/0166-kontrol-tablosu-cift-yukleme-kesildi.doc
+0167  2026-12-20  Kontrol tablosu önek süzgeci ve tekrar okuma hızlandırıldı  docs/changes/0167-kontrol-tablosu-onek-suzgeci-ve-tekrar-okuma-hiz.doc
+0168  2026-12-20  Kontrol tablosu kalan performans maddeleri sırayla uygulandı  docs/changes/0168-kontrol-tablosu-kalan-performans-maddeleri-siray.doc

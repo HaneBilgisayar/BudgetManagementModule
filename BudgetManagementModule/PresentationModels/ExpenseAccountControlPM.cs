@@ -51,6 +51,13 @@ namespace BudgetManagementModule.PresentationModels
         bool _wired;
         bool _filling;
         bool _loading;
+        bool _viewLoaded;
+        bool _skipOpenReInit;
+        bool _lookupsReady;
+        bool _expenseBound;
+        bool _incomeBound;
+        bool _costBound;
+        bool _detailLayout;
 
         public DataView ExpenseView => _expense?.DefaultView;
         public DataView ExpenseCostView => _expenseCost?.DefaultView;
@@ -95,7 +102,7 @@ namespace BudgetManagementModule.PresentationModels
         public override void LoadCommands()
         {
             base.LoadCommands();
-            CmdList.AddCmd(3994, "ExpenseAccountControlRefreshCommand", Text("Yenile"), p => LoadRows(), null);
+            CmdList.AddCmd(3994, "ExpenseAccountControlRefreshCommand", Text("Yenile"), p => LoadRows(true), null);
             CmdList.AddCmd(3995, "ExpenseAccountControlExcelCommand", Text("Excel Aktar"), p => ExportExcel(), null);
             CmdList.AddCmd(3996, "ExpenseAccountControlSaveCommand", Text("Kaydet"), p => SaveRows(), null);
         }
@@ -106,23 +113,39 @@ namespace BudgetManagementModule.PresentationModels
             PmTitle = Text(ExpenseAccountControlEngine.Menu);
             RestoreLayouts();
             WireGrids();
-            LoadRows();
+            LoadRows(true);
+            _viewLoaded = true;
+            _skipOpenReInit = true;
         }
 
         public override void ReInit()
         {
             base.ReInit();
-            LoadRows();
+            if (!_viewLoaded)
+                return;
+            if (_skipOpenReInit)
+            {
+                _skipOpenReInit = false;
+                return;
+            }
+            LoadRows(true);
         }
 
         void RestoreLayouts()
         {
             FCtrl<LiveGridControl>(ExpenseGrid)?.Restore_Layout();
+            FCtrl<LiveGridControl>(IncomeGrid)?.Restore_Layout();
+            FCtrl<LiveGridControl>(CostGrid)?.Restore_Layout();
+        }
+
+        void RestoreDetailLayouts()
+        {
+            if (_detailLayout)
+                return;
             FCtrl<LiveGridControl>(ExpenseCostGrid)?.Restore_Layout();
             FCtrl<LiveGridControl>(ExpenseProjectGrid)?.Restore_Layout();
             FCtrl<LiveGridControl>(ExpenseReflectGrid)?.Restore_Layout();
-            FCtrl<LiveGridControl>(IncomeGrid)?.Restore_Layout();
-            FCtrl<LiveGridControl>(CostGrid)?.Restore_Layout();
+            _detailLayout = true;
         }
 
         void WireGrids()
@@ -283,14 +306,14 @@ namespace BudgetManagementModule.PresentationModels
             }
         }
 
-        void LoadRows()
+        void LoadRows(bool refreshLookups)
         {
             if (_loading)
                 return;
             _loading = true;
             try
             {
-                LoadRowsCore();
+                LoadRowsCore(refreshLookups);
             }
             finally
             {
@@ -298,18 +321,20 @@ namespace BudgetManagementModule.PresentationModels
             }
         }
 
-        void LoadRowsCore()
+        void LoadRowsCore(bool refreshLookups)
         {
             try
             {
-                FillLookups();
-                ExpenseAccountControlEngine.ExpenseLoad expense = ExpenseAccountControlEngine.LoadExpenseScreen(BudgetDb.CompanyId);
-                _expense = expense.Accounts;
-                _expenseCost = expense.CostCenters;
-                _expenseProject = expense.Projects;
-                _expenseReflect = expense.Reflections;
-                _income = ExpenseAccountControlEngine.LoadIncome(BudgetDb.CompanyId);
-                _cost = ExpenseAccountControlEngine.LoadCostCenters(BudgetDb.CompanyId);
+                bool lookups = refreshLookups || !_lookupsReady;
+                ExpenseAccountControlEngine.ScreenLoad screen = ExpenseAccountControlEngine.LoadScreen(BudgetDb.CompanyId, lookups);
+                _cost = screen.CostCenterRows;
+                if (lookups)
+                    FillLookups(screen);
+                _expense = screen.Accounts;
+                _expenseCost = screen.CostCenters;
+                _expenseProject = screen.Projects;
+                _expenseReflect = screen.Reflections;
+                _income = screen.Income;
                 _expense.AcceptChanges();
                 _income.AcceptChanges();
                 _cost.AcceptChanges();
@@ -384,36 +409,26 @@ namespace BudgetManagementModule.PresentationModels
             return id > 0 && names.TryGetValue(id, out text) ? text : string.Empty;
         }
 
-        void FillLookups()
+        void FillLookups(ExpenseAccountControlEngine.ScreenLoad screen)
         {
-            ReplaceLookup(CostCenterList, LookupSql(@"
-SELECT RecId, CostCenterCode + N' - ' + ISNULL(CostCenterName, N'') Display
-FROM Erp_CostCenter WITH (NOLOCK)
-WHERE CompanyId = @CompanyId AND ISNULL(IsDeleted, 0) = 0
-ORDER BY CostCenterCode"));
-            ReplaceLookup(ProjectList, LookupSql(@"
-SELECT RecId, ProjectCode + N' - ' + ISNULL(ProjectName, N'') Display
-FROM Erp_Project WITH (NOLOCK)
-WHERE CompanyId = @CompanyId AND ISNULL(IsDeleted, 0) = 0
-ORDER BY ProjectCode"));
-            ReplaceLookup(GroupList, GroupLookup(BudgetManagementConsts.GLAccountBudgetType, _groupCodes, _groupNames));
-            ReplaceLookup(ReportList, GroupLookup(BudgetManagementConsts.CoverBudgetType, _reportCodes, _reportNames));
+            ReplaceLookup(CostCenterList, CostCenterLookup(_cost));
+            ReplaceLookup(ProjectList, screen.ProjectLookup ?? EmptyLookup());
+            ReplaceLookup(GroupList, GroupLookup(screen.BudgetGroups, _groupCodes, _groupNames));
+            ReplaceLookup(ReportList, GroupLookup(screen.ReportCards, _reportCodes, _reportNames));
+            _lookupsReady = true;
+            _expenseBound = false;
+            _incomeBound = false;
+            _costBound = false;
         }
 
-        static DataTable GroupLookup(short budgetType, Dictionary<int, string> codes, Dictionary<int, string> names)
+        static DataTable GroupLookup(DataTable groups, Dictionary<int, string> codes, Dictionary<int, string> names)
         {
             codes.Clear();
             names.Clear();
-            DataTable table = new DataTable("Lookup");
-            table.Columns.Add("RecId", typeof(int));
-            table.Columns.Add("Display", typeof(string));
-            table.Rows.Add(0, "");
-            string sql = @"
-SELECT RecId, BudgetGroupCode, BudgetGroupName
-FROM Erp_BudgetMainGroup WITH (NOLOCK)
-WHERE CompanyId = @CompanyId AND ISNULL(IsDeleted, 0) = 0 AND BudgetType = " + budgetType.ToString(CultureInfo.InvariantCulture) + @"
-ORDER BY BudgetGroupCode";
-            foreach (DataRow row in BudgetDb.Query("ExpenseControlGroupLookup", sql, BudgetDb.Args("CompanyId", BudgetDb.CompanyId)).Rows)
+            DataTable table = EmptyLookup();
+            if (groups == null)
+                return table;
+            foreach (DataRow row in groups.Rows)
             {
                 int id = BudgetDb.Int(row["RecId"]);
                 string code = BudgetDb.Str(row["BudgetGroupCode"]);
@@ -425,14 +440,29 @@ ORDER BY BudgetGroupCode";
             return table;
         }
 
-        static DataTable LookupSql(string sql)
+        static DataTable EmptyLookup()
         {
             DataTable table = new DataTable("Lookup");
             table.Columns.Add("RecId", typeof(int));
             table.Columns.Add("Display", typeof(string));
             table.Rows.Add(0, "");
-            foreach (DataRow row in BudgetDb.Query("ExpenseControlLookup", sql, BudgetDb.Args("CompanyId", BudgetDb.CompanyId)).Rows)
-                table.Rows.Add(BudgetDb.Int(row["RecId"]), BudgetDb.Str(row["Display"]));
+            return table;
+        }
+
+        static DataTable CostCenterLookup(DataTable centers)
+        {
+            DataTable table = new DataTable("Lookup");
+            table.Columns.Add("RecId", typeof(int));
+            table.Columns.Add("Display", typeof(string));
+            table.Rows.Add(0, "");
+            if (centers == null || !centers.Columns.Contains("CostCenterId"))
+                return table;
+            foreach (DataRow row in centers.Rows)
+            {
+                string code = BudgetDb.Str(row["CostCenterCode"]);
+                string name = BudgetDb.Str(row["CostCenterName"]);
+                table.Rows.Add(BudgetDb.Int(row["CostCenterId"]), code + " - " + name);
+            }
             return table;
         }
 
@@ -449,6 +479,12 @@ ORDER BY BudgetGroupCode";
             if (grid == null)
                 return;
             grid.ItemsSource = gridName == ExpenseGrid ? ExpenseView : gridName == IncomeGrid ? IncomeView : CostView;
+            if (GridBound(gridName))
+            {
+                if (grid.View is TableView boundView)
+                    boundView.AllowEditing = true;
+                return;
+            }
             foreach (GridColumn column in grid.Columns)
             {
                 if (column == null)
@@ -476,6 +512,26 @@ ORDER BY BudgetGroupCode";
             }
             if (grid.View is TableView view)
                 view.AllowEditing = true;
+            MarkBound(gridName, grid.Columns.Count > 0);
+        }
+
+        bool GridBound(string gridName)
+        {
+            if (gridName == ExpenseGrid)
+                return _expenseBound;
+            if (gridName == IncomeGrid)
+                return _incomeBound;
+            return _costBound;
+        }
+
+        void MarkBound(string gridName, bool bound)
+        {
+            if (gridName == ExpenseGrid)
+                _expenseBound = bound;
+            else if (gridName == IncomeGrid)
+                _incomeBound = bound;
+            else
+                _costBound = bound;
         }
 
         void SaveRows()
@@ -496,7 +552,7 @@ ORDER BY BudgetGroupCode";
                     Warn(error);
                     return;
                 }
-                LoadRows();
+                LoadRows(false);
                 StatusText = Text("Seçilen tanımlar kaydedildi.");
             }
             catch (Exception ex)
@@ -507,6 +563,7 @@ ORDER BY BudgetGroupCode";
 
         void ShowSelectedExpense()
         {
+            RestoreDetailLayouts();
             int accountId = 0;
             string code = string.Empty;
             string name = string.Empty;
