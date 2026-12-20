@@ -172,3 +172,4 @@
 0171  2026-12-20  Büyük dosyalar bölündü; sürüm, README ve depo düzeni yazıldı  docs/changes/0171-buyuk-dosyalar-bolundu-surum-readme-ve-depo-duze.doc
 0172  2026-12-20  Kalan 1000 satırlık dosyalar bölündü  docs/changes/0172-kalan-1000-satirlik-dosyalar-bolundu.doc
 0173  2026-12-20  Şema ve güncelleme sürümü 22 yapıldı  docs/changes/0173-sema-ve-guncelleme-surumu-22-yapildi.doc
+0174  2026-12-20  Hesap kartı zorunlu alanları onay durumuna bağlandı  docs/changes/0174-hesap-karti-zorunlu-alanlari-onay-durumuna-bagla.doc

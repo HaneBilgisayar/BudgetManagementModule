@@ -9,6 +9,7 @@ namespace BudgetManagementModule.BoExtensions
 {
     /// <summary>
     /// Hesap ve masraf yeri kartlarında "Bütçe Grubu" alanı: grubun gelir/gider tipi hesap koduyla uyumlu olmalıdır.
+    /// Hesap kartında Masraf yeri, Proje, Bütçe Grup ve Yansıtma Tanımı onay durumu 1 iken zorunludur.
     /// </summary>
     public class BudgetGroupCardExtension : BoExtensionBase
     {
@@ -33,9 +34,28 @@ namespace BudgetManagementModule.BoExtensions
 
             foreach (DataRow row in table.Rows)
             {
-                if (row.RowState == DataRowState.Deleted || row.RowState == DataRowState.Unchanged || row.RowState == DataRowState.Detached)
+                if (row.RowState == DataRowState.Deleted || row.RowState == DataRowState.Detached)
                     continue;
-                if (baseTable == "Erp_GLAccount" && table.Columns.Contains("AccountCode") && IsEmptyGroup(row))
+                bool accountCard = baseTable == "Erp_GLAccount";
+                if (accountCard)
+                {
+                    if (!GLAccountRequiredFields.CardChanged(BusinessObject, row))
+                        continue;
+                    if (GLAccountRequiredFields.RequiresCheck(row))
+                    {
+                        string missing = GLAccountRequiredFields.MissingMessage(BusinessObject, row);
+                        if (missing != null)
+                        {
+                            BusinessObject.ErrorMessage = missing;
+                            e.Cancel = true;
+                            return;
+                        }
+                    }
+                }
+                else if (row.RowState == DataRowState.Unchanged)
+                    continue;
+
+                if (!accountCard && table.Columns.Contains("AccountCode") && IsEmptyGroup(row))
                 {
                     string emptyCode = Convert.ToString(row["AccountCode"]);
                     if (BudgetCdTypeRules.IsBudgetPrefixAccount(emptyCode))
