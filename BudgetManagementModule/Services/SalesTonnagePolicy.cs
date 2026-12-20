@@ -24,6 +24,12 @@ namespace BudgetManagementModule.Services
         public const string ShowTutarOption = "ShowTutar";
         public const string ShowTonajOption = "ShowTonaj";
         public const string ShowFiyatOption = "ShowFiyat";
+        public const string ReportStatusOption = "OptionsGroupReportStatus";
+        public const int ReportStatusAll = 0;
+        public const int ReportStatusOpen = 1;
+        public const int ReportStatusEnding = 2;
+        public const int ReportStatusEnded = 3;
+        public const int ReportStatusNone = 4;
 
         protected virtual string DetailShape => SalesTonnageEngine.ShapeCari;
 
@@ -32,6 +38,8 @@ namespace BudgetManagementModule.Services
         protected virtual bool IncludeShapeOption => true;
 
         protected virtual bool IncludeLayoutOptions => true;
+
+        protected virtual bool IncludeReportStatusOption => true;
 
         protected virtual string DefaultPeriod => "Aylık";
 
@@ -66,6 +74,16 @@ namespace BudgetManagementModule.Services
                 shape.AddItem(1, SLanguage.GetString(DetailShape));
                 shape.AddItem(0, SLanguage.GetString(RollupShape));
                 shape.SelItem(1);
+            }
+            if (IncludeReportStatusOption)
+            {
+                RepOps status = AddOptionGroup(ReportStatusOption, SLanguage.GetString(AccountReportStatus.Caption), false, EditorType.ComboBox);
+                status.AddItem(ReportStatusAll, SLanguage.GetString("Tümü"));
+                status.AddItem(ReportStatusOpen, SLanguage.GetString("Sözleşmesi Devam Eden"));
+                status.AddItem(ReportStatusEnding, SLanguage.GetString("Bu Dönem Aralığında Biten"));
+                status.AddItem(ReportStatusEnded, SLanguage.GetString("Sözleşmesi Sona Eren"));
+                status.AddItem(ReportStatusNone, SLanguage.GetString("Sözleşmesiz"));
+                status.SelItem(ReportStatusAll);
             }
             AddAfterReport(current);
 

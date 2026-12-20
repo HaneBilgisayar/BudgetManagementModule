@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Windows;
+using LiveCore.Desktop.UI.Controls;
 using Prism.Ioc;
 using BudgetManagementModule.Common;
 using BudgetManagementModule.Services;
@@ -85,6 +87,36 @@ namespace BudgetManagementModule.PresentationModels
         {
             _policy?.AddReportShape();
             _policy?.AddBudgetCompare();
+        }
+
+        public override void _view_Loaded(object sender, RoutedEventArgs e)
+        {
+            base._view_Loaded(sender, e);
+            LiveGridControl grid = FCtrl<LiveGridControl>("gridBudgetReportRun");
+            BudgetAccountRowMenu.Attach(grid, new BudgetAccountRowMenu.Host
+            {
+                Year = () => Year,
+                Period = () => Period,
+                AccountCode = row => BudgetAccountRowMenu.Cell(row, "Account"),
+                AccountName = row => BudgetAccountRowMenu.Cell(row, "Label"),
+                SideOf = ActualMoveSide,
+                Warn = Warn,
+                Status = text => StatusText = text
+            });
+        }
+
+        int ActualMoveSide(string field)
+        {
+            int month = BudgetAccountRowMenu.MonthOf(field);
+            if (month == 0)
+                return BudgetAccountRowMenu.SideNone;
+            if (!BudgetCompare)
+                return BudgetAccountRowMenu.SideActual;
+            if (field.StartsWith("M", StringComparison.OrdinalIgnoreCase))
+                return BudgetAccountRowMenu.SideBudget;
+            if (field.StartsWith("D", StringComparison.OrdinalIgnoreCase) || field.StartsWith("S", StringComparison.OrdinalIgnoreCase))
+                return BudgetAccountRowMenu.SideBoth;
+            return BudgetAccountRowMenu.SideActual;
         }
     }
 }

@@ -3309,6 +3309,9 @@ END CATCH
       IF COL_LENGTH(N'Erp_CurrentAccount', N'ContractEndDate') IS NULL
       ALTER TABLE [Erp_CurrentAccount] ADD [ContractEndDate] [dbo].[UdtDateTime] NULL
       GO
+      IF COL_LENGTH(N'Erp_CurrentAccount', N'ContractStatus') IS NULL
+      ALTER TABLE [Erp_CurrentAccount] ADD [ContractStatus] [dbo].[UdtInt8] NULL
+      GO
 
       DELETE FROM Erp_Parameter WHERE PrmGroup = 3035
       GO

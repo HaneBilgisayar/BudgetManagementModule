@@ -104,6 +104,7 @@ namespace BudgetManagementModule.Services
             if (error != null)
                 return error;
             Finish(grid);
+            PaintLikeRow24(grid);
             return null;
         }
 
@@ -157,7 +158,7 @@ namespace BudgetManagementModule.Services
                     Stamp(grid, code, "", "YearPrior", row.ActualYear);
                 }
                 string display = string.IsNullOrWhiteSpace(row.LineCode) ? "" : (row.MainGroupCode ?? row.LineCode);
-                PaintCover(grid, code, row.Sira, display, label, row.Tone, current);
+                PaintCover(grid, code, row.Sira, display, label, CoverFieldTone(row), current);
                 StampText(grid, code, "LineKind", row.LineKind ?? "");
             }
             return null;
@@ -223,6 +224,42 @@ namespace BudgetManagementModule.Services
                     Stamp(grid, row.LineCode, "", "YearPrior", row.ActualYear);
                 }
                 PaintCover(grid, row.LineCode, row.Sira, row.MainGroupCode, row.Label, row.Tone, current);
+            }
+        }
+
+        /// <summary>Kapak satırı, Bütçe / Fiili karşılaştırmadaki bölüm rengini alır. Düz ton zemin bırakmaz.</summary>
+        static string CoverFieldTone(BudgetReportResultRow row)
+        {
+            if (row == null)
+                return "";
+            if (string.Equals(row.Tone, BudgetGridTone.SameAs24, StringComparison.Ordinal) && row.Sira != 24)
+                return BudgetGridTone.SameAs24;
+            string group = row.MainGroupCode;
+            string tone = ReportSectionPaint.Classify(row.LineCode, row.LineKind, row.Label, row.ValueKind, group);
+            if (!string.IsNullOrEmpty(tone))
+                return tone;
+            return BudgetReportEngine.RowTone(row) ?? "";
+        }
+
+        static void PaintLikeRow24(DataTable grid)
+        {
+            if (grid == null || !grid.Columns.Contains("Sira") || !grid.Columns.Contains("Tone"))
+                return;
+            string sample = "";
+            foreach (DataRow row in grid.Rows)
+            {
+                if (BudgetDb.Int(row["Sira"]) != 24)
+                    continue;
+                string tone = BudgetDb.Str(row["Tone"]);
+                if (tone.Length > 0 && !string.Equals(tone, BudgetGridTone.SameAs24, StringComparison.Ordinal))
+                    sample = tone;
+            }
+            if (sample.Length == 0)
+                return;
+            foreach (DataRow row in grid.Rows)
+            {
+                if (string.Equals(BudgetDb.Str(row["Tone"]), BudgetGridTone.SameAs24, StringComparison.Ordinal))
+                    row["Tone"] = sample;
             }
         }
 

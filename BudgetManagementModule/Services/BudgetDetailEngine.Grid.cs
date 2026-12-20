@@ -53,6 +53,8 @@ namespace BudgetManagementModule.Services
                 if (!table.Columns.Contains(column.Field))
                     table.Columns.Add(column.Field, type);
             }
+            if (!table.Columns.Contains("Account"))
+                table.Columns.Add("Account", typeof(string));
             BudgetGridTone.Ensure(table);
             LineMath math = new LineMath(lines);
             foreach (Line line in lines)
@@ -64,8 +66,7 @@ namespace BudgetManagementModule.Services
                     row["Code"] = line.Code.Length > 0 ? line.Code : Short(line);
                 if (table.Columns.Contains("Name"))
                     row["Name"] = line.Label;
-                if (table.Columns.Contains("Account"))
-                    row["Account"] = line.Account;
+                row["Account"] = line.Account;
                 if (line.Kind != "Header")
                 {
                     foreach (int month in months)

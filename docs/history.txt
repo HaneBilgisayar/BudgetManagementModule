@@ -142,3 +142,26 @@
 0141  2026-12-20  Cari hesap yıkama raporunda ilk kısım açıklaması  docs/changes/0141-cari-hesap-yikama-raporunda-ilk-kisim-aciklamasi.doc
 0142  2026-12-20  Temiz kod kontrol maddeleri sırayla uygulandı  docs/changes/0142-temiz-kod-kontrol-maddeleri-sirayla-uygulandi.doc
 0143  2026-12-20  Temiz kod kontrol devam maddeleri sırayla uygulandı  docs/changes/0143-temiz-kod-kontrol-devam-maddeleri-sirayla-uygula.doc
+0144  2026-12-20  Cari hesap yıkama karşılaştırmasına rapor durumu kolonu eklendi  docs/changes/0144-cari-hesap-yikama-karsilastirmasina-rapor-durumu.doc
+0145  2026-12-20  Cari hesap yıkama karşılaştırmasına rapor durumu kutusu eklendi  docs/changes/0145-cari-hesap-yikama-karsilastirmasina-rapor-durumu.doc
+0146  2026-12-20  Rapor durumu kolonu ve kutusu diğer iki cari rapora da eklendi  docs/changes/0146-rapor-durumu-kolonu-ve-kutusu-diger-iki-cari-rap.doc
+0147  2026-12-20  Sözleşme durumu kolonu satırda değişir  docs/changes/0147-sozlesme-durumu-kolonu-satirda-degisir.doc
+0148  2026-12-20  Sözleşme durumu satır seçimi sabit kalır  docs/changes/0148-sozlesme-durumu-satir-secimi-sabit-kalir.doc
+0149  2026-12-20  Rapor grupları sözleşme durumuna göre ayrılır  docs/changes/0149-rapor-gruplari-sozlesme-durumuna-gore-ayrilir.doc
+0150  2026-12-20  Güncelleme sonrası Live DLL sorulmadan kopyalanır  docs/changes/0150-guncelleme-sonrasi-live-dll-sorulmadan-kopyalani.doc
+0151  2026-12-20  Cari Hesap Sözleşme Listesi eklendi  docs/changes/0151-cari-hesap-sozlesme-listesi-eklendi.doc
+0152  2026-12-20  Sözleşme listesine ticari grubu dolu cariler gelir  docs/changes/0152-sozlesme-listesine-ticari-grubu-dolu-cariler-gel.doc
+0153  2026-12-20  Dönemsel raporda bitişi dönemden önce olan satır sona eren gruba gelir  docs/changes/0153-donemsel-raporda-bitisi-donemden-once-olan-satir.doc
+0154  2026-12-20  Rapor adı Cari Hesap Yıkama KG Karşılaştırma Raporu oldu  docs/changes/0154-rapor-adi-cari-hesap-yikama-kg-karsilastirma-rap.doc
+0155  2026-12-20  Mizan satırından hesap kartı, ekstre ve ay hareketi açılır  docs/changes/0155-mizan-satirindan-hesap-karti-ekstre-ve-ay-hareke.doc
+0156  2026-12-20  7 hesap kontrol tablosu Sistem Tanımları menüsüne eklendi  docs/changes/0156-7-hesap-kontrol-tablosu-sistem-tanimlari-menusun.doc
+0157  2026-12-20  Kart listelerinde bütçe tipi süzüldü  docs/changes/0157-kart-listelerinde-butce-tipi-suzuldu.doc
+0158  2026-12-20  Bütçe Hesap Alan Kontrol Tablosu eklendi  docs/changes/0158-butce-hesap-alan-kontrol-tablosu-eklendi.doc
+0159  2026-12-20  Gelir kontrol tablosu yalnız bütçe ana grup gösterir  docs/changes/0159-gelir-kontrol-tablosu-yalniz-butce-ana-grup-gost.doc
+0160  2026-12-20  Masraf yeri kontrol tablosu bütçe grubu ve rapor kartı gösterir  docs/changes/0160-masraf-yeri-kontrol-tablosu-butce-grubu-ve-rapor.doc
+0161  2026-12-20  Gider kontrol alanları hesap kartı sekmelerinde gösterilir  docs/changes/0161-gider-kontrol-alanlari-hesap-karti-sekmelerinde.doc
+0162  2026-12-20  Kontrol tablosunda eksik tanım seçilip kaydedilir  docs/changes/0162-kontrol-tablosunda-eksik-tanim-secilip-kaydedili.doc
+0163  2026-12-20  Bütçe ve fiili detay satırından hesap kartı, ekstre ve ay hareketi  docs/changes/0163-butce-ve-fiili-detay-satirindan-hesap-karti-ekst.doc
+0164  2026-12-20  Karşılaştırma Sonuçları Kapak Raporuna satır renkleri  docs/changes/0164-karsilastirma-sonuclari-kapak-raporuna-satir-ren.doc
+0165  2026-12-20  Kontrol tablosu yükleme ve kayıt sadeleştirildi  docs/changes/0165-kontrol-tablosu-yukleme-ve-kayit-sadelestirildi.doc
+0166  2026-12-20  Kontrol tablosu çift yükleme kesildi  docs/changes/0166-kontrol-tablosu-cift-yukleme-kesildi.doc

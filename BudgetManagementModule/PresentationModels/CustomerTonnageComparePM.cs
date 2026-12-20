@@ -35,6 +35,7 @@ namespace BudgetManagementModule.PresentationModels
         CustomerTonnageCompareEngine.Page _page = new CustomerTonnageCompareEngine.Page();
         DataTable _sheet;
         bool _optionGuard;
+        bool _statusGuard;
         string _error;
 
         public ReportBase ActivePolicy => _policy;
@@ -165,6 +166,7 @@ namespace BudgetManagementModule.PresentationModels
             options.Matched = _policy.ReadChecked(CustomerTonnageComparePolicy.MatchedOption, true);
             options.PriorOnly = _policy.ReadChecked(CustomerTonnageComparePolicy.PriorOnlyOption, true);
             options.CurrentOnly = _policy.ReadChecked(CustomerTonnageComparePolicy.CurrentOnlyOption, true);
+            options.ReportStatus = _policy.ReadInt(CustomerTonnageComparePolicy.ReportStatusOption, AccountReportStatus.All);
             return options;
         }
 
@@ -229,6 +231,7 @@ namespace BudgetManagementModule.PresentationModels
                 }
                 table.Rows.Add(row);
             }
+            _statusGuard = true;
             grid.BeginDataUpdate();
             try
             {
@@ -237,16 +240,20 @@ namespace BudgetManagementModule.PresentationModels
                 TableView view = grid.View as TableView;
                 if (view != null)
                 {
-                    view.AllowEditing = false;
+                    view.AllowEditing = true;
                     view.ShowGroupPanel = false;
-                    view.NavigationStyle = GridViewNavigationStyle.Row;
+                    view.NavigationStyle = GridViewNavigationStyle.Cell;
                     view.AutoWidth = false;
                     view.AlternationCount = 0;
+                    view.ShowingEditor -= OnStatusShowingEditor;
+                    view.ShowingEditor += OnStatusShowingEditor;
+                    view.CellValueChanged -= OnStatusChanged;
+                    view.CellValueChanged += OnStatusChanged;
                     PaintRows(view);
                 }
                 foreach (CustomerTonnageCompareEngine.Column column in _page.Columns)
                 {
-                    grid.Columns.Add(new GridColumn
+                    GridColumn gridColumn = new GridColumn
                     {
                         FieldName = column.Field,
                         Header = column.Caption,
@@ -254,16 +261,60 @@ namespace BudgetManagementModule.PresentationModels
                         Fixed = column.Frozen ? FixedStyle.Left : FixedStyle.None,
                         AllowSorting = DevExpress.Utils.DefaultBoolean.False,
                         ReadOnly = true,
-                        CellStyle = Cell(column.Field == "Kod" || column.Field == "Ad" || column.Field == "Deger")
-                    });
+                        CellStyle = Cell(column.Field == "Durum" || column.Field == "Kod" || column.Field == "Ad" || column.Field == "Deger")
+                    };
+                    if (column.Field == "Durum")
+                        ContractStatusGrid.Open(gridColumn);
+                    grid.Columns.Add(gridColumn);
                 }
                 grid.Columns.Add(new GridColumn { FieldName = "Look", Visible = false, ShowInColumnChooser = false });
                 BudgetGridMenu.Bind(grid, table.DefaultView);
+                ContractStatusGrid.KeepOpen(grid, "Durum");
             }
             finally
             {
                 grid.EndDataUpdate();
+                _statusGuard = false;
             }
+        }
+
+        void OnStatusShowingEditor(object sender, ShowingEditorEventArgs e)
+        {
+            GridControl grid = FCtrl<GridControl>(GridName);
+            DataRow row = ContractStatusGrid.Row(grid, e.RowHandle);
+            string look = ContractStatusGrid.Cell(row, "Look");
+            e.Cancel = e.Column == null
+                || e.Column.FieldName != "Durum"
+                || look == "Section"
+                || look.StartsWith("Total", StringComparison.Ordinal)
+                || !AccountReportStatus.CanEdit(ContractStatusGrid.Cell(row, "Kod"));
+        }
+
+        void OnStatusChanged(object sender, CellValueChangedEventArgs e)
+        {
+            if (_statusGuard || e.Column == null || e.Column.FieldName != "Durum")
+                return;
+            GridControl grid = FCtrl<GridControl>(GridName);
+            DataRow row = ContractStatusGrid.Row(grid, e.RowHandle);
+            string account = ContractStatusGrid.Cell(row, "Kod");
+            string status = Convert.ToString(e.Value);
+            string error = AccountReportStatus.Save(BudgetDb.CompanyId, account, status);
+            if (error != null)
+            {
+                Warn(error);
+                Present();
+                return;
+            }
+            int code = AccountReportStatus.Code(status);
+            if (_source?.Facts != null)
+            {
+                foreach (CustomerTonnageCompareEngine.Fact fact in _source.Facts)
+                {
+                    if (fact != null && string.Equals((fact.Code ?? "").Trim(), account, StringComparison.OrdinalIgnoreCase))
+                        fact.ContractStatus = code;
+                }
+            }
+            Present();
         }
 
         static Style Cell(bool text)
@@ -376,7 +427,7 @@ namespace BudgetManagementModule.PresentationModels
         string ExcelCaption(CustomerTonnageCompareEngine.Column column)
         {
             string field = column.Field ?? "";
-            if (field == "Kod" || field == "Ad" || field == "Deger" || field.Length < 2)
+            if (field == "Durum" || field == "Kod" || field == "Ad" || field == "Deger" || field.Length < 2)
                 return column.Caption ?? "";
             char side = field[field.Length - 1];
             string label;
@@ -419,7 +470,7 @@ namespace BudgetManagementModule.PresentationModels
 
         static bool IsNumberField(string field)
         {
-            if (string.IsNullOrEmpty(field) || field == "Kod" || field == "Ad" || field == "Deger")
+            if (string.IsNullOrEmpty(field) || field == "Durum" || field == "Kod" || field == "Ad" || field == "Deger")
                 return false;
             char side = field[field.Length - 1];
             return side == 'C' || side == 'P' || side == 'D' || side == 'R';

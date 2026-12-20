@@ -99,7 +99,9 @@ namespace Sentez.BudgetManagementModule
         IncomeExcelImport = 76,
         PriorYearActualReport = 77,
         GroupExcelImport = 78,
-        CoverFieldReport = 79
+        CoverFieldReport = 79,
+        CurrentAccountContractList = 80,
+        ExpenseAccountControl = 81
     }
 
     public enum BudgetManagementModuleSecuritySubItems : short

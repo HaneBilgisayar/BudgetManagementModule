@@ -1,0 +1,26 @@
+---
+description: Modül güncellemesinden sonra DLL Live klasörüne sorulmadan kopyalanır
+alwaysApply: true
+---
+
+# Live DLL kopyası
+
+Modül kodu, şema veya görünüm değişince Release derle. Derleme başarılıysa `BudgetManagementModule.dll` dosyasını soru sormadan kopyala.
+
+Kaynak:
+
+```
+BudgetManagementModule\bin\Release\net6.0-windows\BudgetManagementModule.dll
+```
+
+Hedef:
+
+```
+E:\SENTEZ\Erp\OZGORKEY\2026\BudgetManagementModule.dll
+```
+
+- Kopyadan önce `dotnet build` Release çalıştır. Kaynak DLL son değişiklikten eskiyse kopyalama.
+- Live açıksa ve dosya kilitliyse hedefi `BudgetManagementModule.dll.bak` yap, kopyala, bak dosyasını silmeye çalış.
+- Kopyadan sonra kaynak ve hedef SHA256 aynı olmalı.
+- Kopyalama için kullanıcıya soru sorma. Commit onayı ayrı kuraldadır.
+- Yalnız soru yanıtlandıysa, dosya değişmediyse kopyalama.

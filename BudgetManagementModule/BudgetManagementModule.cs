@@ -162,6 +162,8 @@ SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
             AddView("BudgetDepartmentCard", "BudgetDepartmentCard");
             AddView("BudgetTypeListViewW", "BudgetTypeListView");
             AddView("BudgetAccountListViewW", "BudgetAccountListView");
+            AddView("CurrentAccountContractListViewW", "CurrentAccountContractListView");
+            AddView("ExpenseAccountControlViewW", "ExpenseAccountControlView");
             AddView("ExpenseBudgetViewW", "ExpenseBudgetView");
             AddView("IncomeBudgetViewW", "IncomeBudgetView");
             AddView("PersonnelBudgetViewW", "PersonnelBudgetView");
@@ -239,6 +241,8 @@ SELECT CASE WHEN OBJECT_ID(N'Erp_BudgetMainGroup', N'U') IS NULL THEN 0
             _container.Register<IPMBase, BudgetTypeListPM>("BudgetTypeListPM");
             _container.Register<IPMBase, ExpenseAccountListPM>("ExpenseAccountListPM");
             _container.Register<IPMBase, IncomeAccountListPM>("IncomeAccountListPM");
+            _container.Register<IPMBase, CurrentAccountContractListPM>("CurrentAccountContractListPM");
+            _container.Register<IPMBase, ExpenseAccountControlPM>("ExpenseAccountControlPM");
             _container.Register<IPMBase, ExpenseBudgetPM>("ExpenseBudgetPM");
             _container.Register<IPMBase, IncomeBudgetPM>("IncomeBudgetPM");
             _container.Register<IPMBase, PersonnelBudgetPM>("PersonnelBudgetPM");

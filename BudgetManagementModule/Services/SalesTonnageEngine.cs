@@ -29,6 +29,7 @@ namespace BudgetManagementModule.Services
             public decimal Amount;
             public DateTime? ContractStart;
             public DateTime? ContractEnd;
+            public int ContractStatus;
             /// <summary>Fiili satır. Bütçe satırında false.</summary>
             public bool Actual;
             /// <summary>İki fiili yıl yan yanaysa true. Kolon Actual ile değil SelectedYear ile seçilir.</summary>
@@ -130,6 +131,7 @@ namespace BudgetManagementModule.Services
             public bool ShowTonaj = true;
             public bool ShowFiyat = true;
             public bool ShowContractDates;
+            public int ReportStatus;
             public int[] Months = new int[0];
             public Labels Labels;
         }
@@ -154,6 +156,7 @@ namespace BudgetManagementModule.Services
             public string AccountName = "";
             public string ContractStart = "";
             public string ContractEnd = "";
+            public string ReportStatus = "";
             public string Kalem = "";
             public string Look = "Paired";
             public bool Section;
@@ -197,6 +200,7 @@ namespace BudgetManagementModule.Services
             int[] columns = ColumnMonths(options);
             int[] window = Window(options);
             bool seasonal = options.Period == "Dönemsel";
+            bool showStatus = options.ByAccount;
             Dictionary<string, Bucket> map = new Dictionary<string, Bucket>(StringComparer.OrdinalIgnoreCase);
             if (facts != null)
             {
@@ -215,7 +219,8 @@ namespace BudgetManagementModule.Services
                         splitAccount ? fact.AccountCode : "",
                         splitAccount ? fact.AccountName : "",
                         fact.ContractStart,
-                        fact.ContractEnd);
+                        fact.ContractEnd,
+                        fact.ContractStatus);
                     bool right = fact.YearPair ? fact.SelectedYear : fact.Actual;
                     if (right)
                     {
@@ -239,6 +244,10 @@ namespace BudgetManagementModule.Services
             {
                 if (!Keep(bucket, window, options))
                     continue;
+                if (showStatus)
+                    bucket.ReportStatus = AccountReportStatus.Resolve(bucket.ContractStatus, bucket.ContractStart, bucket.ContractEnd, year, window, columns, seasonal);
+                if (showStatus && !AccountReportStatus.Keep(bucket.ReportStatus, options.ReportStatus))
+                    continue;
                 switch (Group(seasonal, columns, bucket))
                 {
                     case "Paired": paired.Add(bucket); break;
@@ -247,15 +256,20 @@ namespace BudgetManagementModule.Services
                 }
             }
 
+            List<Bucket> kept = new List<Bucket>();
+            kept.AddRange(paired);
+            kept.AddRange(budgetOnly);
+            kept.AddRange(actualOnly);
+
             List<Line> rows = new List<Line>();
             if (options.ByAccount)
             {
-                AddSection(rows, paired, measures, labels.PairedTitle, "Paired", columns, window);
-                AddTotal(rows, paired, measures, labels.PairedTotal, columns, window);
-                AddSection(rows, budgetOnly, measures, labels.BudgetOnlyTitle, "BudgetOnly", columns, window);
-                AddTotal(rows, budgetOnly, measures, labels.BudgetOnlyTotal, columns, window);
-                AddSection(rows, actualOnly, measures, labels.ActualOnlyTitle, "Unbudgeted", columns, window);
-                AddTotal(rows, actualOnly, measures, labels.ActualOnlyTotal, columns, window);
+                foreach (string status in AccountReportStatus.Choices)
+                {
+                    List<Bucket> group = kept.FindAll(item => string.Equals(item.ReportStatus, status, StringComparison.Ordinal));
+                    AddStatusSection(rows, group, measures, status, seasonal, columns, window);
+                    AddTotal(rows, group, measures, status + " toplam", columns, window);
+                }
             }
             else
             {
@@ -264,15 +278,11 @@ namespace BudgetManagementModule.Services
                 AddCumulative(rows, actualOnly, measures, labels.RollupActual, "Unbudgeted", columns, window);
             }
 
-            List<Bucket> all = new List<Bucket>();
-            all.AddRange(paired);
-            all.AddRange(budgetOnly);
-            all.AddRange(actualOnly);
-            if (all.Count > 0)
+            if (kept.Count > 0)
             {
                 string reportLabel = options.ByAccount ? labels.ReportTotal : labels.GrandTotal;
                 foreach (Measure measure in measures)
-                    rows.Add(ToRow(Sum(all), measure, "Total", true, reportLabel, columns, window));
+                    rows.Add(ToRow(Sum(kept), measure, "Total", true, reportLabel, columns, window));
             }
 
             if (!options.Beside)
@@ -283,11 +293,24 @@ namespace BudgetManagementModule.Services
                 line.Sira = sira++;
             page.Lines = rows;
             string scope = options.ByAccount ? labels.ScopeDetail : labels.ScopeRollup;
-            page.Info = year.ToString(CultureInfo.InvariantCulture) + " · " + scope + " · "
-                + paired.Count.ToString(CultureInfo.InvariantCulture) + " " + labels.PairedCount + " · "
-                + budgetOnly.Count.ToString(CultureInfo.InvariantCulture) + " " + labels.BudgetOnlyCount + " · "
-                + actualOnly.Count.ToString(CultureInfo.InvariantCulture) + " " + labels.ActualOnlyCount + " · "
-                + measures.Count.ToString(CultureInfo.InvariantCulture) + " ölçü";
+            if (options.ByAccount)
+            {
+                page.Info = year.ToString(CultureInfo.InvariantCulture) + " · " + scope;
+                foreach (string status in AccountReportStatus.Choices)
+                {
+                    int count = kept.FindAll(item => string.Equals(item.ReportStatus, status, StringComparison.Ordinal)).Count;
+                    page.Info += " · " + count.ToString(CultureInfo.InvariantCulture) + " " + status;
+                }
+                page.Info += " · " + measures.Count.ToString(CultureInfo.InvariantCulture) + " ölçü";
+            }
+            else
+            {
+                page.Info = year.ToString(CultureInfo.InvariantCulture) + " · " + scope + " · "
+                    + paired.Count.ToString(CultureInfo.InvariantCulture) + " " + labels.PairedCount + " · "
+                    + budgetOnly.Count.ToString(CultureInfo.InvariantCulture) + " " + labels.BudgetOnlyCount + " · "
+                    + actualOnly.Count.ToString(CultureInfo.InvariantCulture) + " " + labels.ActualOnlyCount + " · "
+                    + measures.Count.ToString(CultureInfo.InvariantCulture) + " ölçü";
+            }
             return page;
         }
 
@@ -298,6 +321,7 @@ SELECT ISNULL(ca.CurrentAccountCode, N'') Code,
        ISNULL(ca.CurrentAccountName, N'') Name,
        MAX(ca.ContractStartDate) ContractStart,
        MAX(ca.ContractEndDate) ContractEnd,
+       " + AccountReportStatus.SelectSql("ca") + @",
        MONTH(i.StartDate) Mon,
        SUM(ISNULL(i.Quantity, 0)) Qty,
        SUM(ISNULL(i.Amount, 0)) Amt
@@ -322,6 +346,7 @@ SELECT ISNULL(c.CurrentAccountCode, N'') Code,
        MAX(ISNULL(c.CurrentAccountName, N'')) Name,
        MAX(c.ContractStartDate) ContractStart,
        MAX(c.ContractEndDate) ContractEnd,
+       " + AccountReportStatus.SelectSql("c") + @",
        i.FiscalMonth Mon,
        SUM(ISNULL(i.Quantity, 0)) Qty,
        SUM(ISNULL(i.Amount, 0)) Amt
@@ -348,6 +373,7 @@ GROUP BY ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth",
                 Amount = BudgetDb.Dec(row["Amt"]),
                 ContractStart = DateOf(row, "ContractStart"),
                 ContractEnd = DateOf(row, "ContractEnd"),
+                ContractStatus = StatusOf(row),
                 Actual = actual
             });
         }
@@ -361,6 +387,7 @@ GROUP BY ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth",
             Labels labels = options.Labels ?? Labels.Account;
             if (options.ByAccount)
             {
+                list.Add(new Column { Field = "ReportStatus", Caption = AccountReportStatus.Caption, CellBack = "#FFFFFF", Frozen = true, Width = 190 });
                 if (labels.ShowAccount)
                 {
                     list.Add(new Column { Field = "AccountCode", Caption = labels.AccountCodeCaption, CellBack = "#FFFFFF", Frozen = true, Width = 140 });
@@ -487,23 +514,29 @@ GROUP BY ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth",
             return true;
         }
 
-        static void AddSection(List<Line> rows, List<Bucket> accounts, List<Measure> measures, string title, string look, int[] columns, int[] window)
+        static void AddStatusSection(List<Line> rows, List<Bucket> accounts, List<Measure> measures, string title, bool seasonal, int[] columns, int[] window)
         {
             if (accounts.Count == 0)
                 return;
             Line section = new Line { Name = title, Look = "Section", Section = true };
             Blank(section, columns);
             rows.Add(section);
-            AddAccounts(rows, accounts, measures, look, columns, window);
-        }
-
-        static void AddAccounts(List<Line> rows, List<Bucket> accounts, List<Measure> measures, string look, int[] columns, int[] window)
-        {
             foreach (Bucket bucket in accounts)
             {
+                string look = RowLook(seasonal, columns, bucket);
                 foreach (Measure measure in measures)
                     rows.Add(ToRow(bucket, measure, look, false, null, columns, window));
             }
+        }
+
+        static string RowLook(bool seasonal, int[] columns, Bucket bucket)
+        {
+            string group = Group(seasonal, columns, bucket);
+            if (group == "BudgetOnly")
+                return "BudgetOnly";
+            if (group == "ActualOnly")
+                return "Unbudgeted";
+            return "Paired";
         }
 
         static void AddCumulative(List<Line> rows, List<Bucket> accounts, List<Measure> measures, string label, string look, int[] columns, int[] window)
@@ -535,6 +568,7 @@ GROUP BY ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth",
                 AccountName = showCode ? bucket.AccountName : "",
                 ContractStart = showCode ? DateText(bucket.ContractStart) : "",
                 ContractEnd = showCode ? DateText(bucket.ContractEnd) : "",
+                ReportStatus = showCode ? (bucket.ReportStatus ?? "") : "",
                 Kalem = measure.Name,
                 Look = look,
                 Total = total
@@ -700,7 +734,7 @@ GROUP BY ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth",
             return total;
         }
 
-        static Bucket Take(Dictionary<string, Bucket> map, string code, string name, string accountCode, string accountName, DateTime? contractStart, DateTime? contractEnd)
+        static Bucket Take(Dictionary<string, Bucket> map, string code, string name, string accountCode, string accountName, DateTime? contractStart, DateTime? contractEnd, int contractStatus)
         {
             string account = (accountCode ?? string.Empty).Trim();
             string key = account.Length == 0 ? code : code + "\u001f" + account;
@@ -711,6 +745,7 @@ GROUP BY ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth",
                 bucket.AccountName = (accountName ?? string.Empty).Trim();
                 bucket.ContractStart = contractStart;
                 bucket.ContractEnd = contractEnd;
+                bucket.ContractStatus = contractStatus;
                 map[key] = bucket;
             }
             else
@@ -723,8 +758,17 @@ GROUP BY ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth",
                     bucket.ContractStart = contractStart;
                 if (bucket.ContractEnd == null && contractEnd != null)
                     bucket.ContractEnd = contractEnd;
+                if (bucket.ContractStatus <= AccountReportStatus.All && contractStatus > AccountReportStatus.All)
+                    bucket.ContractStatus = contractStatus;
             }
             return bucket;
+        }
+
+        static int StatusOf(DataRow row)
+        {
+            if (row == null || row.Table == null || !row.Table.Columns.Contains("ContractStatus") || row.IsNull("ContractStatus"))
+                return AccountReportStatus.All;
+            return BudgetDb.Int(row["ContractStatus"]);
         }
 
         static DateTime? DateOf(DataRow row, string column)
@@ -764,6 +808,8 @@ GROUP BY ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth",
             public string AccountName;
             public DateTime? ContractStart;
             public DateTime? ContractEnd;
+            public int ContractStatus;
+            public string ReportStatus;
             public readonly decimal[] BudgetQty = new decimal[13];
             public readonly decimal[] ActualQty = new decimal[13];
             public readonly decimal[] BudgetAmt = new decimal[13];

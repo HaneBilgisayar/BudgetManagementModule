@@ -15,6 +15,9 @@
 					<MenuItem CommandName="CmdGeneralOpen" Caption="Muhasebe Gelir Bütçesi Hesap Kartları" WebLink="" Visible="true">
 						<CommandParam viewname="BudgetAccountListViewW" pmname="IncomeAccountListPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.IncomeAccountCards" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 					</MenuItem>
+					<MenuItem CommandName="CmdGeneralOpen" Caption="Cari Hesap Sözleşme Listesi" WebLink="" Visible="true">
+						<CommandParam viewname="CurrentAccountContractListViewW" pmname="CurrentAccountContractListPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.CurrentAccountContractList" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
+					</MenuItem>
 				</MenuItem>
 				<MenuItem CommandName="ModuleDefault" Caption="Bütçe Tanımları">
 					<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.BudgetDefinitions" />
@@ -92,7 +95,7 @@
 						<MenuItem CommandName="CmdGeneralOpen" Caption="Cari Hesap Yıkama (Fiili - Bütçe) Karşılaştırma" WebLink="" Visible="true">
 							<CommandParam viewname="SalesTonnageViewW" pmname="SalesTonnagePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.SalesTonnageReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 						</MenuItem>
-						<MenuItem CommandName="CmdGeneralOpen" Caption="Cari Hesap Tonaj Karşılaştırma Raporu" WebLink="" Visible="true">
+						<MenuItem CommandName="CmdGeneralOpen" Caption="Cari Hesap Yıkama KG Karşılaştırma Raporu" WebLink="" Visible="true">
 							<CommandParam viewname="CustomerTonnageCompareViewW" pmname="CustomerTonnageComparePM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.CustomerTonnageReport" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 						</MenuItem>
 						<MenuItem CommandName="CmdGeneralOpen" Caption="Satış Kategori (İrsaliye)" WebLink="" Visible="true">
@@ -177,6 +180,9 @@
 							<CommandParam modulename="ExternalModule37" secname="MenuSubRoots.SystemDefinitions" />
 							<MenuItem CommandName="DefaultCardList" Caption="Hesap kartları" WebLink="GLAccount.aspx" Visible="true">
 								<CommandParam boname="SystemAccountCardList" modulename="GLModule" secname="GLSecurityItems.GLAccount" subsecname="GLAccountSubItems.None"/>
+							</MenuItem>
+							<MenuItem CommandName="CmdGeneralOpen" Caption="Bütçe Hesap Alan Kontrol Tablosu" WebLink="" Visible="true">
+								<CommandParam viewname="ExpenseAccountControlViewW" pmname="ExpenseAccountControlPM" modulename="ExternalModule37" secname="BudgetManagementModuleSecurityItems.ExpenseAccountControl" subsecname="BudgetManagementModuleSecuritySubItems.None"/>
 							</MenuItem>
 							<MenuItem CommandName="DefaultCardList" Caption="Proje Tanımları" WebLink="" Visible="true">
 								<CommandParam boname="Erp_ProjectProjectCodeList" modulename="ProjectModule" secname="BudgetManagementModuleSecurityItems.ProjectCards" subsecname="BudgetManagementModuleSecuritySubItems.None"/>

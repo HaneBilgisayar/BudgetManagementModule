@@ -13,6 +13,7 @@ using System.Windows.Media;
 using BudgetManagementModule.Common;
 using BudgetManagementModule.Services;
 using ClosedXML.Excel;
+using DevExpress.Utils;
 using DevExpress.Xpf.Grid;
 using LiveCore.Desktop.UI.Controls;
 using Prism.Ioc;
@@ -30,6 +31,7 @@ namespace BudgetManagementModule.PresentationModels
         SalesTonnageEngine.Page _page = new SalesTonnageEngine.Page();
         bool _optionGuard;
         bool _ready;
+        bool _statusGuard;
         int _readYear;
 
         public ReportBase ActivePolicy => _policy;
@@ -265,6 +267,7 @@ namespace BudgetManagementModule.PresentationModels
                 ShowTonaj = _policy.ReadChecked(SalesTonnagePolicy.ShowTonajOption, true),
                 ShowFiyat = _policy.ReadChecked(SalesTonnagePolicy.ShowFiyatOption, true),
                 ShowContractDates = _policy.ReadInt(SalesTonnagePolicy.ShapeOption, 1) != 0,
+                ReportStatus = _policy.ReadInt(SalesTonnagePolicy.ReportStatusOption, SalesTonnagePolicy.ReportStatusAll),
                 Months = _policy.ReadMonths()
             });
         }
@@ -280,6 +283,8 @@ namespace BudgetManagementModule.PresentationModels
             if (grid == null)
                 return;
             DataTable table = Table(_page);
+            bool cari = CurrentOptions().ByAccount;
+            _statusGuard = true;
             grid.BeginDataUpdate();
             try
             {
@@ -287,11 +292,15 @@ namespace BudgetManagementModule.PresentationModels
                 grid.Columns.Clear();
                 if (grid.View is TableView view)
                 {
-                    view.AllowEditing = false;
+                    view.AllowEditing = cari;
                     view.ShowGroupPanel = false;
-                    view.NavigationStyle = GridViewNavigationStyle.Row;
+                    view.NavigationStyle = cari ? GridViewNavigationStyle.Cell : GridViewNavigationStyle.Row;
                     view.AutoWidth = false;
                     view.RowStyle = RowLook();
+                    view.ShowingEditor -= OnStatusShowingEditor;
+                    view.ShowingEditor += OnStatusShowingEditor;
+                    view.CellValueChanged -= OnStatusChanged;
+                    view.CellValueChanged += OnStatusChanged;
                 }
                 foreach (SalesTonnageEngine.Column column in _page.Columns)
                 {
@@ -301,15 +310,18 @@ namespace BudgetManagementModule.PresentationModels
                         Header = (column.Caption ?? "").Replace("\n", " "),
                         Width = new GridColumnWidth(column.Width),
                         Fixed = column.Frozen ? FixedStyle.Left : FixedStyle.None,
-                        AllowSorting = DevExpress.Utils.DefaultBoolean.False,
-                        AllowColumnFiltering = DevExpress.Utils.DefaultBoolean.False,
+                        AllowSorting = DefaultBoolean.False,
+                        AllowColumnFiltering = DefaultBoolean.False,
                         ReadOnly = true,
                         CellStyle = CellStyle(column.CellBack, column.Amount)
                     };
+                    if (cari && column.Field == "ReportStatus")
+                        ContractStatusGrid.Open(gridColumn);
                     grid.Columns.Add(gridColumn);
                 }
                 BudgetGridMenu.Bind(grid, table.DefaultView);
-                bool cari = CurrentOptions().ByAccount;
+                if (cari)
+                    ContractStatusGrid.KeepOpen(grid, "ReportStatus");
                 grid.SelectionMode = cari ? MultiSelectMode.MultipleRow : MultiSelectMode.Row;
                 if (grid.View is TableView selector)
                     selector.ShowCheckBoxSelectorColumn = cari;
@@ -317,7 +329,54 @@ namespace BudgetManagementModule.PresentationModels
             finally
             {
                 grid.EndDataUpdate();
+                _statusGuard = false;
             }
+        }
+
+        void OnStatusShowingEditor(object sender, ShowingEditorEventArgs e)
+        {
+            GridControl grid = FCtrl<GridControl>(GridName);
+            DataRow row = ContractStatusGrid.Row(grid, e.RowHandle);
+            string look = ContractStatusGrid.Cell(row, "Look");
+            string account = ContractStatusGrid.Cell(row, "AccountCode");
+            if (account.Length == 0)
+                account = ContractStatusGrid.Cell(row, "Code");
+            e.Cancel = e.Column == null
+                || e.Column.FieldName != "ReportStatus"
+                || look == "Section"
+                || look == "Total"
+                || !AccountReportStatus.CanEdit(account);
+        }
+
+        void OnStatusChanged(object sender, CellValueChangedEventArgs e)
+        {
+            if (_statusGuard || e.Column == null || e.Column.FieldName != "ReportStatus")
+                return;
+            GridControl grid = FCtrl<GridControl>(GridName);
+            DataRow row = ContractStatusGrid.Row(grid, e.RowHandle);
+            string account = ContractStatusGrid.Cell(row, "AccountCode");
+            if (account.Length == 0)
+                account = ContractStatusGrid.Cell(row, "Code");
+            string status = Convert.ToString(e.Value);
+            string error = AccountReportStatus.Save(BudgetDb.CompanyId, account, status);
+            if (error != null)
+            {
+                Warn(error);
+                Present();
+                return;
+            }
+            int code = AccountReportStatus.Code(status);
+            SalesTonnageEngine.Labels labels = CurrentOptions().Labels ?? SalesTonnageEngine.Labels.Account;
+            bool byAccount = labels.ShowAccount;
+            foreach (SalesTonnageEngine.Fact fact in _facts)
+            {
+                if (fact == null)
+                    continue;
+                string key = byAccount ? (fact.AccountCode ?? "") : (fact.Code ?? "");
+                if (string.Equals(key.Trim(), account, StringComparison.OrdinalIgnoreCase))
+                    fact.ContractStatus = code;
+            }
+            Present();
         }
 
         static DataTable Table(SalesTonnageEngine.Page page)
@@ -330,6 +389,7 @@ namespace BudgetManagementModule.PresentationModels
             table.Columns.Add("AccountName");
             table.Columns.Add("ContractStart");
             table.Columns.Add("ContractEnd");
+            table.Columns.Add("ReportStatus");
             table.Columns.Add("Kalem");
             table.Columns.Add("Look");
             if (page?.Columns != null)
@@ -352,6 +412,7 @@ namespace BudgetManagementModule.PresentationModels
                 row["AccountName"] = line.AccountName;
                 row["ContractStart"] = line.ContractStart;
                 row["ContractEnd"] = line.ContractEnd;
+                row["ReportStatus"] = line.ReportStatus;
                 row["Kalem"] = line.Kalem;
                 row["Look"] = line.Look;
                 if (page.Columns != null)
@@ -576,6 +637,8 @@ namespace BudgetManagementModule.PresentationModels
                 return line.ContractStart ?? "";
             if (column.Field == "ContractEnd")
                 return line.ContractEnd ?? "";
+            if (column.Field == "ReportStatus")
+                return line.ReportStatus ?? "";
             if (column.Field == "Kalem")
                 return line.Kalem ?? "";
             if (column.ValueIndex >= 0 && line.Values != null && column.ValueIndex < line.Values.Length)
@@ -688,9 +751,9 @@ namespace BudgetManagementModule.PresentationModels
         protected virtual string HelpText =>
             "Cari bazında tonaj\r\n\r\n" +
             "Giriş\r\n\r\n" +
-            "Bu rapor ana sayfadaki Satış Pazarlama Bütçeleri menüsünden açılır. Satış bütçesini cari hesaba göre döker. Satır bir müşteridir. Cari hesap adının sağında sözleşme başlangıç ve bitiş tarihi durur. Yıkama KG ve tutar, onaylı fiili kaydından okunur. Kayıt yoksa rapor açılmaz. Fiili kayıt yazılırken yıkama kilosu, özel kodu Laundry olan onaylı faturanın kilosudur. Tutar, aynı faturanın ara toplamıdır.\r\n\r\n" +
+            "Bu rapor ana sayfadaki Satış Pazarlama Bütçeleri menüsünden açılır. Satış bütçesini cari hesaba göre döker. Satır bir müşteridir. Cari hesap kodunun solunda Sözleşme durumu durur. Kartta yazılı durum yoksa ilk değer, sözleşme tarihlerine ve seçilen döneme göre Sözleşmesi Devam Eden, Bu Dönem Aralığında Biten, Sözleşmesi Sona Eren veya Sözleşmesiz olur. Satırdaki kutu bu dört durumdan birini seçer. Seçimde sözleşme başlangıç ve bitiş tarihine bakılmaz. Seçilen değer cari karta yazılır ve sonraki açılışta aynı kalır. Liste seçeneklerindeki Sözleşme durumu kutusu bu dört durumdan birini seçer. Tümü bütün carileri bırakır. Cari hesap adının sağında sözleşme başlangıç ve bitiş tarihi durur. Yıkama KG ve tutar, onaylı fiili kaydından okunur. Kayıt yoksa rapor açılmaz. Fiili kayıt yazılırken yıkama kilosu, özel kodu Laundry olan onaylı faturanın kilosudur. Tutar, aynı faturanın ara toplamıdır.\r\n\r\n" +
             "Dönem\r\n\r\n" +
-            "Ekran aylık açılır. On iki ay kolon olarak durur. Her ayda Bütçe, Fiili, Fark ve yüzde yan yanadır. Yıllık görünüm cari toplamını verir. Dönemselde işaretli aylar kolon olur. İşaretli aylarda fiili tutarı olmayan cari, Bütçesi olup fiili olmayan cariler grubuna alınır. Üst liste, seçilen dönemde fiili tutarı olan carileri gösterir. Fişin kendisi Satış Bütçe Tanımları listesindedir.";
+            "Ekran aylık açılır. On iki ay kolon olarak durur. Her ayda Bütçe, Fiili, Fark ve yüzde yan yanadır. Yıllık görünüm cari toplamını verir. Dönemselde işaretli aylar kolon olur. Dönemsel raporda sözleşme bitiş tarihi seçilen dönemin ilk gününden önceyse satır, karttaki duruma bakılmadan Sözleşmesi Sona Eren grubuna gelir. Satırlar Sözleşme durumuna göre gruplanır: Sözleşmesi Devam Eden, Bu Dönem Aralığında Biten, Sözleşmesi Sona Eren, Sözleşmesiz. Her grubun altında grup toplamı durur. Satırdaki durum değişince cari yeni grubuna geçer. Fişin kendisi Satış Bütçe Tanımları listesindedir.";
 
         void ShowHelp()
         {

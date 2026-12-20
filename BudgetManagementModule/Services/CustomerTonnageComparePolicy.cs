@@ -17,6 +17,7 @@ namespace BudgetManagementModule.Services
         public const string MatchedOption = "OptionsGroupMatched";
         public const string PriorOnlyOption = "OptionsGroupPriorOnly";
         public const string CurrentOnlyOption = "OptionsGroupCurrentOnly";
+        public const string ReportStatusOption = "OptionsGroupReportStatus";
 
         public CustomerTonnageComparePolicy(IContainerExtension container)
             : base(container)
@@ -35,6 +36,14 @@ namespace BudgetManagementModule.Services
             period.SelItem("Aylık");
 
             AddMonthChecks(MonthGroup);
+
+            RepOps status = AddOptionGroup(ReportStatusOption, SLanguage.GetString(AccountReportStatus.Caption), false, EditorType.ComboBox);
+            status.AddItem(AccountReportStatus.All, SLanguage.GetString("Tümü"));
+            status.AddItem(AccountReportStatus.Open, SLanguage.GetString(AccountReportStatus.OpenText));
+            status.AddItem(AccountReportStatus.Ending, SLanguage.GetString(AccountReportStatus.EndingText));
+            status.AddItem(AccountReportStatus.Ended, SLanguage.GetString(AccountReportStatus.EndedText));
+            status.AddItem(AccountReportStatus.None, SLanguage.GetString(AccountReportStatus.NoneText));
+            status.SelItem(AccountReportStatus.All);
 
             RepOps values = AddOptionGroup("OptionsGroupValues", SLanguage.GetString("Değerler"), true, EditorType.None);
             values.IsExpanded = true;

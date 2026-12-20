@@ -10,13 +10,20 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using BudgetManagementModule.Common;
 using BudgetManagementModule.Services;
 using ClosedXML.Excel;
 using DevExpress.Xpf.Grid;
 using Prism.Ioc;
+using Sentez.Common.Commands;
+using Sentez.Common.ModuleBase;
+using Sentez.Common.PresentationModels;
 using Sentez.Common.Report;
+using Sentez.Common.SystemServices;
+using Sentez.Common.Utilities;
+using Sentez.Data.BusinessObjects;
 
 namespace BudgetManagementModule.PresentationModels
 {
@@ -27,6 +34,7 @@ namespace BudgetManagementModule.PresentationModels
 
         IncomeAccountTrialEngine.Source _source = new IncomeAccountTrialEngine.Source();
         IncomeAccountTrialEngine.Page _page = new IncomeAccountTrialEngine.Page();
+        bool _gridHook;
 
         IncomeAccountTrialPolicy Options => Policy as IncomeAccountTrialPolicy;
         protected override string YearOptionName => IncomeAccountTrialPolicy.YearOption;
@@ -64,6 +72,7 @@ namespace BudgetManagementModule.PresentationModels
         protected override void AfterViewLoaded()
         {
             ApplyAllMonths();
+            HookGrid();
         }
 
         protected virtual IncomeAccountTrialEngine.Scope ReportScope => IncomeAccountTrialEngine.Scope.Income;
@@ -124,6 +133,7 @@ namespace BudgetManagementModule.PresentationModels
                 return;
             DataTable table = new DataTable();
             table.Columns.Add("Look");
+            table.Columns.Add("AccountId");
             foreach (IncomeAccountTrialEngine.Column column in _page.Columns)
             {
                 if (!table.Columns.Contains(column.Field))
@@ -133,6 +143,8 @@ namespace BudgetManagementModule.PresentationModels
             {
                 DataRow row = table.NewRow();
                 row["Look"] = line.Look ?? "";
+                string accountId;
+                row["AccountId"] = line.Values != null && line.Values.TryGetValue("AccountId", out accountId) ? accountId : "";
                 foreach (IncomeAccountTrialEngine.Column column in _page.Columns)
                 {
                     string value;
@@ -169,11 +181,165 @@ namespace BudgetManagementModule.PresentationModels
                     });
                 }
                 BudgetGridMenu.Bind(grid, table.DefaultView);
+                HookGrid();
             }
             finally
             {
                 grid.EndDataUpdate();
             }
+        }
+
+        void HookGrid()
+        {
+            GridControl grid = FCtrl<GridControl>(GridName);
+            if (grid == null || _gridHook)
+                return;
+            _gridHook = true;
+            grid.ContextMenu = BuildMenu();
+            grid.MouseDoubleClick += OnMonthDoubleClick;
+            grid.PreviewKeyDown += OnGridKey;
+            grid.MouseRightButtonDown += OnRightClick;
+        }
+
+        ContextMenu BuildMenu()
+        {
+            ContextMenu menu = new ContextMenu();
+            MenuItem card = new MenuItem { Header = Text("Hesap Kartı") + " (Shift+F9)" };
+            card.Click += (s, e) => OpenAccount(false);
+            MenuItem extre = new MenuItem { Header = Text("Hesap Kartı Ekstresi") + " (Ctrl+E)" };
+            extre.Click += (s, e) => OpenAccount(true);
+            menu.Items.Add(card);
+            menu.Items.Add(extre);
+            menu.Opened += (s, e) =>
+            {
+                bool enabled = FocusedAccountId() > 0;
+                card.IsEnabled = enabled;
+                extre.IsEnabled = enabled;
+            };
+            return menu;
+        }
+
+        void OnRightClick(object sender, MouseButtonEventArgs e)
+        {
+            GridControl grid = sender as GridControl;
+            TableView view = grid?.View as TableView;
+            if (view == null)
+                return;
+            TableViewHitInfo hit = view.CalcHitInfo(e.OriginalSource as DependencyObject);
+            if (hit != null && hit.InRow)
+                view.FocusedRowHandle = hit.RowHandle;
+        }
+
+        void OnGridKey(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.F9 && Keyboard.Modifiers == ModifierKeys.Shift)
+            {
+                e.Handled = true;
+                OpenAccount(false);
+                return;
+            }
+            if (e.Key == Key.E && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                e.Handled = true;
+                OpenAccount(true);
+            }
+        }
+
+        void OnMonthDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            string period = Options == null ? "Aylık" : Options.ReadString(IncomeAccountTrialPolicy.PeriodOption, "Aylık");
+            if (string.Equals(period, "Yıllık", StringComparison.CurrentCultureIgnoreCase))
+                return;
+            GridControl grid = sender as GridControl;
+            TableView view = grid?.View as TableView;
+            if (view == null)
+                return;
+            TableViewHitInfo hit = view.CalcHitInfo(e.OriginalSource as DependencyObject);
+            if (hit == null || !hit.InRow || hit.Column == null)
+                return;
+            int month = MonthOf(hit.Column.FieldName);
+            if (month == 0)
+                return;
+            DataRow row = (grid.GetRow(hit.RowHandle) as DataRowView)?.Row;
+            int accountId = AccountIdOf(row);
+            if (accountId <= 0)
+                return;
+            try
+            {
+                DataTable moves = IncomeAccountTrialEngine.Movements(BudgetDb.CompanyId, Year, accountId, month);
+                IncomeAccountTrialMoves.Show(Year, month, CellText(row, "AccountCode"), CellText(row, "AccountName"), moves);
+            }
+            catch (Exception ex)
+            {
+                Warn(ex.Message);
+            }
+        }
+
+        void OpenAccount(bool extract)
+        {
+            int accountId = FocusedAccountId();
+            if (accountId <= 0)
+            {
+                StatusText = Text("Hesap kartı ve ekstre için hesap satırı seçin.");
+                OnPropertyChanged(nameof(StatusText));
+                return;
+            }
+            try
+            {
+                if (extract)
+                {
+                    SysMng.Instance.SysCmdList["GLAccountExtreDetailCommand"].Execute(new SysCommandParam { itemID = accountId });
+                    return;
+                }
+                short module = (short)Modules.GLModule;
+                SysCommandParam param = new SysCommandParam("GLAccount", "GLAccountPM",
+                    new PmParam("GLAccountPM", "BOCardContext") { Name = "GLAccountPM", Tag = accountId, Tag2 = accountId },
+                    "GLAccountBO", new BoParam { ActiveRecordId = accountId, LogicalModuleId = module }, "", "")
+                {
+                    logicalModuleID = module,
+                    moduleID = module,
+                    secID = 1,
+                    subsecID = 0
+                };
+                SysMng.Instance.GetCmd("CmdGeneralOpen").Execute(param);
+            }
+            catch (Exception ex)
+            {
+                Warn(ex.Message);
+            }
+        }
+
+        int FocusedAccountId()
+        {
+            GridControl grid = FCtrl<GridControl>(GridName);
+            return AccountIdOf((grid?.CurrentItem as DataRowView)?.Row);
+        }
+
+        static int AccountIdOf(DataRow row)
+        {
+            if (row == null || !row.Table.Columns.Contains("AccountId"))
+                return 0;
+            return BudgetDb.Int(row["AccountId"]);
+        }
+
+        static string CellText(DataRow row, string field)
+        {
+            if (row == null || !row.Table.Columns.Contains(field))
+                return "";
+            return BudgetDb.Str(row[field]);
+        }
+
+        static int MonthOf(string field)
+        {
+            if (string.IsNullOrEmpty(field) || field.Length < 2)
+                return 0;
+            char kind = field[0];
+            if (kind != 'D' && kind != 'C' && kind != 'B' && kind != 'K')
+                return 0;
+            int month;
+            if (!int.TryParse(field.Substring(1), NumberStyles.Integer, CultureInfo.InvariantCulture, out month))
+                return 0;
+            return month >= 1 && month <= 12 ? month : 0;
         }
 
         void ApplyAllMonths()
@@ -323,7 +489,8 @@ namespace BudgetManagementModule.PresentationModels
                             "Sıra. Önce GL grupları, gelir sıra numarasına göre. Sonra GL ve GD dışında kalan gruplar. En sonda GD grupları, gider sıra numarasına göre. Numarası boş ya da sıfır olan grup kendi tarafının sonunda, koduna göre durur. Aynı grupta hesaplar kod sırasındadır.\r\n\r\n" +
                             "Dönem. Aylık on iki ayı açar. Yıllık yalnız toplam borç ve toplam alacağı bırakır. Dönemsel, seçilen ayları açar. Toplam, Ocak’tan işaretli son aya kadardır.\r\n\r\n" +
                             "Bakiye. Üç değer vardır. Bakiye Hesaplanmasın kolonu açmaz. Toplam Bakiye yalnız toplamdan yazar. Aylık Bakiye her ayın bakiyesini ve toplam bakiyeyi yazar. Borç büyükse BB, alacak büyükse AB. Eşitse tutar sıfır, tür boştur.\r\n\r\n" +
-                            "Excel. Excel, ekrandaki ayları ve açık bakiye kolonlarını dosyaya yazar ve açar."
+                            "Excel. Excel, ekrandaki ayları ve açık bakiye kolonlarını dosyaya yazar ve açar.\r\n\r\n" +
+                            "Hesap. Satırda sağ tuş Hesap Kartı ve Hesap Kartı Ekstresi açar. Shift+F9 hesap kartını, Ctrl+E ekstreyi açar. Aylık ve dönemsel görünümde ay hücresine çift tıklanınca o hesabın o aydaki onaylı fiili hareketleri gelir."
                     }
                 }
             };

@@ -13,7 +13,7 @@ namespace BudgetManagementModule.Services
     /// </summary>
     public static class CustomerTonnageCompareEngine
     {
-        public const string Menu = "Cari Hesap Tonaj Karşılaştırma Raporu";
+        public const string Menu = "Cari Hesap Yıkama KG Karşılaştırma Raporu";
         public const string Path = "Karşılaştırma \\ Geçmiş yıl Karşılaştırma Raporları";
         static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
 
@@ -24,6 +24,9 @@ namespace BudgetManagementModule.Services
             public int Month;
             public decimal Quantity;
             public decimal Amount;
+            public DateTime? ContractStart;
+            public DateTime? ContractEnd;
+            public int ContractStatus;
             public bool Current;
         }
 
@@ -45,6 +48,7 @@ namespace BudgetManagementModule.Services
             public bool Matched = true;
             public bool PriorOnly = true;
             public bool CurrentOnly = true;
+            public int ReportStatus;
         }
 
         public sealed class Column
@@ -108,31 +112,34 @@ namespace BudgetManagementModule.Services
                 if (fact == null || fact.Month < 1 || fact.Month > 12)
                     continue;
                 if (fact.Quantity != 0m)
-                    Put(qty, fact.Code, fact.Name, fact.Month, fact.Quantity, fact.Current);
+                    Put(qty, fact, fact.Quantity, fact.Current);
                 if (fact.Amount != 0m)
-                    Put(amt, fact.Code, fact.Name, fact.Month, fact.Amount, fact.Current);
+                    Put(amt, fact, fact.Amount, fact.Current);
             }
 
             int[] window = Window(options);
+            int[] shown = Shown(options);
+            bool seasonal = BudgetMonthWindow.IsSeasonal(options.Period);
+            Stamp(qty.Values, year, window, shown, seasonal);
+            Stamp(amt.Values, year, window, shown, seasonal);
             List<Bucket> matched = new List<Bucket>();
             List<Bucket> priorOnly = new List<Bucket>();
             List<Bucket> currentOnly = new List<Bucket>();
-            Split(qty.Values, window, matched, priorOnly, currentOnly);
+            Split(qty.Values, window, matched, priorOnly, currentOnly, options.ReportStatus);
             List<Bucket> matchedAmt = new List<Bucket>();
             List<Bucket> priorAmt = new List<Bucket>();
             List<Bucket> currentAmt = new List<Bucket>();
-            Split(amt.Values, window, matchedAmt, priorAmt, currentAmt);
-
-            int[] shown = Shown(options);
-            if (options.Matched)
-                AddBlock(page, matched, matchedAmt, null, options, shown, window);
-            if (options.PriorOnly)
-                AddBlock(page, priorOnly, priorAmt, prior + " yılında çalışılan, " + year + " yılında çalışılmayan cariler", options, shown, window);
-            if (options.CurrentOnly)
-                AddBlock(page, currentOnly, currentAmt, year + " yılında çalışılan, " + prior + " yılında çalışılmayan cariler", options, shown, window);
+            Split(amt.Values, window, matchedAmt, priorAmt, currentAmt, options.ReportStatus);
 
             List<Bucket> visibleQty = Visible(matched, priorOnly, currentOnly, options);
             List<Bucket> visibleAmt = Visible(matchedAmt, priorAmt, currentAmt, options);
+            foreach (string status in AccountReportStatus.Choices)
+            {
+                List<Bucket> qtyGroup = visibleQty.FindAll(item => string.Equals(item.ReportStatus, status, StringComparison.Ordinal));
+                List<Bucket> amtGroup = visibleAmt.FindAll(item => string.Equals(item.ReportStatus, status, StringComparison.Ordinal));
+                AddBlock(page, qtyGroup, amtGroup, status, options, shown, window);
+            }
+
             if (options.Tonaj && visibleQty.Count > 0)
                 page.Lines.Add(MeasureRow(Sum(visibleQty), "Tonaj", "N3", "Genel Toplam", shown, window));
             if (options.Amount && visibleAmt.Count > 0)
@@ -140,7 +147,14 @@ namespace BudgetManagementModule.Services
             if (options.Price && (visibleQty.Count > 0 || visibleAmt.Count > 0))
                 page.Lines.Add(PriceRow(Sum(visibleQty), Sum(visibleAmt), "Genel Toplam", shown, window));
 
-            page.Info = year + " · " + prior + " · " + matched.Count + " iki yıl · " + priorOnly.Count + " yalnız " + prior + " · " + currentOnly.Count + " yalnız " + year;
+            page.Info = year + " · " + prior;
+            foreach (string status in AccountReportStatus.Choices)
+            {
+                int count = visibleQty.FindAll(item => string.Equals(item.ReportStatus, status, StringComparison.Ordinal)).Count;
+                if (count == 0)
+                    count = visibleAmt.FindAll(item => string.Equals(item.ReportStatus, status, StringComparison.Ordinal)).Count;
+                page.Info += " · " + count + " " + status;
+            }
             return page;
         }
 
@@ -165,7 +179,7 @@ namespace BudgetManagementModule.Services
                 if (options.Price && (q != null || a != null))
                     page.Lines.Add(PriceRow(q, a, null, shown, window));
             }
-            string totalName = title == null ? "İki yılda çalışanlar" : "Bölüm toplamı";
+            string totalName = title == null ? "İki yılda çalışanlar" : title + " toplam";
             if (options.Tonaj && qty.Count > 0)
                 page.Lines.Add(MeasureRow(Sum(qty), "Tonaj", "N3", totalName, shown, window));
             if (options.Amount && amt.Count > 0)
@@ -178,6 +192,7 @@ namespace BudgetManagementModule.Services
         {
             string name = totalName ?? bucket.Name;
             Line line = new Line { Look = totalName == null ? measure : "Total" + measure };
+            line.Values["Durum"] = totalName == null ? (bucket.ReportStatus ?? "") : "";
             line.Values["Kod"] = totalName == null ? bucket.Code : "";
             line.Values["Ad"] = name ?? "";
             line.Values["Deger"] = string.Equals(measure, "Tonaj", StringComparison.Ordinal) ? "Yıkama KG" : measure;
@@ -193,6 +208,7 @@ namespace BudgetManagementModule.Services
         {
             string name = totalName ?? (qty != null ? qty.Name : amt != null ? amt.Name : "");
             Line line = new Line { Look = totalName == null ? "Fiyat" : "TotalFiyat" };
+            line.Values["Durum"] = totalName == null ? StatusOf(qty, amt) : "";
             line.Values["Kod"] = totalName == null ? (qty != null ? qty.Code : amt.Code) : "";
             line.Values["Ad"] = name ?? "";
             line.Values["Deger"] = "Fiyat";
@@ -272,6 +288,7 @@ namespace BudgetManagementModule.Services
         {
             List<Column> list = new List<Column>
             {
+                Col("Durum", AccountReportStatus.Caption, "Identity", true, 190),
                 Col("Kod", "Kod", "Identity", true, 110),
                 Col("Ad", "Ad", "Identity", true, 280),
                 Col("Deger", "Değer", "Identity", true, 80)
@@ -330,10 +347,12 @@ namespace BudgetManagementModule.Services
             return sum;
         }
 
-        static void Split(IEnumerable<Bucket> source, int[] window, List<Bucket> matched, List<Bucket> priorOnly, List<Bucket> currentOnly)
+        static void Split(IEnumerable<Bucket> source, int[] window, List<Bucket> matched, List<Bucket> priorOnly, List<Bucket> currentOnly, int reportStatus)
         {
             foreach (Bucket bucket in source.OrderBy(item => item.Code, StringComparer.OrdinalIgnoreCase))
             {
+                if (!AccountReportStatus.Keep(bucket.ReportStatus, reportStatus))
+                    continue;
                 decimal current = Sum(bucket.Current, window);
                 decimal prior = Sum(bucket.Prior, window);
                 if (current != 0m && prior != 0m)
@@ -371,30 +390,58 @@ namespace BudgetManagementModule.Services
             return total;
         }
 
-        static void Put(Dictionary<string, Bucket> map, string code, string name, int month, decimal value, bool current)
+        static void Put(Dictionary<string, Bucket> map, Fact fact, decimal value, bool current)
         {
-            code = (code ?? "").Trim();
+            string code = (fact.Code ?? "").Trim();
             if (code.Length == 0 || value == 0m)
                 return;
             Bucket bucket;
             if (!map.TryGetValue(code, out bucket))
             {
-                bucket = new Bucket(code, (name ?? "").Trim());
+                bucket = new Bucket(code, (fact.Name ?? "").Trim());
+                bucket.ContractStart = fact.ContractStart;
+                bucket.ContractEnd = fact.ContractEnd;
+                bucket.ContractStatus = fact.ContractStatus;
                 map[code] = bucket;
             }
-            else if (bucket.Name.Length == 0 && !string.IsNullOrEmpty(name))
-                bucket.Name = name.Trim();
-            if (current)
-                bucket.Current[month] += value;
             else
-                bucket.Prior[month] += value;
+            {
+                if (bucket.Name.Length == 0 && !string.IsNullOrEmpty(fact.Name))
+                    bucket.Name = fact.Name.Trim();
+                if (bucket.ContractStart == null && fact.ContractStart != null)
+                    bucket.ContractStart = fact.ContractStart;
+                if (bucket.ContractEnd == null && fact.ContractEnd != null)
+                    bucket.ContractEnd = fact.ContractEnd;
+                if (bucket.ContractStatus <= AccountReportStatus.All && fact.ContractStatus > AccountReportStatus.All)
+                    bucket.ContractStatus = fact.ContractStatus;
+            }
+            if (current)
+                bucket.Current[fact.Month] += value;
+            else
+                bucket.Prior[fact.Month] += value;
+        }
+
+        static void Stamp(IEnumerable<Bucket> buckets, int year, int[] window, int[] periodMonths, bool seasonal)
+        {
+            foreach (Bucket bucket in buckets)
+                bucket.ReportStatus = AccountReportStatus.Resolve(bucket.ContractStatus, bucket.ContractStart, bucket.ContractEnd, year, window, periodMonths, seasonal);
+        }
+
+        static string StatusOf(Bucket qty, Bucket amt)
+        {
+            if (qty != null && !string.IsNullOrEmpty(qty.ReportStatus))
+                return qty.ReportStatus;
+            return amt == null ? "" : (amt.ReportStatus ?? "");
         }
 
         static void ReadInvoice(Source source, int companyId, int year, bool current)
         {
             string kilo = HasColumn("UD_Kilo") ? "ISNULL(INV.UD_Kilo, 0)" : "0";
             DataTable table = BudgetDb.Query("CustomerTonnageFatura", @"
-SELECT C.CurrentAccountCode Kod, MAX(C.CurrentAccountName) Ad, MONTH(INV.ReceiptDate) Ay,
+SELECT C.CurrentAccountCode Kod, MAX(C.CurrentAccountName) Ad,
+       MAX(C.ContractStartDate) ContractStart, MAX(C.ContractEndDate) ContractEnd,
+       " + AccountReportStatus.SelectSql("C") + @",
+       MONTH(INV.ReceiptDate) Ay,
        CAST(SUM(" + kilo + @") AS decimal(18,3)) Qty,
        CAST(SUM(ISNULL(INV.SubTotal, 0)) AS decimal(18,2)) Amt
 FROM " + BudgetSql.InvoiceActual + @" INV
@@ -428,8 +475,30 @@ GROUP BY C.CurrentAccountCode, MONTH(INV.ReceiptDate)",
                 Month = month,
                 Quantity = qty,
                 Amount = amount,
+                ContractStart = DateOf(row, "ContractStart"),
+                ContractEnd = DateOf(row, "ContractEnd"),
+                ContractStatus = StatusOf(row),
                 Current = current
             });
+        }
+
+        static int StatusOf(DataRow row)
+        {
+            if (row == null || row.Table == null || !row.Table.Columns.Contains("ContractStatus") || row.IsNull("ContractStatus"))
+                return AccountReportStatus.All;
+            return BudgetDb.Int(row["ContractStatus"]);
+        }
+
+        static DateTime? DateOf(DataRow row, string column)
+        {
+            if (row == null || row.Table == null || !row.Table.Columns.Contains(column) || row.IsNull(column))
+                return null;
+            if (row[column] is DateTime date)
+                return date;
+            DateTime parsed;
+            return DateTime.TryParse(Convert.ToString(row[column]), CultureInfo.InvariantCulture, DateTimeStyles.None, out parsed)
+                ? parsed
+                : (DateTime?)null;
         }
 
         static bool HasColumn(string column)
@@ -441,6 +510,10 @@ GROUP BY C.CurrentAccountCode, MONTH(INV.ReceiptDate)",
         {
             public readonly string Code;
             public string Name;
+            public DateTime? ContractStart;
+            public DateTime? ContractEnd;
+            public int ContractStatus;
+            public string ReportStatus;
             public readonly decimal[] Current = new decimal[13];
             public readonly decimal[] Prior = new decimal[13];
 

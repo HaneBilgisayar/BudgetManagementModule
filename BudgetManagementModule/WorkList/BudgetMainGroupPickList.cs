@@ -11,21 +11,21 @@ using Sentez.Localization;
 namespace BudgetManagementModule.WorkList
 {
     /// <summary>
-    /// Masraf yeri kartındaki bütçe grubu ve bütçe rapor kartı seçimi.
-    /// Listede yalnız kod ve ad kolonları vardır. Seçim kodu döndürür.
+    /// Hesap kartı ve masraf yeri kartındaki bütçe grubu ile bütçe rapor kartı seçimi.
+    /// Liste yalnız verilen bütçe tipini gösterir. Seçim kodu döndürür.
     /// </summary>
     public abstract class BudgetMainGroupPickList : ReportBase
     {
         const string Alias = "erp_budgetmaingroup";
 
-        readonly bool _coverOnly;
+        readonly short _budgetType;
         string _codeCaption;
         string _nameCaption;
 
-        protected BudgetMainGroupPickList(IContainerExtension container, string name, string title, bool coverOnly)
+        protected BudgetMainGroupPickList(IContainerExtension container, string name, string title, short budgetType)
             : base(container)
         {
-            _coverOnly = coverOnly;
+            _budgetType = budgetType;
             Name = name;
             Title = SLanguage.GetString(title);
             WorkMode = ReportWorkMode.WorkList;
@@ -48,12 +48,9 @@ namespace BudgetManagementModule.WorkList
             statement.AddColMandatory("BudgetGroupCode", Alias, _codeCaption);
             statement.AddColMandatory("BudgetGroupName", Alias, _nameCaption);
             statement.AddMandatoryFilters(activeSession);
-            if (_coverOnly)
-            {
-                FilterItem filter = new FilterItem((WhereTermType)0, (SqlDataType)1, (CompareOperator)0, Alias, "BudgetType", null);
-                filter.valueList[0] = (int)BudgetManagementConsts.CoverBudgetType;
-                statement.AddWhere(filter);
-            }
+            FilterItem filter = new FilterItem((WhereTermType)0, (SqlDataType)1, (CompareOperator)0, Alias, "BudgetType", null);
+            filter.valueList[0] = (int)_budgetType;
+            statement.AddWhere(filter);
             statement.OrderBy(Alias, "BudgetGroupCode", OrderByDirection.Ascending);
 
             AddStatement(statement);
@@ -99,7 +96,7 @@ namespace BudgetManagementModule.WorkList
         public const string ListName = "BudgetCostCenterGroupPickList";
 
         public BudgetGroupPickList(IContainerExtension container)
-            : base(container, ListName, "Bütçe Ana Grup", false)
+            : base(container, ListName, "Bütçe Ana Grup", BudgetManagementConsts.GLAccountBudgetType)
         {
         }
     }
@@ -109,7 +106,7 @@ namespace BudgetManagementModule.WorkList
         public const string ListName = "BudgetCostCenterReportPickList";
 
         public BudgetReportCardPickList(IContainerExtension container)
-            : base(container, ListName, "Bütçe Rapor Kartı", true)
+            : base(container, ListName, "Bütçe Rapor Kartı", BudgetManagementConsts.CoverBudgetType)
         {
         }
     }

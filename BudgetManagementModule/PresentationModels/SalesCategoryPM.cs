@@ -69,8 +69,8 @@ namespace BudgetManagementModule.PresentationModels
         protected override string HelpText =>
             "Kategori ve cari hesap\r\n\r\n" +
             "Giriş\r\n\r\n" +
-            "Satır bir kategori ve bir cari hesaptır. Sıradan sonra cari hesap kodu ve adı gelir. Soldaki sütun karşılaştırma yılının irsaliye fiilisidir. Sağdaki sütun seçilen yılın irsaliye fiilisidir. Fark, seçilen yıldan karşılaştırma yılını çıkarır.\r\n\r\n" +
+            "Satır bir kategori ve bir cari hesaptır. Sıradan sonra Sözleşme durumu, ardından cari hesap kodu ve adı gelir. Satırdaki Sözleşme durumu kutusu Sözleşmesi Devam Eden, Bu Dönem Aralığında Biten, Sözleşmesi Sona Eren veya Sözleşmesiz seçer. Seçimde sözleşme başlangıç ve bitiş tarihine bakılmaz. Seçilen değer cari karta yazılır ve sonraki açılışta aynı kalır. Liste seçeneklerindeki Sözleşme durumu kutusu bu dört durumdan birini seçer. Tümü bütün satırları bırakır. Soldaki sütun karşılaştırma yılının irsaliye fiilisidir. Sağdaki sütun seçilen yılın irsaliye fiilisidir. Fark, seçilen yıldan karşılaştırma yılını çıkarır.\r\n\r\n" +
             "Dönem\r\n\r\n" +
-            "Aylık görünüm on iki ayı açar. Yıllık görünüm toplamı verir. Kategorisi boş satır Kategorisiz, carisi boş satır Carisiz adıyla durur. İki yıl da onaylı irsaliye kümesinden okunur.";
+            "Aylık görünüm on iki ayı açar. Yıllık görünüm toplamı verir. Dönemselde işaretli aylar kolon olur. Dönemsel raporda sözleşme bitiş tarihi seçilen dönemin ilk gününden önceyse satır, karttaki duruma bakılmadan Sözleşmesi Sona Eren grubuna gelir. Satırlar Sözleşme durumuna göre gruplanır: Sözleşmesi Devam Eden, Bu Dönem Aralığında Biten, Sözleşmesi Sona Eren, Sözleşmesiz. Her grubun altında grup toplamı durur. Satırdaki durum değişince satır yeni grubuna geçer. Kategorisi boş satır Kategorisiz, carisi boş satır Carisiz adıyla durur. İki yıl da onaylı irsaliye kümesinden okunur.";
     }
 }

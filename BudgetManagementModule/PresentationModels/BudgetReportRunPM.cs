@@ -135,7 +135,7 @@ namespace BudgetManagementModule.PresentationModels
 
         bool ShowRate => BudgetCompare || _policy == null || _policy.ReadInt(BudgetReportRunPolicy.RateOption, 1) == 1;
 
-        string Period => _policy?.ReadString(BudgetReportRunPolicy.PeriodOption, "Aylık") ?? "Aylık";
+        protected string Period => _policy?.ReadString(BudgetReportRunPolicy.PeriodOption, "Aylık") ?? "Aylık";
 
         bool ShowAccount => !IsGenel || (_policy?.ReadChecked(BudgetReportRunPolicy.ShowAccountOption, true) ?? true);
 

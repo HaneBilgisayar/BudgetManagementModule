@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Globalization;
 using BudgetManagementModule.Common;
 
 namespace BudgetManagementModule.Services
@@ -37,6 +39,9 @@ SELECT " + codeSql + @" Code,
        MAX(" + nameSql + @") Name,
        ISNULL(c.CurrentAccountCode, N'') AccountCode,
        MAX(ISNULL(c.CurrentAccountName, N'')) AccountName,
+       MAX(c.ContractStartDate) ContractStart,
+       MAX(c.ContractEndDate) ContractEnd,
+       " + AccountReportStatus.SelectSql("c") + @",
        i.FiscalMonth Mon,
        SUM(ISNULL(i.Quantity, 0)) Qty,
        SUM(ISNULL(i.Amount, 0)) Amt
@@ -79,11 +84,33 @@ GROUP BY " + codeSql + ", ISNULL(c.CurrentAccountCode, N''), i.FiscalMonth";
                     Month = BudgetDb.Int(row["Mon"]),
                     Qty = BudgetDb.Dec(row["Qty"]),
                     Amount = BudgetDb.Dec(row["Amt"]),
+                    ContractStart = DateOf(row, "ContractStart"),
+                    ContractEnd = DateOf(row, "ContractEnd"),
+                    ContractStatus = StatusOf(row),
                     Actual = true,
                     YearPair = true,
                     SelectedYear = selectedYear
                 });
             }
+        }
+
+        static int StatusOf(DataRow row)
+        {
+            if (row == null || row.Table == null || !row.Table.Columns.Contains("ContractStatus") || row.IsNull("ContractStatus"))
+                return AccountReportStatus.All;
+            return BudgetDb.Int(row["ContractStatus"]);
+        }
+
+        static DateTime? DateOf(DataRow row, string column)
+        {
+            if (row == null || row.Table == null || !row.Table.Columns.Contains(column) || row.IsNull(column))
+                return null;
+            if (row[column] is DateTime date)
+                return date;
+            DateTime parsed;
+            return DateTime.TryParse(Convert.ToString(row[column]), CultureInfo.InvariantCulture, DateTimeStyles.None, out parsed)
+                ? parsed
+                : (DateTime?)null;
         }
 
         static bool Has(string table, string column)

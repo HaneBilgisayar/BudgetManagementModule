@@ -73,6 +73,7 @@ namespace BudgetManagementModule.Services
             public string GroupName = "";
             public int IncomeOrder = int.MaxValue;
             public int ExpenseOrder = int.MaxValue;
+            public int AccountId;
             public string AccountCode = "";
             public string AccountName = "";
             public decimal[] Debit = new decimal[13];
@@ -169,6 +170,7 @@ SELECT LTRIM(RTRIM(ISNULL(g.BudgetGroupCode, N''))) GroupCode,
        LTRIM(RTRIM(ISNULL(g.BudgetGroupName, N''))) GroupName,
        g.IncomeOrderNo IncomeOrder,
        g.ExpenseOrderNo ExpenseOrder,
+       a.RecId AccountId,
        LTRIM(RTRIM(ISNULL(a.AccountCode, N''))) AccountCode,
        LTRIM(RTRIM(ISNULL(a.AccountName, N''))) AccountName,
        MONTH(gli.ReceiptDate) Mon,
@@ -187,6 +189,7 @@ GROUP BY LTRIM(RTRIM(ISNULL(g.BudgetGroupCode, N''))),
          LTRIM(RTRIM(ISNULL(g.BudgetGroupName, N''))),
          g.IncomeOrderNo,
          g.ExpenseOrderNo,
+         a.RecId,
          LTRIM(RTRIM(ISNULL(a.AccountCode, N''))),
          LTRIM(RTRIM(ISNULL(a.AccountName, N''))),
          MONTH(gli.ReceiptDate)", BudgetDb.Args("C", companyId, "Y", year));
@@ -210,6 +213,7 @@ GROUP BY LTRIM(RTRIM(ISNULL(g.BudgetGroupCode, N''))),
                         GroupName = groupCode.Length == 0 ? "" : BudgetDb.Str(row["GroupName"]),
                         IncomeOrder = OrderOf(row, "IncomeOrder"),
                         ExpenseOrder = OrderOf(row, "ExpenseOrder"),
+                        AccountId = BudgetDb.Int(row["AccountId"]),
                         AccountCode = code,
                         AccountName = BudgetDb.Str(row["AccountName"])
                     };
@@ -300,9 +304,9 @@ GROUP BY LTRIM(RTRIM(ISNULL(g.BudgetGroupCode, N''))),
                 Add(debit, fact.Debit);
                 Add(credit, fact.Credit);
                 string look = string.IsNullOrWhiteSpace(fact.GroupCode) ? "Loose" : "Line";
-                page.Lines.Add(Make(look, fact.GroupCode, fact.GroupName, fact.AccountCode, fact.AccountName, fact.Debit, fact.Credit, window, page.Columns));
+                page.Lines.Add(Make(look, fact.AccountId, fact.GroupCode, fact.GroupName, fact.AccountCode, fact.AccountName, fact.Debit, fact.Credit, window, page.Columns));
             }
-            page.Lines.Add(Make("Total", "", "", "", "Rapor Toplamı", debit, credit, window, page.Columns));
+            page.Lines.Add(Make("Total", 0, "", "", "", "Rapor Toplamı", debit, credit, window, page.Columns));
 
             string balance = "";
             if (balanceMode == "Toplam Bakiye")
@@ -313,7 +317,7 @@ GROUP BY LTRIM(RTRIM(ISNULL(g.BudgetGroupCode, N''))),
             return page;
         }
 
-        static Line Make(string look, string groupCode, string groupName, string code, string name, decimal[] debit, decimal[] credit, int[] window, List<Column> columns)
+        static Line Make(string look, int accountId, string groupCode, string groupName, string code, string name, decimal[] debit, decimal[] credit, int[] window, List<Column> columns)
         {
             decimal debitTotal = 0m;
             decimal creditTotal = 0m;
@@ -326,6 +330,7 @@ GROUP BY LTRIM(RTRIM(ISNULL(g.BudgetGroupCode, N''))),
             Line line = new Line { Look = look };
             line.Values["GroupCode"] = groupCode ?? "";
             line.Values["GroupName"] = groupName ?? "";
+            line.Values["AccountId"] = accountId > 0 ? accountId.ToString(CultureInfo.InvariantCulture) : "";
             line.Values["AccountCode"] = code ?? "";
             line.Values["AccountName"] = name ?? "";
             for (int month = 1; month <= 12; month++)
@@ -398,6 +403,30 @@ GROUP BY LTRIM(RTRIM(ISNULL(g.BudgetGroupCode, N''))),
                 Center = center,
                 HeaderBack = header
             };
+        }
+
+        /// <summary>Hesabın seçilen aydaki onaylı fiili satırları. Mizan tutarı bu satırların toplamıdır.</summary>
+        public static DataTable Movements(int companyId, int year, int accountId, int month)
+        {
+            if (companyId <= 0 || year <= 0 || accountId <= 0 || month < 1 || month > 12)
+                return new DataTable("IncomeAccountTrialMoves");
+            return BudgetDb.Query("IncomeAccountTrialMoves", @"
+SELECT ISNULL(i.ReceiptNo, N'') ReceiptNo,
+       CONVERT(nvarchar(10), i.StartDate, 104) MoveDate,
+       ISNULL(i.Explanation, N'') Explanation,
+       ISNULL(i.CostCenterCode, N'') CostCenterCode,
+       ISNULL(i.ProjectCode, N'') ProjectCode,
+       ISNULL(i.Debit, 0) Debit,
+       ISNULL(i.Credit, 0) Credit
+FROM Erp_BudgetActualItem i WITH (NOLOCK)
+INNER JOIN Erp_BudgetActual a WITH (NOLOCK) ON a.RecId = i.BudgetActualId
+WHERE a.CompanyId = @C AND a.FiscalYear = @Y
+  AND i.AccountId = @A
+  AND ISNULL(i.FiscalMonth, 1) = @M
+  AND ISNULL(a.IsDeleted, 0) = 0 AND ISNULL(a.IsApproved, 0) = 1 AND ISNULL(i.IsDeleted, 0) = 0
+  AND i.ItemType IN (" + BudgetManagementConsts.ActualItemIncome + ", " + BudgetManagementConsts.ActualItemExpense + @")
+ORDER BY i.StartDate, i.ReceiptNo, i.ItemOrderNo",
+                BudgetDb.Args("C", companyId, "Y", year, "A", accountId, "M", month));
         }
 
         static string BandOf(Source source)

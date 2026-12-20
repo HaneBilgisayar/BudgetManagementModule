@@ -55,7 +55,7 @@
                         <live:LiveGridControl x:Name="gridSalesTonnage" Grid.Row="1" Margin="0,4,4,0" SelectionMode="Row"
                                               EnableSaveLayout="False" AllowNewRow="False" AllowDeleteRow="False">
                             <live:LiveGridControl.View>
-                                <live:ReceiptView AllowEditing="False" ShowGroupPanel="False" NavigationStyle="Row" AutoWidth="False" UseEvenRowBackground="False"/>
+                                <live:ReceiptView AllowEditing="True" ShowGroupPanel="False" NavigationStyle="Cell" AutoWidth="False" UseEvenRowBackground="False"/>
                             </live:LiveGridControl.View>
                         </live:LiveGridControl>
                     </Grid>

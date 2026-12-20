@@ -1258,12 +1258,9 @@ WHERE f.TableName = N'Erp_GLAccount' AND f.FieldName = N'UD_ButceEtiket' AND v.C
 
             DataTable FindByCode(string code)
             {
-                string sql = "SELECT TOP 1 RecId, BudgetGroupCode, BudgetGroupName FROM Erp_BudgetMainGroup WITH (NOLOCK) WHERE CompanyId = @CompanyId AND ISNULL(IsDeleted, 0) = 0 AND BudgetGroupCode = @Code";
-                if (coverOnly)
-                    sql += " AND BudgetType = @BudgetType";
-                return BudgetDb.Query("BudgetGroupByCode", sql, coverOnly
-                    ? BudgetDb.Args("CompanyId", BudgetDb.CompanyId, "Code", code, "BudgetType", BudgetManagementConsts.CoverBudgetType)
-                    : BudgetDb.Args("CompanyId", BudgetDb.CompanyId, "Code", code));
+                short budgetType = coverOnly ? BudgetManagementConsts.CoverBudgetType : BudgetManagementConsts.GLAccountBudgetType;
+                string sql = "SELECT TOP 1 RecId, BudgetGroupCode, BudgetGroupName FROM Erp_BudgetMainGroup WITH (NOLOCK) WHERE CompanyId = @CompanyId AND ISNULL(IsDeleted, 0) = 0 AND BudgetGroupCode = @Code AND BudgetType = @BudgetType";
+                return BudgetDb.Query("BudgetGroupByCode", sql, BudgetDb.Args("CompanyId", BudgetDb.CompanyId, "Code", code, "BudgetType", budgetType));
             }
 
             void Apply(string code, string name, long groupId)
@@ -1291,12 +1288,10 @@ WHERE f.TableName = N'Erp_GLAccount' AND f.FieldName = N'UD_ButceEtiket' AND v.C
                             long id;
                             if (!long.TryParse(returned, out id) || id <= 0)
                                 return;
+                            short budgetType = coverOnly ? BudgetManagementConsts.CoverBudgetType : BudgetManagementConsts.GLAccountBudgetType;
                             DataTable byId = BudgetDb.Query("BudgetGroupById",
-                                "SELECT TOP 1 RecId, BudgetGroupCode, BudgetGroupName FROM Erp_BudgetMainGroup WITH (NOLOCK) WHERE RecId = @RecId AND ISNULL(IsDeleted, 0) = 0"
-                                + (coverOnly ? " AND BudgetType = @BudgetType" : string.Empty),
-                                coverOnly
-                                    ? BudgetDb.Args("RecId", id, "BudgetType", BudgetManagementConsts.CoverBudgetType)
-                                    : BudgetDb.Args("RecId", id));
+                                "SELECT TOP 1 RecId, BudgetGroupCode, BudgetGroupName FROM Erp_BudgetMainGroup WITH (NOLOCK) WHERE RecId = @RecId AND ISNULL(IsDeleted, 0) = 0 AND BudgetType = @BudgetType",
+                                BudgetDb.Args("RecId", id, "BudgetType", budgetType));
                             if (byId.Rows.Count == 0)
                                 return;
                             found = byId;
@@ -1424,23 +1419,30 @@ WHERE f.TableName = N'Erp_GLAccount' AND f.FieldName = N'UD_ButceEtiket' AND v.C
                 if (pm.sysMng?.ActWndMng == null || bo.CurrentRow?.Row == null)
                     return;
                 pm.sysMng.ActWndMng.ShowReport(
-                    BudgetMainGroupBO.ListName,
+                    BudgetGroupPickList.ListName,
                     true,
                     result =>
                     {
-                        if (result?.DlgReturnValue == null)
+                        string returned = Convert.ToString(result?.DlgReturnValue).Trim();
+                        if (returned.Length == 0)
                             return;
-                        int id;
-                        if (!int.TryParse(Convert.ToString(result.DlgReturnValue), out id) || id <= 0)
-                            return;
-                        DataTable table = BudgetDb.Query("BudgetGroupById",
-                            "SELECT TOP 1 BudgetGroupCode, BudgetGroupName FROM Erp_BudgetMainGroup WITH (NOLOCK) WHERE RecId = @RecId AND ISNULL(IsDeleted, 0) = 0",
-                            BudgetDb.Args("RecId", id));
+                        DataTable table = BudgetDb.Query("BudgetGroupByCode",
+                            "SELECT TOP 1 RecId, BudgetGroupCode, BudgetGroupName FROM Erp_BudgetMainGroup WITH (NOLOCK) WHERE CompanyId = @CompanyId AND ISNULL(IsDeleted, 0) = 0 AND BudgetGroupCode = @Code AND BudgetType = @BudgetType",
+                            BudgetDb.Args("CompanyId", BudgetDb.CompanyId, "Code", returned, "BudgetType", BudgetManagementConsts.GLAccountBudgetType));
                         if (table.Rows.Count == 0)
-                            return;
-                        WriteGroup(id, Convert.ToString(table.Rows[0]["BudgetGroupCode"]).Trim(), Convert.ToString(table.Rows[0]["BudgetGroupName"]).Trim());
+                        {
+                            int id;
+                            if (!int.TryParse(returned, out id) || id <= 0)
+                                return;
+                            table = BudgetDb.Query("BudgetGroupById",
+                                "SELECT TOP 1 RecId, BudgetGroupCode, BudgetGroupName FROM Erp_BudgetMainGroup WITH (NOLOCK) WHERE RecId = @RecId AND ISNULL(IsDeleted, 0) = 0 AND BudgetType = @BudgetType",
+                                BudgetDb.Args("RecId", id, "BudgetType", BudgetManagementConsts.GLAccountBudgetType));
+                            if (table.Rows.Count == 0)
+                                return;
+                        }
+                        WriteGroup(Convert.ToInt32(table.Rows[0]["RecId"]), Convert.ToString(table.Rows[0]["BudgetGroupCode"]).Trim(), Convert.ToString(table.Rows[0]["BudgetGroupName"]).Trim());
                     },
-                    new DlgArgs("RecId"),
+                    new DlgArgs("BudgetGroupCode"),
                     null,
                     new PolicyParams(),
                     "WorkListW",
@@ -1461,8 +1463,8 @@ WHERE f.TableName = N'Erp_GLAccount' AND f.FieldName = N'UD_ButceEtiket' AND v.C
                     return;
                 }
                 DataTable found = BudgetDb.Query("BudgetGroupByCode",
-                    "SELECT TOP 1 RecId, BudgetGroupCode, BudgetGroupName FROM Erp_BudgetMainGroup WITH (NOLOCK) WHERE CompanyId = @CompanyId AND ISNULL(IsDeleted, 0) = 0 AND BudgetGroupCode = @Code",
-                    BudgetDb.Args("CompanyId", BudgetDb.CompanyId, "Code", code));
+                    "SELECT TOP 1 RecId, BudgetGroupCode, BudgetGroupName FROM Erp_BudgetMainGroup WITH (NOLOCK) WHERE CompanyId = @CompanyId AND ISNULL(IsDeleted, 0) = 0 AND BudgetGroupCode = @Code AND BudgetType = @BudgetType",
+                    BudgetDb.Args("CompanyId", BudgetDb.CompanyId, "Code", code, "BudgetType", BudgetManagementConsts.GLAccountBudgetType));
                 if (found.Rows.Count == 0)
                 {
                     ShowGroup(GroupId());

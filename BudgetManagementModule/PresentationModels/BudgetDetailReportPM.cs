@@ -196,7 +196,37 @@ namespace BudgetManagementModule.PresentationModels
             }
             LoadLines();
             ApplyAllMonths();
+            HookAccountMenu();
             _ready = true;
+        }
+
+        void HookAccountMenu()
+        {
+            LiveGridControl grid = FCtrl<LiveGridControl>(GridName);
+            BudgetAccountRowMenu.Attach(grid, new BudgetAccountRowMenu.Host
+            {
+                Year = () => Year,
+                Period = () => Period,
+                AccountCode = row => BudgetAccountRowMenu.Cell(row, "Account"),
+                AccountName = row => BudgetAccountRowMenu.Cell(row, "Name"),
+                SideOf = BudgetMoveSide,
+                Warn = Warn,
+                Status = text => StatusText = text
+            });
+        }
+
+        int BudgetMoveSide(string field)
+        {
+            int month = BudgetAccountRowMenu.MonthOf(field);
+            if (month == 0)
+                return BudgetAccountRowMenu.SideNone;
+            if (!_compareActual)
+                return BudgetAccountRowMenu.SideBudget;
+            if (field.StartsWith("A", StringComparison.OrdinalIgnoreCase))
+                return BudgetAccountRowMenu.SideActual;
+            if (field.StartsWith("D", StringComparison.OrdinalIgnoreCase) || field.StartsWith("S", StringComparison.OrdinalIgnoreCase))
+                return BudgetAccountRowMenu.SideBoth;
+            return BudgetAccountRowMenu.SideBudget;
         }
 
         void RefreshBanner()

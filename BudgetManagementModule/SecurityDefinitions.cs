@@ -23,6 +23,7 @@ namespace Sentez.BudgetManagementModule
             Add(fixedDefinitions, "Satış (Tonaj) bütçesi — Hizmet kartları", BudgetManagementModuleSecurityItems.ServiceCards, EditPrivileges);
             Add(fixedDefinitions, "Muhasebe Gider Bütçesi Hesap Kartları", BudgetManagementModuleSecurityItems.BudgetAccountList, ScreenPrivileges);
             Add(fixedDefinitions, "Muhasebe Gelir Bütçesi Hesap Kartları", BudgetManagementModuleSecurityItems.IncomeAccountCards, ScreenPrivileges);
+            Add(fixedDefinitions, "Cari Hesap Sözleşme Listesi", BudgetManagementModuleSecurityItems.CurrentAccountContractList, ScreenPrivileges);
             budget.AddChild(fixedDefinitions);
 
             SecurityDefinition budgetDefinitions = Group("Bütçe Tanımları", MenuSubRoots.BudgetDefinitions);
@@ -56,7 +57,7 @@ namespace Sentez.BudgetManagementModule
 
             SecurityDefinition salesMarketing = Group("Satış Pazarlama Bütçeleri", MenuSubRoots.SalesMarketingReports);
             Add(salesMarketing, "Cari Hesap Yıkama (Fiili - Bütçe) Karşılaştırma", BudgetManagementModuleSecurityItems.SalesTonnageReport, Privileges.Select);
-            Add(salesMarketing, "Cari Hesap Tonaj Karşılaştırma Raporu", BudgetManagementModuleSecurityItems.CustomerTonnageReport, Privileges.Select);
+            Add(salesMarketing, "Cari Hesap Yıkama KG Karşılaştırma Raporu", BudgetManagementModuleSecurityItems.CustomerTonnageReport, Privileges.Select);
             Add(salesMarketing, "Satış Kategori (İrsaliye)", BudgetManagementModuleSecurityItems.SalesCategoryReport, Privileges.Select);
             reports.AddChild(salesMarketing);
 
@@ -85,6 +86,7 @@ namespace Sentez.BudgetManagementModule
             SecurityDefinition descriptions = Group("Tanımlamalar", MenuSubRoots.Descriptions);
             Add(descriptions, "Bütçe Modülü Parametreleri", BudgetManagementModuleSecurityItems.Parameters, ScreenPrivileges);
             SecurityDefinition system = Group("Sistem Tanımları", MenuSubRoots.SystemDefinitions);
+            Add(system, "Bütçe Hesap Alan Kontrol Tablosu", BudgetManagementModuleSecurityItems.ExpenseAccountControl, Privileges.Select);
             Add(system, "Proje Tanımları", BudgetManagementModuleSecurityItems.ProjectCards, EditPrivileges);
             Add(system, "Departman Tanımları", BudgetManagementModuleSecurityItems.DepartmentCards, EditPrivileges);
             Add(system, "Bütçe Ana Grup", BudgetManagementModuleSecurityItems.BudgetMainGroup, EditPrivileges);
