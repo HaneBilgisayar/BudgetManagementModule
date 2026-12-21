@@ -47,6 +47,26 @@ namespace BudgetManagementModule.Tests
             Assert.Empty(BudgetReportFormulas.Apply(new List<BudgetReportFormulas.Slot>(), new List<BudgetReportFormulas.Spec>()));
         }
 
+        [Fact]
+        public void Apply_NormalizesUnicodeOperators()
+        {
+            List<BudgetReportFormulas.Slot> rows = new List<BudgetReportFormulas.Slot>
+            {
+                Slot("GL01", "Detail", 10m, 20m),
+                Slot("GL02", "Detail", 4m, 5m)
+            };
+            List<BudgetReportFormulas.Spec> specs = new List<BudgetReportFormulas.Spec>
+            {
+                new BudgetReportFormulas.Spec { Code = "FARK", LineCode = "FARK", Formula = "GL01−GL02", YearRule = "Sum" },
+                new BudgetReportFormulas.Spec { Code = "CARP", LineCode = "CARP", Formula = "GL01×GL02", YearRule = "Sum" },
+                new BudgetReportFormulas.Spec { Code = "BOL", LineCode = "BOL", Formula = "GL01÷GL02", YearRule = "Sum" }
+            };
+            List<BudgetReportFormulas.Outcome> outcomes = BudgetReportFormulas.Apply(rows, specs);
+            Assert.Equal(21m, outcomes[0].Budget);
+            Assert.Equal(140m, outcomes[1].Budget);
+            Assert.Equal(6.5m, outcomes[2].Budget);
+        }
+
         static BudgetReportFormulas.Slot Slot(string code, string kind, decimal month1, decimal month2)
         {
             decimal[] budget = new decimal[13];

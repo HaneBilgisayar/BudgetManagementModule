@@ -176,3 +176,4 @@
 0190  2026-12-21  Okuma hataları varsayılan ve boş veri gibi gizlenmez  docs/changes/0190-okuma-hatalari-varsayilan-ve-bos-veri-gibi-gizle.doc
 0191  2026-12-21  Temiz kod: etiket sütunu, formül istisnası ve yedek politika  docs/changes/0191-temiz-kod-etiket-sutunu-formul-istisnasi-ve-yede.doc
 0192  2026-12-21  Günlük hatası Excel yedeğini kesmez; fiili damga hatası izlenir  docs/changes/0192-gunluk-hatasi-excel-yedegini-kesmez-fiili-damga.doc
+0193  2026-12-21  Rapor hesaplarında tekrar tarama ve tahsis azaltıldı  docs/changes/0193-rapor-hesaplarinda-tekrar-tarama-ve-tahsis-azalt.doc

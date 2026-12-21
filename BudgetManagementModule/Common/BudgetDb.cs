@@ -23,7 +23,7 @@ namespace BudgetManagementModule.Common
             using (DbCommand command = Session._dbInfo.Connection.CreateCommand())
             {
                 DbParameter parameter = command.CreateParameter();
-                parameter.ParameterName = name.StartsWith("@") ? name : "@" + name;
+                parameter.ParameterName = name.StartsWith("@", StringComparison.Ordinal) ? name : "@" + name;
                 parameter.Value = value ?? DBNull.Value;
                 return parameter;
             }
@@ -31,7 +31,7 @@ namespace BudgetManagementModule.Common
 
         public static DbParameter[] Params(IDictionary<string, object> values)
         {
-            List<DbParameter> list = new List<DbParameter>();
+            List<DbParameter> list = new List<DbParameter>(values == null ? 0 : values.Count);
             if (values != null)
             {
                 foreach (KeyValuePair<string, object> item in values)
@@ -169,9 +169,46 @@ namespace BudgetManagementModule.Common
             return value > 0 ? (object)value : DBNull.Value;
         }
 
+        public static Dictionary<string, object> Args(string name1, object value1)
+        {
+            Dictionary<string, object> values = new Dictionary<string, object>(1);
+            values[name1] = value1;
+            return values;
+        }
+
+        public static Dictionary<string, object> Args(string name1, object value1, string name2, object value2)
+        {
+            Dictionary<string, object> values = new Dictionary<string, object>(2);
+            values[name1] = value1;
+            values[name2] = value2;
+            return values;
+        }
+
+        public static Dictionary<string, object> Args(string name1, object value1, string name2, object value2, string name3, object value3)
+        {
+            Dictionary<string, object> values = new Dictionary<string, object>(3);
+            values[name1] = value1;
+            values[name2] = value2;
+            values[name3] = value3;
+            return values;
+        }
+
+        public static Dictionary<string, object> Args(string name1, object value1, string name2, object value2, string name3, object value3, string name4, object value4)
+        {
+            Dictionary<string, object> values = new Dictionary<string, object>(4);
+            values[name1] = value1;
+            values[name2] = value2;
+            values[name3] = value3;
+            values[name4] = value4;
+            return values;
+        }
+
         public static Dictionary<string, object> Args(params object[] pairs)
         {
-            Dictionary<string, object> values = new Dictionary<string, object>();
+            int count = pairs == null ? 0 : pairs.Length / 2;
+            Dictionary<string, object> values = new Dictionary<string, object>(count);
+            if (pairs == null)
+                return values;
             for (int i = 0; i + 1 < pairs.Length; i += 2)
                 values[Convert.ToString(pairs[i])] = pairs[i + 1];
             return values;

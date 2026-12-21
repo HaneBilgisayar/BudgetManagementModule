@@ -210,6 +210,8 @@ ORDER BY SortOrder, Code", BudgetDb.Args("C", companyId));
             bool _year;
             int _month;
             int[] _window;
+            string _normalizedFormula;
+            string _normalizedText;
 
             public Engine(List<Slot> rows, List<Spec> specs)
             {
@@ -353,9 +355,45 @@ ORDER BY SortOrder, Code", BudgetDb.Args("C", companyId));
             decimal Eval(string formula, int month)
             {
                 _month = month;
-                string text = formula.Replace('−', '-').Replace('–', '-').Replace('—', '-').Replace('×', '*').Replace('÷', '/');
-                Parser parser = new Parser(text, Resolve);
+                if (!string.Equals(_normalizedFormula, formula, StringComparison.Ordinal))
+                {
+                    _normalizedFormula = formula;
+                    _normalizedText = NormalizeOperators(formula);
+                }
+                Parser parser = new Parser(_normalizedText, Resolve);
                 return parser.Parse();
+            }
+
+            static string NormalizeOperators(string formula)
+            {
+                if (string.IsNullOrEmpty(formula))
+                    return formula ?? "";
+                char[] buffer = null;
+                for (int i = 0; i < formula.Length; i++)
+                {
+                    char current = formula[i];
+                    char mapped;
+                    switch (current)
+                    {
+                        case '−':
+                        case '–':
+                        case '—':
+                            mapped = '-';
+                            break;
+                        case '×':
+                            mapped = '*';
+                            break;
+                        case '÷':
+                            mapped = '/';
+                            break;
+                        default:
+                            continue;
+                    }
+                    if (buffer == null)
+                        buffer = formula.ToCharArray();
+                    buffer[i] = mapped;
+                }
+                return buffer == null ? formula : new string(buffer);
             }
 
             decimal Resolve(string ident)

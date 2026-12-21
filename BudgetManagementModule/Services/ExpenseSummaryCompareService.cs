@@ -107,34 +107,48 @@ WHERE c.CompanyId = @CompanyId
   AND ISNULL(g.InUse, 1) = 1
   AND ISNULL(g.CDType, 1) = 1";
 
-            List<DataRow> raw = BudgetDb.Query("ExpenseSummarySkeleton", sql, BudgetDb.Args("CompanyId", companyId))
-                .Rows.Cast<DataRow>().ToList();
-
-            var groups = raw
-                .GroupBy(r => BudgetDb.Int(r["GroupId"]))
-                .Select(g =>
+            DataTable table = BudgetDb.Query("ExpenseSummarySkeleton", sql, BudgetDb.Args("CompanyId", companyId));
+            Dictionary<int, SkeletonGroup> groupsById = new Dictionary<int, SkeletonGroup>();
+            List<SkeletonGroup> groups = new List<SkeletonGroup>();
+            foreach (DataRow row in table.Rows)
+            {
+                int groupId = BudgetDb.Int(row["GroupId"]);
+                SkeletonGroup group;
+                if (!groupsById.TryGetValue(groupId, out group))
                 {
-                    DataRow first = g.First();
-                    return new
+                    group = new SkeletonGroup
                     {
-                        GroupId = g.Key,
-                        Code = BudgetDb.Str(first["GroupCode"]).Trim(),
-                        Name = BudgetDb.Str(first["GroupName"]).Trim(),
-                        Order = first["ExpenseOrderNo"] == DBNull.Value ? int.MaxValue : BudgetDb.Int(first["ExpenseOrderNo"]),
-                        Items = g.Select(r => new
-                        {
-                            Id = BudgetDb.Int(r["CostCenterId"]),
-                            Code = BudgetDb.Str(r["CostCenterCode"]).Trim(),
-                            Name = BudgetDb.Str(r["CostCenterName"]).Trim()
-                        }).ToList()
+                        GroupId = groupId,
+                        Code = BudgetDb.Str(row["GroupCode"]).Trim(),
+                        Name = BudgetDb.Str(row["GroupName"]).Trim(),
+                        Order = row["ExpenseOrderNo"] == DBNull.Value ? int.MaxValue : BudgetDb.Int(row["ExpenseOrderNo"])
                     };
-                })
-                .OrderBy(g => g.Order)
-                .ThenBy(g => CodeSort(g.Code))
-                .ThenBy(g => g.Code, StringComparer.OrdinalIgnoreCase)
-                .ToList();
+                    groupsById[groupId] = group;
+                    groups.Add(group);
+                }
+                group.Items.Add(new SkeletonItem
+                {
+                    Id = BudgetDb.Int(row["CostCenterId"]),
+                    Code = BudgetDb.Str(row["CostCenterCode"]).Trim(),
+                    Name = BudgetDb.Str(row["CostCenterName"]).Trim()
+                });
+            }
 
-            List<ExpenseSummaryRow> rows = new List<ExpenseSummaryRow>
+            groups.Sort((left, right) =>
+            {
+                int order = left.Order.CompareTo(right.Order);
+                if (order != 0)
+                    return order;
+                order = CodeSort(left.Code).CompareTo(CodeSort(right.Code));
+                if (order != 0)
+                    return order;
+                return string.Compare(left.Code, right.Code, StringComparison.OrdinalIgnoreCase);
+            });
+
+            int rowCount = 1;
+            foreach (SkeletonGroup group in groups)
+                rowCount += 1 + group.Items.Count;
+            List<ExpenseSummaryRow> rows = new List<ExpenseSummaryRow>(rowCount)
             {
                 new ExpenseSummaryRow
                 {
@@ -145,7 +159,7 @@ WHERE c.CompanyId = @CompanyId
                 }
             };
 
-            foreach (var group in groups)
+            foreach (SkeletonGroup group in groups)
             {
                 rows.Add(new ExpenseSummaryRow
                 {
@@ -155,9 +169,14 @@ WHERE c.CompanyId = @CompanyId
                     GroupId = group.GroupId,
                     IsBold = true
                 });
-                foreach (var cc in group.Items
-                    .OrderBy(c => CodeSort(c.Code))
-                    .ThenBy(c => c.Code, StringComparer.OrdinalIgnoreCase))
+                group.Items.Sort((left, right) =>
+                {
+                    int order = CodeSort(left.Code).CompareTo(CodeSort(right.Code));
+                    if (order != 0)
+                        return order;
+                    return string.Compare(left.Code, right.Code, StringComparison.OrdinalIgnoreCase);
+                });
+                foreach (SkeletonItem cc in group.Items)
                 {
                     rows.Add(new ExpenseSummaryRow
                     {
@@ -195,7 +214,12 @@ WHERE c.CompanyId = @CompanyId
                 return snap;
             }
 
-            HashSet<int> templateCc = new HashSet<int>(skeleton.Where(r => r.CostCenterId > 0).Select(r => r.CostCenterId));
+            HashSet<int> templateCc = new HashSet<int>();
+            foreach (ExpenseSummaryRow row in skeleton)
+            {
+                if (row.CostCenterId > 0)
+                    templateCc.Add(row.CostCenterId);
+            }
             DateTime start = new DateTime(year, 1, 1);
             DateTime end = new DateTime(year + 1, 1, 1);
 
@@ -332,7 +356,7 @@ WHERE c.CompanyId = @CompanyId
             Dictionary<int, decimal[]> bud = SumByCostCenter(budget, tab, month);
             Dictionary<int, decimal[]> act = SumByCostCenter(actual, tab, month);
 
-            List<ExpenseSummaryRow> result = new List<ExpenseSummaryRow>();
+            List<ExpenseSummaryRow> result = new List<ExpenseSummaryRow>(skeleton.Count);
             ExpenseSummaryRow total = Clone(skeleton[0]);
             total.HasAmounts = true;
 
@@ -529,21 +553,26 @@ WHERE b.CompanyId = @CompanyId
   AND " + BudgetSql.ExpenseAccountBand + @"
 GROUP BY MONTH(i.StartDate), ISNULL(i.CostCenterId, 0), ISNULL(i.ProjectId, 0)";
 
-            return BudgetDb.Query("ExpenseSummaryBudget", sql, BudgetDb.Args(
+            DataTable table = BudgetDb.Query("ExpenseSummaryBudget", sql, BudgetDb.Args(
                     "CompanyId", companyId,
                     "BudgetType", BudgetManagementConsts.GLAccountBudgetType,
                     "Start", start,
-                    "End", end))
-                .Rows.Cast<DataRow>()
-                .Select(r => new AmountKey
+                    "End", end));
+            List<AmountKey> keys = new List<AmountKey>(table.Rows.Count);
+            foreach (DataRow row in table.Rows)
+            {
+                int month = BudgetDb.Int(row["Mon"]);
+                if (month < 1 || month > 12)
+                    continue;
+                keys.Add(new AmountKey
                 {
-                    Month = BudgetDb.Int(r["Mon"]),
-                    CostCenterId = BudgetDb.Int(r["CostCenterId"]),
-                    ProjectId = BudgetDb.Int(r["ProjectId"]),
-                    Amount = BudgetDb.Dec(r["Amount"])
-                })
-                .Where(k => k.Month >= 1 && k.Month <= 12)
-                .ToList();
+                    Month = month,
+                    CostCenterId = BudgetDb.Int(row["CostCenterId"]),
+                    ProjectId = BudgetDb.Int(row["ProjectId"]),
+                    Amount = BudgetDb.Dec(row["Amount"])
+                });
+            }
+            return keys;
         }
 
         static List<AmountKey> ReadActual(int companyId, DateTime start, DateTime end)
@@ -566,20 +595,25 @@ WHERE gl.CompanyId = @CompanyId
   AND " + BudgetSql.ExpenseAccountBand + @"
 GROUP BY MONTH(gli.ReceiptDate), ISNULL(gli.CostCenterId, 0), ISNULL(gli.ProjectId, 0)";
 
-            return BudgetDb.Query("ExpenseSummaryActual", sql, BudgetDb.Args(
+            DataTable table = BudgetDb.Query("ExpenseSummaryActual", sql, BudgetDb.Args(
                     "CompanyId", companyId,
                     "Start", start,
-                    "End", end))
-                .Rows.Cast<DataRow>()
-                .Select(r => new AmountKey
+                    "End", end));
+            List<AmountKey> keys = new List<AmountKey>(table.Rows.Count);
+            foreach (DataRow row in table.Rows)
+            {
+                int month = BudgetDb.Int(row["Mon"]);
+                if (month < 1 || month > 12)
+                    continue;
+                keys.Add(new AmountKey
                 {
-                    Month = BudgetDb.Int(r["Mon"]),
-                    CostCenterId = BudgetDb.Int(r["CostCenterId"]),
-                    ProjectId = BudgetDb.Int(r["ProjectId"]),
-                    Amount = BudgetDb.Dec(r["Amount"])
-                })
-                .Where(k => k.Month >= 1 && k.Month <= 12)
-                .ToList();
+                    Month = month,
+                    CostCenterId = BudgetDb.Int(row["CostCenterId"]),
+                    ProjectId = BudgetDb.Int(row["ProjectId"]),
+                    Amount = BudgetDb.Dec(row["Amount"])
+                });
+            }
+            return keys;
         }
 
         static Dictionary<int, ProjectInfo> ReadProjects(int companyId)
@@ -589,16 +623,21 @@ SELECT RecId, ISNULL(ProjectCode, N'') AS ProjectCode, ISNULL(ProjectName, N'') 
 FROM dbo.Erp_Project WITH (NOLOCK)
 WHERE CompanyId = @CompanyId AND ISNULL(IsDeleted, 0) = 0";
 
-            return BudgetDb.Query("ExpenseSummaryProjects", sql, BudgetDb.Args("CompanyId", companyId))
-                .Rows.Cast<DataRow>()
-                .Select(r => new ProjectInfo
+            DataTable table = BudgetDb.Query("ExpenseSummaryProjects", sql, BudgetDb.Args("CompanyId", companyId));
+            Dictionary<int, ProjectInfo> projects = new Dictionary<int, ProjectInfo>(table.Rows.Count);
+            foreach (DataRow row in table.Rows)
+            {
+                int id = BudgetDb.Int(row["RecId"]);
+                if (id <= 0 || projects.ContainsKey(id))
+                    continue;
+                projects[id] = new ProjectInfo
                 {
-                    Id = BudgetDb.Int(r["RecId"]),
-                    Code = BudgetDb.Str(r["ProjectCode"]).Trim(),
-                    Name = BudgetDb.Str(r["ProjectName"]).Trim()
-                })
-                .Where(p => p.Id > 0)
-                .ToDictionary(p => p.Id);
+                    Id = id,
+                    Code = BudgetDb.Str(row["ProjectCode"]).Trim(),
+                    Name = BudgetDb.Str(row["ProjectName"]).Trim()
+                };
+            }
+            return projects;
         }
 
         static ExpenseSummaryRow Clone(ExpenseSummaryRow src)
@@ -618,6 +657,22 @@ WHERE CompanyId = @CompanyId AND ISNULL(IsDeleted, 0) = 0";
         {
             string digits = new string((code ?? string.Empty).Where(char.IsDigit).ToArray());
             return long.TryParse(digits, NumberStyles.Integer, CultureInfo.InvariantCulture, out long value) ? value : long.MaxValue;
+        }
+
+        sealed class SkeletonGroup
+        {
+            public int GroupId;
+            public string Code;
+            public string Name;
+            public int Order;
+            public List<SkeletonItem> Items = new List<SkeletonItem>();
+        }
+
+        sealed class SkeletonItem
+        {
+            public int Id;
+            public string Code;
+            public string Name;
         }
 
         sealed class AmountKey

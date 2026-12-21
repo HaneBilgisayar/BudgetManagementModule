@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using Sentez.Localization;
 
 namespace BudgetManagementModule.Common
@@ -14,12 +15,12 @@ namespace BudgetManagementModule.Common
 
         public static bool IsIncome6(string accountCode)
         {
-            return Digits(accountCode).StartsWith("6");
+            return Digits(accountCode).StartsWith("6", StringComparison.Ordinal);
         }
 
         public static bool IsExpense7(string accountCode)
         {
-            return Digits(accountCode).StartsWith("7");
+            return Digits(accountCode).StartsWith("7", StringComparison.Ordinal);
         }
 
         public static byte? ForAccount(string accountCode)
@@ -60,7 +61,7 @@ namespace BudgetManagementModule.Common
             if (digits.Length == 0)
                 return false;
             string income = BudgetSettings.IncomePrefixDigits;
-            if (!string.IsNullOrEmpty(income) && digits.StartsWith(income))
+            if (!string.IsNullOrEmpty(income) && digits.StartsWith(income, StringComparison.Ordinal))
                 return true;
             return IsExpenseBudgetAccount(accountCode);
         }
@@ -84,7 +85,7 @@ namespace BudgetManagementModule.Common
         public static bool IsPersonnelAccount(string accountCode)
         {
             string digits = Digits(accountCode);
-            return digits.StartsWith(BudgetSettings.PersonnelAccountPrefix) && digits.Length >= BudgetSettings.PersonnelAccountMinLength;
+            return digits.StartsWith(BudgetSettings.PersonnelAccountPrefix, StringComparison.Ordinal) && digits.Length >= BudgetSettings.PersonnelAccountMinLength;
         }
     }
 }

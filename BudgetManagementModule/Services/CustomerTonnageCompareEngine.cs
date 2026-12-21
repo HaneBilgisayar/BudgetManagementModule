@@ -133,10 +133,12 @@ namespace BudgetManagementModule.Services
 
             List<Bucket> visibleQty = Visible(matched, priorOnly, currentOnly, options);
             List<Bucket> visibleAmt = Visible(matchedAmt, priorAmt, currentAmt, options);
+            Dictionary<string, List<Bucket>> qtyByStatus = GroupByStatus(visibleQty);
+            Dictionary<string, List<Bucket>> amtByStatus = GroupByStatus(visibleAmt);
             foreach (string status in AccountReportStatus.Choices)
             {
-                List<Bucket> qtyGroup = visibleQty.FindAll(item => string.Equals(item.ReportStatus, status, StringComparison.Ordinal));
-                List<Bucket> amtGroup = visibleAmt.FindAll(item => string.Equals(item.ReportStatus, status, StringComparison.Ordinal));
+                List<Bucket> qtyGroup = StatusList(qtyByStatus, status);
+                List<Bucket> amtGroup = StatusList(amtByStatus, status);
                 AddBlock(page, qtyGroup, amtGroup, status, options, shown, window);
             }
 
@@ -150,9 +152,9 @@ namespace BudgetManagementModule.Services
             page.Info = year + " · " + prior;
             foreach (string status in AccountReportStatus.Choices)
             {
-                int count = visibleQty.FindAll(item => string.Equals(item.ReportStatus, status, StringComparison.Ordinal)).Count;
+                int count = StatusList(qtyByStatus, status).Count;
                 if (count == 0)
-                    count = visibleAmt.FindAll(item => string.Equals(item.ReportStatus, status, StringComparison.Ordinal)).Count;
+                    count = StatusList(amtByStatus, status).Count;
                 page.Info += " · " + count + " " + status;
             }
             return page;
@@ -162,16 +164,19 @@ namespace BudgetManagementModule.Services
         {
             if (title == null && !options.Matched)
                 return;
-            List<string> codes = qty.Select(item => item.Code).Union(amt.Select(item => item.Code), StringComparer.OrdinalIgnoreCase)
-                .OrderBy(code => code, StringComparer.OrdinalIgnoreCase).ToList();
+            Dictionary<string, Bucket> qtyByCode = IndexByCode(qty);
+            Dictionary<string, Bucket> amtByCode = IndexByCode(amt);
+            List<string> codes = UnionCodes(qtyByCode, amtByCode);
             if (codes.Count == 0)
                 return;
             if (title != null)
                 page.Lines.Add(new Line { Look = "Section", Values = { { "Ad", title } } });
             foreach (string code in codes)
             {
-                Bucket q = qty.FirstOrDefault(item => item.Code.Equals(code, StringComparison.OrdinalIgnoreCase));
-                Bucket a = amt.FirstOrDefault(item => item.Code.Equals(code, StringComparison.OrdinalIgnoreCase));
+                Bucket q;
+                Bucket a;
+                qtyByCode.TryGetValue(code, out q);
+                amtByCode.TryGetValue(code, out a);
                 if (options.Tonaj && q != null)
                     page.Lines.Add(MeasureRow(q, "Tonaj", "N3", null, shown, window));
                 if (options.Amount && a != null)
@@ -366,7 +371,7 @@ namespace BudgetManagementModule.Services
 
         static List<Bucket> Visible(List<Bucket> matched, List<Bucket> priorOnly, List<Bucket> currentOnly, Options options)
         {
-            List<Bucket> list = new List<Bucket>();
+            List<Bucket> list = new List<Bucket>(matched.Count + priorOnly.Count + currentOnly.Count);
             if (options.Matched)
                 list.AddRange(matched);
             if (options.PriorOnly)
@@ -432,6 +437,60 @@ namespace BudgetManagementModule.Services
             if (qty != null && !string.IsNullOrEmpty(qty.ReportStatus))
                 return qty.ReportStatus;
             return amt == null ? "" : (amt.ReportStatus ?? "");
+        }
+
+        static Dictionary<string, List<Bucket>> GroupByStatus(List<Bucket> source)
+        {
+            Dictionary<string, List<Bucket>> map = new Dictionary<string, List<Bucket>>(StringComparer.Ordinal);
+            foreach (string status in AccountReportStatus.Choices)
+                map[status] = new List<Bucket>();
+            if (source == null)
+                return map;
+            foreach (Bucket item in source)
+            {
+                List<Bucket> list;
+                if (item != null && item.ReportStatus != null && map.TryGetValue(item.ReportStatus, out list))
+                    list.Add(item);
+            }
+            return map;
+        }
+
+        static List<Bucket> StatusList(Dictionary<string, List<Bucket>> map, string status)
+        {
+            List<Bucket> list;
+            return map.TryGetValue(status, out list) ? list : new List<Bucket>();
+        }
+
+        static Dictionary<string, Bucket> IndexByCode(List<Bucket> items)
+        {
+            Dictionary<string, Bucket> map = new Dictionary<string, Bucket>(items == null ? 0 : items.Count, StringComparer.OrdinalIgnoreCase);
+            if (items == null)
+                return map;
+            foreach (Bucket item in items)
+            {
+                if (item == null || map.ContainsKey(item.Code))
+                    continue;
+                map[item.Code] = item;
+            }
+            return map;
+        }
+
+        static List<string> UnionCodes(Dictionary<string, Bucket> qty, Dictionary<string, Bucket> amt)
+        {
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            List<string> codes = new List<string>(qty.Count + amt.Count);
+            foreach (string code in qty.Keys)
+            {
+                if (seen.Add(code))
+                    codes.Add(code);
+            }
+            foreach (string code in amt.Keys)
+            {
+                if (seen.Add(code))
+                    codes.Add(code);
+            }
+            codes.Sort((left, right) => string.Compare(left, right, StringComparison.OrdinalIgnoreCase));
+            return codes;
         }
 
         static void ReadInvoice(Source source, int companyId, int year, bool current)

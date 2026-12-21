@@ -136,7 +136,9 @@ namespace BudgetManagementModule.Services
         {
             if (budget == null || actual == null || actual.Count == 0)
                 return;
-            HashSet<string> existing = new HashSet<string>(budget.Select(l => l.Code), StringComparer.OrdinalIgnoreCase);
+            HashSet<string> existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (CoverLine line in budget)
+                existing.Add(line.Code);
             int gelirTop = IndexOfCode(budget, "GELIR_TOP");
             int netKg = IndexOfCode(budget, "NET_KG");
             int giderTop = IndexOfCode(budget, "GIDER_TOP");
@@ -252,7 +254,7 @@ namespace BudgetManagementModule.Services
             {
                 Tonaj = source.Tonaj == null ? new decimal[13] : (decimal[])source.Tonaj.Clone(),
                 Kur = source.Kur == null ? new decimal[13] : (decimal[])source.Kur.Clone(),
-                Groups = new List<CoverGroup>()
+                Groups = new List<CoverGroup>(source.Groups == null ? 0 : source.Groups.Count)
             };
             if (source.Groups == null)
                 return copy;
@@ -323,13 +325,26 @@ ORDER BY BudgetGroupCode, RecId", BudgetDb.Args("CompanyId", companyId));
             return CoverBucket.None;
         }
 
-        static CoverGroup Ensure(Dictionary<(int, CoverBucket), CoverGroup> map, List<CoverGroup> templates, int groupId, CoverBucket bucket)
+        static Dictionary<int, CoverGroup> IndexTemplates(List<CoverGroup> templates)
+        {
+            Dictionary<int, CoverGroup> map = new Dictionary<int, CoverGroup>(templates == null ? 0 : templates.Count);
+            if (templates == null)
+                return map;
+            foreach (CoverGroup template in templates)
+            {
+                if (!map.ContainsKey(template.RecId))
+                    map[template.RecId] = template;
+            }
+            return map;
+        }
+
+        static CoverGroup Ensure(Dictionary<(int, CoverBucket), CoverGroup> map, Dictionary<int, CoverGroup> templates, int groupId, CoverBucket bucket)
         {
             var key = (groupId, bucket);
             if (map.TryGetValue(key, out CoverGroup existing))
                 return existing;
-            CoverGroup template = templates.FirstOrDefault(t => t.RecId == groupId);
-            if (template == null)
+            CoverGroup template;
+            if (!templates.TryGetValue(groupId, out template) || template == null)
                 return null;
             CoverGroup created = new CoverGroup
             {
@@ -345,7 +360,7 @@ ORDER BY BudgetGroupCode, RecId", BudgetDb.Args("CompanyId", companyId));
             return created;
         }
 
-        static void Fill(List<CoverGroup> templates, Dictionary<(int, CoverBucket), CoverGroup> map, DataTable amounts)
+        static void Fill(Dictionary<int, CoverGroup> templates, Dictionary<(int, CoverBucket), CoverGroup> map, DataTable amounts)
         {
             foreach (DataRow row in amounts.Rows)
             {
@@ -376,12 +391,13 @@ INNER JOIN Erp_BudgetMainGroup mg WITH (NOLOCK) ON mg.RecId = COALESCE(NULLIF(a.
         static List<CoverGroup> ReadBudgetGroups(int companyId, int year)
         {
             List<CoverGroup> templates = ReadGroupTemplates(companyId);
+            Dictionary<int, CoverGroup> templatesById = IndexTemplates(templates);
             var map = new Dictionary<(int, CoverBucket), CoverGroup>();
-            Fill(templates, map, BudgetDb.Query("CoverBudget", CoverAmountSelect + @"
+            Fill(templatesById, map, BudgetDb.Query("CoverBudget", CoverAmountSelect + @"
 WHERE b.CompanyId = @CompanyId AND b.BudgetType = @BudgetType AND i.Pax IS NULL AND ISNULL(i.IsApproved, 0) = 1
   AND i.StartDate >= DATEFROMPARTS(@Year, 1, 1) AND i.StartDate < DATEFROMPARTS(@Year + 1, 1, 1)" + BudgetWriter.ActiveBudgetFilter + BudgetSettings.PersonnelLikeSql("a", false) + @"
 GROUP BY mg.RecId, MONTH(i.StartDate), a.AccountCode", BudgetDb.Args("CompanyId", companyId, "Year", year, "BudgetType", BudgetManagementConsts.GLAccountBudgetType)));
-            Fill(templates, map, BudgetDb.Query("CoverPersonnel", @"
+            Fill(templatesById, map, BudgetDb.Query("CoverPersonnel", @"
 SELECT mg.RecId AS GroupId, MONTH(i.StartDate) AS Mon, ISNULL(a.AccountCode, N'') AS AccountCode, SUM(ISNULL(i.Amount, 0)) AS Amount
 FROM Erp_BudgetItem i WITH (NOLOCK)
 INNER JOIN Erp_Budget b WITH (NOLOCK) ON b.RecId = i.BudgetId
@@ -394,7 +410,7 @@ GROUP BY mg.RecId, MONTH(i.StartDate), a.AccountCode", BudgetDb.Args("CompanyId"
             decimal[] sales = ToArray(ReadSalesBudget(companyId, year, "Amount"));
             foreach (CoverGroup template in templates.Where(g => IsWashIncome(g.Name)))
             {
-                CoverGroup wash = Ensure(map, templates, template.RecId, CoverBucket.Income);
+                CoverGroup wash = Ensure(map, templatesById, template.RecId, CoverBucket.Income);
                 if (wash != null)
                     Array.Copy(sales, wash.Months, 13);
             }
@@ -404,8 +420,9 @@ GROUP BY mg.RecId, MONTH(i.StartDate), a.AccountCode", BudgetDb.Args("CompanyId"
         static List<CoverGroup> ReadActualGroups(int companyId, int year)
         {
             List<CoverGroup> templates = ReadGroupTemplates(companyId);
+            Dictionary<int, CoverGroup> templatesById = IndexTemplates(templates);
             var map = new Dictionary<(int, CoverBucket), CoverGroup>();
-            Fill(templates, map, BudgetDb.Query("CoverActual", @"
+            Fill(templatesById, map, BudgetDb.Query("CoverActual", @"
 SELECT ISNULL(i.BudgetGroupId, 0) AS GroupId, i.FiscalMonth AS Mon, ISNULL(i.AccountCode, N'') AS AccountCode,
        SUM(CASE WHEN UPPER(LTRIM(RTRIM(ISNULL(mg.BudgetGroupCode, N'')))) LIKE N'GL%'
                 THEN ISNULL(i.Credit, 0) - ISNULL(i.Debit, 0)
@@ -594,7 +611,7 @@ ORDER BY ForexCode, RecId").Rows.Cast<DataRow>()
                 Months = Mask(g.Months, use)
             }).ToList();
 
-            List<CoverLine> rows = new List<CoverLine>();
+            List<CoverLine> rows = new List<CoverLine>(groups.Count + 16);
             CoverLine tonajRow = Meta("TONAJ", Caption("Aylık Yıkama KG"), Mask(data.Tonaj, use), true);
             CoverLine kurRow = Meta("KUR", Caption("KUR"), Mask(data.Kur, use), false);
             rows.Add(tonajRow);

@@ -471,7 +471,7 @@ namespace BudgetManagementModule.PresentationModels
                         AllowColumnFiltering = DevExpress.Utils.DefaultBoolean.False,
                         ReadOnly = true
                     };
-                    if (column.Amount || column.Field == "TD" || column.Field == "TO" || column.Field.StartsWith("D") || column.Field.StartsWith("P"))
+                    if (column.Amount || column.Field == "TD" || column.Field == "TO" || column.Field.StartsWith("D", StringComparison.Ordinal) || column.Field.StartsWith("P", StringComparison.Ordinal))
                         gridColumn.EditSettings = new TextEditSettings
                         {
                             DisplayFormat = column.Amount ? "n2" : null,

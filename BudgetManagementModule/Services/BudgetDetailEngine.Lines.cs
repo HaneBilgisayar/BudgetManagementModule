@@ -106,8 +106,9 @@ namespace BudgetManagementModule.Services
                 .OrderBy(fact => IncomeKey(fact.Group), StringComparer.Ordinal)
                 .ThenBy(fact => BudgetCdTypeRules.Digits(fact.Account), StringComparer.Ordinal)
                 .ToList();
+            Dictionary<string, List<Fact>> byGroup = IndexByGroup(facts);
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            List<string> keys = new List<string>();
+            List<string> keys = new List<string>(byGroup.Count);
             foreach (Fact fact in facts)
             {
                 if (seen.Add(fact.Group))
@@ -123,7 +124,9 @@ namespace BudgetManagementModule.Services
             keys.Sort((left, right) => string.Compare(IncomeKey(left), IncomeKey(right), StringComparison.Ordinal));
             foreach (string key in keys)
             {
-                List<Fact> members = facts.Where(fact => fact.Group.Equals(key, StringComparison.OrdinalIgnoreCase)).ToList();
+                List<Fact> members;
+                if (!byGroup.TryGetValue(key, out members))
+                    members = new List<Fact>();
                 string name = GroupTitle(key, members, book);
                 bool any = members.Any(fact => HasAmount(fact.Budget) || HasAmount(fact.Actual));
                 bool groupRow = collapse || members.Count != 1 || !any;
@@ -157,7 +160,12 @@ namespace BudgetManagementModule.Services
                 codes.Add(Norm(code));
             foreach (string code in book.GdActual.Keys)
                 codes.Add(Norm(code));
-            List<string> ordered = codes.Where(code => code.StartsWith("GD", StringComparison.OrdinalIgnoreCase)).ToList();
+            List<string> ordered = new List<string>(codes.Count);
+            foreach (string code in codes)
+            {
+                if (code.StartsWith("GD", StringComparison.OrdinalIgnoreCase))
+                    ordered.Add(code);
+            }
             ordered.Sort((left, right) => string.Compare(NumberKey(left), NumberKey(right), StringComparison.Ordinal));
             foreach (string code in ordered)
             {
@@ -197,11 +205,12 @@ namespace BudgetManagementModule.Services
         static void WriteGc(List<Line> rows, Book book, string shape, bool ana)
         {
             List<string> groups = GcGroups(book);
+            Dictionary<string, List<Fact>> byGroup = IndexByGroup(book.Expense);
             foreach (string code in groups)
             {
-                List<Fact> members = book.Expense
-                    .Where(fact => fact.Group.Equals(code, StringComparison.OrdinalIgnoreCase))
-                    .ToList();
+                List<Fact> members;
+                if (!byGroup.TryGetValue(code, out members))
+                    members = new List<Fact>();
                 decimal[] budget = new decimal[13];
                 decimal[] actual = new decimal[13];
                 foreach (Fact fact in members)
@@ -283,7 +292,7 @@ namespace BudgetManagementModule.Services
             List<BudgetReportFormulas.Spec> specs = BudgetReportFormulas.Load(BudgetDb.CompanyId);
             if (specs != null && specs.Count > 0)
             {
-                List<BudgetReportFormulas.Slot> slots = new List<BudgetReportFormulas.Slot>();
+                List<BudgetReportFormulas.Slot> slots = new List<BudgetReportFormulas.Slot>(rows.Count);
                 foreach (Line line in rows)
                 {
                     slots.Add(new BudgetReportFormulas.Slot
@@ -483,7 +492,9 @@ namespace BudgetManagementModule.Services
             }
             foreach (Fact fact in book.Expense)
                 codes.Add(fact.Group);
-            List<string> list = codes.ToList();
+            List<string> list = new List<string>(codes.Count);
+            foreach (string code in codes)
+                list.Add(code);
             list.Sort((left, right) =>
             {
                 int order = string.Compare(NumberKey(left), NumberKey(right), StringComparison.Ordinal);
@@ -514,7 +525,7 @@ namespace BudgetManagementModule.Services
 
         static List<CalcRow> Calculation(List<Line> rows)
         {
-            List<CalcRow> list = new List<CalcRow>();
+            List<CalcRow> list = new List<CalcRow>(rows.Count);
             List<string> gl = new List<string>();
             List<string> gd = new List<string>();
             List<string> gc = new List<string>();
@@ -666,6 +677,25 @@ namespace BudgetManagementModule.Services
             if (list.Any(item => item.Equals(code, StringComparison.OrdinalIgnoreCase)))
                 return;
             list.Add(code);
+        }
+
+        static Dictionary<string, List<Fact>> IndexByGroup(List<Fact> facts)
+        {
+            Dictionary<string, List<Fact>> map = new Dictionary<string, List<Fact>>(StringComparer.OrdinalIgnoreCase);
+            if (facts == null)
+                return map;
+            foreach (Fact fact in facts)
+            {
+                string group = fact.Group ?? "";
+                List<Fact> list;
+                if (!map.TryGetValue(group, out list))
+                {
+                    list = new List<Fact>();
+                    map[group] = list;
+                }
+                list.Add(fact);
+            }
+            return map;
         }
     }
 }
