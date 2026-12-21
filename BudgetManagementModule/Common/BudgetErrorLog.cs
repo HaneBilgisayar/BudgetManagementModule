@@ -15,6 +15,22 @@ namespace BudgetManagementModule.Common
             return Write(screen, error == null ? string.Empty : error.ToString());
         }
 
+        /// <summary>
+        /// Yedek yollar için günlük yazar. Yazılamazsa false döner; çağıranın yedek davranışı kesilmez.
+        /// </summary>
+        public static bool TryWrite(string screen, Exception error)
+        {
+            try
+            {
+                Write(screen, error);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         public static string Write(string screen, string message)
         {
             string code = DateTime.Now.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N").Substring(0, 6);

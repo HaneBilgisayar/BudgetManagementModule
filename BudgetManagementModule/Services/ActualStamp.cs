@@ -10,6 +10,7 @@ namespace BudgetManagementModule.Services
     /// Başka bir kullanıcı fiiliyi yeniden yazarsa bu istemcinin kitapları eski kalır.
     /// Burada onaylı fiili kümenin damgası (RecId ve yayın zamanı) en çok beş saniyede bir okunur.
     /// Damga değişmişse şirket ve yılın bütün önbellekleri düşürülür. İlk okuma yalnız damgayı kaydeder.
+    /// Damga okunamazsa hata günlüğe yazılır ve sonraki Refresh yeniden dener.
     /// </summary>
     public static class ActualStamp
     {
@@ -39,7 +40,6 @@ namespace BudgetManagementModule.Services
                     seen = new Seen();
                     SeenByKey[key] = seen;
                 }
-                seen.CheckedAt = DateTime.UtcNow;
             }
 
             string current = ReadStamp(companyId, year);
@@ -50,6 +50,7 @@ namespace BudgetManagementModule.Services
             lock (Gate)
             {
                 Seen seen = SeenByKey[key];
+                seen.CheckedAt = DateTime.UtcNow;
                 changed = seen.Stamp != null && seen.Stamp != current;
                 seen.Stamp = current;
             }
@@ -57,7 +58,7 @@ namespace BudgetManagementModule.Services
                 ActualSnapshot.Forget(companyId, year);
         }
 
-        /// <summary>Okuma başarısızsa null. Hazır küme yoksa "none".</summary>
+        /// <summary>Okuma başarısızsa null. Hazır küme yoksa "none". Hata günlüğe yazılır.</summary>
         static string ReadStamp(int companyId, int year)
         {
             try
@@ -73,8 +74,9 @@ SELECT TOP 1 CAST(a.RecId AS NVARCHAR(20)) + N'|' + CONVERT(NVARCHAR(30), COALES
                     return "none";
                 return BudgetDb.Str(table.Rows[0]["Stamp"]);
             }
-            catch
+            catch (Exception ex)
             {
+                BudgetErrorLog.TryWrite("ActualStamp.ReadStamp", ex);
                 return null;
             }
         }

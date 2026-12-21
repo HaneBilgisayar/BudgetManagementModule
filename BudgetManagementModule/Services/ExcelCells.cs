@@ -9,6 +9,7 @@ namespace BudgetManagementModule.Services
     /// ClosedXML 0.96 hücre okuma.
     /// Yedek politika: boş hücre, #...! hata hücresi ve çözülemeyen değer içe aktarmayı durdurmaz; metin boş, sayı 0, ay yok sayılır.
     /// Beklenmeyen okuma hatası aynı yedeğe düşer ve BudgetError.Log dosyasına yazılır.
+    /// Günlük yazılamazsa hücre yedeği yine uygulanır.
     /// </summary>
     internal static class ExcelCells
     {
@@ -131,7 +132,7 @@ namespace BudgetManagementModule.Services
 
         static void LogReadFailure(string method, Exception error)
         {
-            BudgetErrorLog.Write("ExcelCells." + method, error);
+            BudgetErrorLog.TryWrite("ExcelCells." + method, error);
         }
 
         static bool DigitField(string field, char prefix)
