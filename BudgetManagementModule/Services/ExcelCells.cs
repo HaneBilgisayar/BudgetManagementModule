@@ -6,7 +6,9 @@ using BudgetManagementModule.Common;
 namespace BudgetManagementModule.Services
 {
     /// <summary>
-    /// ClosedXML 0.96 ile güvenli hücre okuma (Blank/Error veri tipi bu sürümde yoktur; hatalı hücre boş sayılır).
+    /// ClosedXML 0.96 hücre okuma.
+    /// Yedek politika: boş hücre, #...! hata hücresi ve çözülemeyen değer içe aktarmayı durdurmaz; metin boş, sayı 0, ay yok sayılır.
+    /// Beklenmeyen okuma hatası aynı yedeğe düşer ve BudgetError.Log dosyasına yazılır.
     /// </summary>
     internal static class ExcelCells
     {
@@ -19,8 +21,9 @@ namespace BudgetManagementModule.Services
                 string value = (cell.GetString() ?? string.Empty).Trim();
                 return value.StartsWith("#", StringComparison.Ordinal) && value.EndsWith("!", StringComparison.Ordinal) ? string.Empty : value;
             }
-            catch
+            catch (Exception ex)
             {
+                LogReadFailure("Text", ex);
                 return string.Empty;
             }
         }
@@ -36,9 +39,9 @@ namespace BudgetManagementModule.Services
                         return ((long)rounded).ToString(CultureInfo.InvariantCulture);
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // Sayı hücresi okunamazsa kod, hücrenin metninden alınır.
+                LogReadFailure("Code", ex);
             }
             return Text(cell);
         }
@@ -52,9 +55,9 @@ namespace BudgetManagementModule.Services
                 if (cell.DataType == XLDataType.Number && cell.TryGetValue(out double number))
                     return (decimal)number;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // Sayı tipi okunamazsa tutar, hücrenin metninden çözülür.
+                LogReadFailure("Number", ex);
             }
 
             string text = Text(cell);
@@ -84,8 +87,9 @@ namespace BudgetManagementModule.Services
                     return true;
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                LogReadFailure("TryMonth", ex);
                 return false;
             }
 
@@ -123,6 +127,11 @@ namespace BudgetManagementModule.Services
         public static bool RateField(string field)
         {
             return field == "TO" || DigitField(field, 'P');
+        }
+
+        static void LogReadFailure(string method, Exception error)
+        {
+            BudgetErrorLog.Write("ExcelCells." + method, error);
         }
 
         static bool DigitField(string field, char prefix)

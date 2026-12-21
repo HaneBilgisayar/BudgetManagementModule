@@ -34,7 +34,7 @@ namespace BudgetManagementModule.Services
                 }
                 catch (Exception ex)
                 {
-                    throw new InvalidOperationException(SLanguage.GetString("Formül hatası (") + line.LineCode + "): " + ex.Message);
+                    throw FormulaError("Formül hatası (", line.LineCode, ex);
                 }
                 decimal year = 0m;
                 for (int m = 1; m <= 12; m++)
@@ -51,7 +51,7 @@ namespace BudgetManagementModule.Services
             }
             catch (Exception ex)
             {
-                throw new InvalidOperationException(SLanguage.GetString("Formül hatası (") + line.LineCode + "): " + ex.Message);
+                throw FormulaError("Formül hatası (", line.LineCode, ex);
             }
             if (unknown != null)
                 throw new InvalidOperationException(SLanguage.GetString("Bilinmeyen satır kodu: ") + unknown + " (" + line.LineCode + ")");
@@ -67,7 +67,7 @@ namespace BudgetManagementModule.Services
                 }
                 catch (Exception ex)
                 {
-                    throw new InvalidOperationException(SLanguage.GetString("Formül hatası (") + line.LineCode + "): " + ex.Message);
+                    throw FormulaError("Formül hatası (", line.LineCode, ex);
                 }
             }
 
@@ -81,10 +81,15 @@ namespace BudgetManagementModule.Services
                 }
                 catch (Exception ex)
                 {
-                    throw new InvalidOperationException(SLanguage.GetString("Yıl formül hatası (") + line.LineCode + "): " + ex.Message);
+                    throw FormulaError("Yıl formül hatası (", line.LineCode, ex);
                 }
             }
             return row;
+        }
+
+        static InvalidOperationException FormulaError(string prefix, string lineCode, Exception inner)
+        {
+            return new InvalidOperationException(SLanguage.GetString(prefix) + lineCode + "): " + inner.Message, inner);
         }
 
         static readonly HashSet<string> FormulaTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase)

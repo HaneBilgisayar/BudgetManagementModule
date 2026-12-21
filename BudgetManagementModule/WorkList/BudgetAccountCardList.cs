@@ -237,17 +237,11 @@ LEFT JOIN (
             return "[" + (caption ?? string.Empty).Replace("]", "]]") + "]";
         }
 
+        /// <summary>UD_ButceEtiket yoksa false. Sorgu veya bağlantı hatası sütun yokluğu sayılmaz.</summary>
         static bool HasTagColumn()
         {
-            try
-            {
-                object value = BudgetDb.Scalar("SELECT COL_LENGTH(N'Erp_GLAccount', N'UD_ButceEtiket')");
-                return value != null && value != System.DBNull.Value;
-            }
-            catch (System.Exception)
-            {
-                return false;
-            }
+            object value = BudgetDb.Scalar("SELECT COL_LENGTH(N'Erp_GLAccount', N'UD_ButceEtiket')");
+            return value != null && value != System.DBNull.Value;
         }
     }
 }

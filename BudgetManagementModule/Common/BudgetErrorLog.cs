@@ -26,8 +26,8 @@ namespace BudgetManagementModule.Common
                 StringBuilder line = new StringBuilder();
                 line.Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
                 line.Append(" | ").Append(code);
-                line.Append(" | user=").Append(SafeUser());
-                line.Append(" | company=").Append(SafeCompany());
+                line.Append(" | user=").Append(UserIdOrZero());
+                line.Append(" | company=").Append(CompanyIdOrZero());
                 line.Append(" | screen=").Append(screen ?? string.Empty);
                 line.Append(" | ").Append((message ?? string.Empty).Replace("\r\n", " | "));
                 line.AppendLine();
@@ -41,13 +41,18 @@ namespace BudgetManagementModule.Common
             }
         }
 
-        static int SafeUser()
+        /// <summary>
+        /// Günlük kimlik yedek politikası: oturum okunamazsa 0 yazılır.
+        /// Asıl hata metni yine dosyaya gider; günlük yazımı kimlik yüzünden kesilmez.
+        /// </summary>
+        static int UserIdOrZero()
         {
             try { return BudgetDb.UserId; }
             catch { return 0; }
         }
 
-        static int SafeCompany()
+        /// <summary>Günlük kimlik yedek politikası: şirket okunamazsa 0 yazılır.</summary>
+        static int CompanyIdOrZero()
         {
             try { return BudgetDb.CompanyId; }
             catch { return 0; }
