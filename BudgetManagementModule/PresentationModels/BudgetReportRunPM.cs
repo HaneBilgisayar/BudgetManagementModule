@@ -393,7 +393,7 @@ WHERE CompanyId=@C AND ReportCode=@Code AND ISNULL(IsDeleted,0)=0",
             {
                 _cached = null;
                 _hasActual = false;
-                StatusText = SLanguage.GetString(ActualSnapshot.EmptyText);
+                StatusText = SLanguage.GetString(ActualSnapshot.GateText);
                 _result = BudgetReportOptionGrid.Build(null, CurrentState());
                 RefreshActualStamp();
                 Present();
@@ -439,10 +439,19 @@ WHERE CompanyId=@C AND ReportCode=@Code AND ISNULL(IsDeleted,0)=0",
 
         void RefreshActualStamp()
         {
-            DateTime? at = ActualSnapshot.ReadAt(BudgetDb.CompanyId, Year);
-            ActualReadText = at.HasValue
-                ? at.Value.ToString("dd.MM.yyyy HH:mm", BudgetManagementConsts.Turkish)
-                : "—";
+            try
+            {
+                DateTime? at = ActualSnapshot.ReadAt(BudgetDb.CompanyId, Year);
+                ActualReadText = at.HasValue
+                    ? at.Value.ToString("dd.MM.yyyy HH:mm", BudgetManagementConsts.Turkish)
+                    : "—";
+            }
+            catch (Exception ex)
+            {
+                ActualReadText = "—";
+                if (string.IsNullOrEmpty(ActualSnapshot.LastError))
+                    StatusText = SLanguage.GetString(ActualSnapshot.ReadFailText) + " " + ex.Message;
+            }
         }
 
         /// <summary>Tarih alanına basılınca seçilen yılın fiili kümesi silinip yeniden yazılır.</summary>

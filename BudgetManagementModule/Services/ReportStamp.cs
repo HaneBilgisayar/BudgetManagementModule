@@ -19,10 +19,20 @@ namespace BudgetManagementModule.Services
         public static string Text(int year)
         {
             string created = DateTime.Now.ToString("dd.MM.yyyy HH:mm", BudgetManagementConsts.Turkish);
-            DateTime? actual = year > 0 ? ActualSnapshot.ReadAt(BudgetDb.CompanyId, year) : null;
-            string actualText = actual.HasValue
-                ? actual.Value.ToString("dd.MM.yyyy HH:mm", BudgetManagementConsts.Turkish)
-                : "—";
+            string actualText;
+            try
+            {
+                DateTime? actual = year > 0 ? ActualSnapshot.ReadAt(BudgetDb.CompanyId, year) : null;
+                actualText = actual.HasValue
+                    ? actual.Value.ToString("dd.MM.yyyy HH:mm", BudgetManagementConsts.Turkish)
+                    : "—";
+            }
+            catch (Exception ex)
+            {
+                actualText = string.IsNullOrEmpty(ActualSnapshot.LastError)
+                    ? ActualSnapshot.ReadFailText + " " + ex.Message
+                    : ActualSnapshot.LastError;
+            }
             return CreatedLabel + ": " + created + "    " + ActualLabel + ": " + actualText;
         }
 

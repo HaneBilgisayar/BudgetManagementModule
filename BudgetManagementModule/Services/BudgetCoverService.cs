@@ -452,21 +452,14 @@ GROUP BY x.Mon";
 
         static Dictionary<int, decimal> ReadInvoiceKg(int companyId, int year)
         {
-            try
+            decimal[] months = BudgetDetailEngine.ActualTonnageMonths(companyId, year);
+            Dictionary<int, decimal> map = new Dictionary<int, decimal>();
+            for (int month = 1; month <= 12; month++)
             {
-                decimal[] months = BudgetDetailEngine.ActualTonnageMonths(companyId, year);
-                Dictionary<int, decimal> map = new Dictionary<int, decimal>();
-                for (int month = 1; month <= 12; month++)
-                {
-                    if (months[month] != 0m)
-                        map[month] = months[month];
-                }
-                return map;
+                if (months[month] != 0m)
+                    map[month] = months[month];
             }
-            catch
-            {
-                return new Dictionary<int, decimal>();
-            }
+            return map;
         }
 
         /// <summary>Bütçe kuru için kullanılan döviz kartları (BudgetInUse), kod sırasıyla.</summary>

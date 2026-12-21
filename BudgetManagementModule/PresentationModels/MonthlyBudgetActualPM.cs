@@ -715,8 +715,9 @@ namespace BudgetManagementModule.PresentationModels
 
         protected virtual bool EnsureFacts()
         {
-            FactsNote = ActualSnapshot.EmptyText;
-            return PrepareActuals();
+            bool ok = PrepareActuals();
+            FactsNote = ok ? ActualSnapshot.EmptyText : ActualSnapshot.GateText;
+            return ok;
         }
 
         protected virtual IEnumerable<string> TabCodes(int companyId)

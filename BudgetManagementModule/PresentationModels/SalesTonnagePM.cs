@@ -216,7 +216,7 @@ namespace BudgetManagementModule.PresentationModels
             if (!PrepareActuals())
             {
                 _facts = new List<SalesTonnageEngine.Fact>();
-                InfoText = Text(ActualSnapshot.EmptyText);
+                InfoText = Text(ActualSnapshot.GateText);
                 StatusText = InfoText;
                 _page = new SalesTonnageEngine.Page();
                 Bind();

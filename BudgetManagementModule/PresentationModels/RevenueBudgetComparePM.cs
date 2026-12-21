@@ -78,7 +78,7 @@ namespace BudgetManagementModule.PresentationModels
             if (!PrepareActuals())
             {
                 _page = new RevenueBudgetCompareEngine.Page { Columns = RevenueBudgetCompareEngine.Columns() };
-                InfoText = Text(ActualSnapshot.EmptyText);
+                InfoText = Text(ActualSnapshot.GateText);
                 StatusText = InfoText;
                 OnPropertyChanged(nameof(InfoText));
                 OnPropertyChanged(nameof(StatusText));

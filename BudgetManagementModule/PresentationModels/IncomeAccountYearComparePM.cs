@@ -96,7 +96,7 @@ namespace BudgetManagementModule.PresentationModels
             if (!ActualSnapshot.Ensure(BudgetDb.CompanyId, year))
             {
                 _source = new IncomeAccountYearCompareEngine.Source { Year = year, PriorYear = year - 1, Archive = true };
-                _error = Text(ActualSnapshot.EmptyText);
+                _error = Text(ActualSnapshot.GateText);
                 Present();
                 return;
             }

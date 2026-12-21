@@ -33,11 +33,12 @@ namespace BudgetManagementModule.Common
                 line.AppendLine();
                 lock (Gate)
                     File.AppendAllText(path, line.ToString(), Encoding.UTF8);
+                return code;
             }
-            catch
+            catch (Exception ex)
             {
+                throw new IOException("Hata günlüğü yazılamadı. " + ex.Message, ex);
             }
-            return code;
         }
 
         static int SafeUser()

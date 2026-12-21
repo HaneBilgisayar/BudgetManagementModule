@@ -235,7 +235,7 @@ namespace BudgetManagementModule.PresentationModels
             }
             if (!ActualSnapshot.Ensure(companyId, Year))
             {
-                StatusText = Text(ActualSnapshot.EmptyText);
+                StatusText = Text(ActualSnapshot.GateText);
                 InfoText = string.Empty;
                 Bind(new PriorYearActualEngine.Sheet());
                 _ready = true;
@@ -244,7 +244,7 @@ namespace BudgetManagementModule.PresentationModels
             int compare = CompareYear();
             if (compare <= 0 || !ActualSnapshot.Ensure(companyId, compare))
             {
-                StatusText = Text("Karşılaştırma yılı fiili değerleri bulunamadı.");
+                StatusText = Text(string.IsNullOrEmpty(ActualSnapshot.LastError) ? "Karşılaştırma yılı fiili değerleri bulunamadı." : ActualSnapshot.LastError);
                 InfoText = string.Empty;
                 Bind(new PriorYearActualEngine.Sheet());
                 _ready = true;

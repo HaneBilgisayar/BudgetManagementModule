@@ -7,7 +7,8 @@ using BudgetManagementModule.Parameters;
 namespace BudgetManagementModule.Common
 {
     /// <summary>
-    /// Modül parametrelerini okur; parametre boşsa sabit varsayılanlara döner.
+    /// Modül parametrelerini okur; parametre kaydı yoksa sabit varsayılanlara döner.
+    /// Oturum, parametre servisi veya okuma hatası varsayılana düşmez.
     /// </summary>
     public static class BudgetSettings
     {
@@ -15,14 +16,10 @@ namespace BudgetManagementModule.Common
         {
             get
             {
-                try
-                {
-                    return BudgetDb.Session?.ParamService?.GetParameterClass<BudgetManagementParameters>();
-                }
-                catch
-                {
-                    return null;
-                }
+                var session = BudgetDb.Session;
+                if (session == null || session.ParamService == null)
+                    throw new InvalidOperationException("Bütçe parametreleri okunamadı. Oturum veya parametre servisi yok.");
+                return session.ParamService.GetParameterClass<BudgetManagementParameters>();
             }
         }
 

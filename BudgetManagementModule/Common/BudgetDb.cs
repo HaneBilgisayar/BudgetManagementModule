@@ -110,14 +110,27 @@ namespace BudgetManagementModule.Common
                     return null;
                 }
                 LastSqlError = Convert.ToString(result.Rows[0]["Msg"]);
-                string code = BudgetErrorLog.Write("BudgetDb.Execute", LastSqlError);
-                return LastSqlError + " [" + code + "]";
+                return LoggedFailure("BudgetDb.Execute", LastSqlError, LastSqlError);
             }
             catch (Exception ex)
             {
                 LastSqlError = ex.Message;
-                string code = BudgetErrorLog.Write("BudgetDb.Execute", ex);
-                return SqlFailure() + " [" + code + "]";
+                return LoggedFailure("BudgetDb.Execute", SqlFailure(), ex);
+            }
+        }
+
+        static string LoggedFailure(string screen, string userText, object error)
+        {
+            try
+            {
+                string code = error is Exception ex
+                    ? BudgetErrorLog.Write(screen, ex)
+                    : BudgetErrorLog.Write(screen, Convert.ToString(error));
+                return userText + " [" + code + "]";
+            }
+            catch (Exception logEx)
+            {
+                return userText + "\r\n" + logEx.Message;
             }
         }
 

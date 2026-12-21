@@ -93,7 +93,7 @@ namespace BudgetManagementModule.PresentationModels
             RefreshBanner();
             if (!PrepareActuals())
             {
-                _source = new IncomeAccountTrialEngine.Source { Year = Year, Note = Text(ActualSnapshot.EmptyText) };
+                _source = new IncomeAccountTrialEngine.Source { Year = Year, Note = Text(ActualSnapshot.GateText) };
                 PresentReport();
                 return;
             }

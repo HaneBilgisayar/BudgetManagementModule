@@ -317,7 +317,7 @@ namespace BudgetManagementModule.PresentationModels
                 _data = null;
                 _tabs.Clear();
                 InfoText = string.Empty;
-                StatusText = Text(ActualSnapshot.EmptyText);
+                StatusText = Text(ActualSnapshot.GateText);
                 BindRows();
                 return;
             }

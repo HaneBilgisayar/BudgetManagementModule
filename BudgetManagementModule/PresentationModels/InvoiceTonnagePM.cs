@@ -173,7 +173,7 @@ namespace BudgetManagementModule.PresentationModels
                 if (!ready)
                 {
                     _facts = new List<InvoiceTonnageEngine.Fact>();
-                    _page = new InvoiceTonnageEngine.Page { Note = Text(ActualSnapshot.EmptyText) };
+                    _page = new InvoiceTonnageEngine.Page { Note = Text(ActualSnapshot.GateText) };
                     Publish();
                     return;
                 }

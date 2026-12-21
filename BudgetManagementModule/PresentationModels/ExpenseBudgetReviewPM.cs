@@ -347,7 +347,7 @@ namespace BudgetManagementModule.PresentationModels
                 _dataYear = -1;
                 _tabs.Clear();
                 InfoText = string.Empty;
-                StatusText = Text(ActualSnapshot.EmptyText);
+                StatusText = Text(ActualSnapshot.GateText);
                 Bind(null);
                 return;
             }

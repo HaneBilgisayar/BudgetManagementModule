@@ -793,9 +793,18 @@ GROUP BY ISNULL(i.AccountId, 0), ISNULL(i.CostCenterId, 0), ISNULL(i.ProjectId, 
             Rebuild(Matrix);
             OnPropertyChanged(nameof(MatrixView));
             RefreshGrid(GridName);
-            StatusText = ActualSnapshot.HasData(BudgetDb.CompanyId, Year)
-                ? Text("Fiili kümeden alındı.")
-                : Text(ActualSnapshot.EmptyText);
+            try
+            {
+                StatusText = ActualSnapshot.HasData(BudgetDb.CompanyId, Year)
+                    ? Text("Fiili kümeden alındı.")
+                    : Text(ActualSnapshot.GateText);
+            }
+            catch (Exception ex)
+            {
+                StatusText = string.IsNullOrEmpty(ActualSnapshot.LastError)
+                    ? Text(ActualSnapshot.ReadFailText) + " " + ex.Message
+                    : Text(ActualSnapshot.LastError);
+            }
         }
 
         /// <summary>Anahtar: AccountId|CostCenterId|ProjectId; değer 13 elemanlı aylık fiili.</summary>

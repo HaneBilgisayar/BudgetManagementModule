@@ -129,7 +129,7 @@ namespace BudgetManagementModule.PresentationModels
             if (!PrepareActuals())
             {
                 _source = new CustomerTonnageCompareEngine.Source { Year = Year, PriorYear = Year - 1, Archive = true };
-                _error = Text(ActualSnapshot.EmptyText);
+                _error = Text(ActualSnapshot.GateText);
                 Present();
                 return;
             }

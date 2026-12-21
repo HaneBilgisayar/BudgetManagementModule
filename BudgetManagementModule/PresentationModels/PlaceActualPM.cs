@@ -124,7 +124,7 @@ namespace BudgetManagementModule.PresentationModels
             }
             if (!PrepareActuals())
             {
-                StatusText = Text(ActualSnapshot.EmptyText);
+                StatusText = Text(ActualSnapshot.GateText);
                 SubTabs.Clear();
                 OnPropertyChanged(nameof(HasSubTabs));
                 _table = PlaceActualService.ToTable(new List<PlaceActualRow>(), Year, Month);

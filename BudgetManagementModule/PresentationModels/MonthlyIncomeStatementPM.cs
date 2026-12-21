@@ -70,7 +70,7 @@ namespace BudgetManagementModule.PresentationModels
             RefreshBanner();
             if (!PrepareActuals())
             {
-                _source = new MonthlyIncomeStatementEngine.Source { SideNote = Text(ActualSnapshot.EmptyText) };
+                _source = new MonthlyIncomeStatementEngine.Source { SideNote = Text(ActualSnapshot.GateText) };
                 PresentReport();
                 return;
             }

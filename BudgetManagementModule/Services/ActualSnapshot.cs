@@ -1,3 +1,4 @@
+using System;
 using BudgetManagementModule.Common;
 using Sentez.Common.Commands;
 using Sentez.Common.InformationMessages;
@@ -8,12 +9,20 @@ namespace BudgetManagementModule.Services
     /// <summary>
     /// Fiili okuma kapısı. Kayıt yoksa ekran dolmadan yükleme sorulur.
     /// Evet, seçilen yılın kümesini yeniden yazar. Hayır, hesaplamayı durdurur.
+    /// Sorgu hatası kayıt yokluğu sayılmaz; yükleme sorusu gösterilmez.
     /// </summary>
     public static class ActualSnapshot
     {
         public const string MissingText = "Erp_BudgetActual / Erp_BudgetActualItem tablolarında veri yok. Güncel değerleri yüklemeniz gerekiyor.";
         public const string AskText = "Güncel değerleri yüklemek istiyor musunuz?";
         public const string EmptyText = "Fiili değerler bulunamadı.";
+        public const string ReadFailText = "Fiili veri okunamadı.";
+
+        /// <summary>Son okuma hatası. Yoksa null. Ensure yükleme sorusu sormadan bunu gösterir.</summary>
+        public static string LastError { get; private set; }
+
+        /// <summary>Kapı kapalıyken durum metni. Okuma hatası varsa o metin, yoksa EmptyText.</summary>
+        public static string GateText => string.IsNullOrEmpty(LastError) ? EmptyText : LastError;
 
         static int _askedCompany;
         static int _askedYear;
@@ -30,6 +39,7 @@ namespace BudgetManagementModule.Services
             _askedCompany = 0;
             _askedYear = 0;
             _declined = false;
+            LastError = null;
         }
 
         /// <summary>Veri Al ve Veri Sil, o şirket ve yılın kapı hafızasını siler.</summary>
@@ -46,6 +56,7 @@ namespace BudgetManagementModule.Services
                 _known = false;
                 _knownAt = null;
             }
+            LastError = null;
             BudgetDetailEngine.Forget(companyId, year);
             IncomeAccountTrialEngine.Forget(companyId, year);
         }
@@ -88,17 +99,22 @@ WHERE a.CompanyId = @C AND a.FiscalYear = @Y
 ORDER BY a.RecId DESC",
                     BudgetDb.Args("C", companyId, "Y", year));
                 if (table.Rows.Count == 0)
+                {
+                    LastError = null;
                     return false;
+                }
                 object value = table.Rows[0]["At"];
                 _knownCompany = companyId;
                 _knownYear = year;
                 _known = true;
                 _knownAt = value == null || value == System.DBNull.Value ? (System.DateTime?)null : System.Convert.ToDateTime(value);
+                LastError = null;
                 return true;
             }
-            catch
+            catch (Exception ex)
             {
-                return false;
+                LastError = SLanguage.GetString(ReadFailText) + " " + ex.Message;
+                throw;
             }
         }
 
@@ -107,56 +123,67 @@ ORDER BY a.RecId DESC",
         {
             if (companyId <= 0 || year <= 0)
                 return false;
-            if (HasData(companyId, year))
-            {
-                _declined = false;
-                return true;
-            }
-            if (_declined && _askedCompany == companyId && _askedYear == year)
-                return false;
-            if (System.Threading.Interlocked.CompareExchange(ref _busy, 1, 0) != 0)
-                return HasData(companyId, year);
-
             try
             {
-                _askedCompany = companyId;
-                _askedYear = year;
-                var window = SysMng.Instance?.ActWndMng;
-                window?.ShowMsg(SLanguage.GetString(MissingText), ConstantStr.Warning);
-                if (!BudgetRights.CanUpdateActual)
+                if (HasData(companyId, year))
                 {
-                    _declined = true;
-                    window?.ShowMsg(SLanguage.GetString("Fiili veri güncelleme yetkisi yok."), ConstantStr.Warning);
-                    return false;
+                    _declined = false;
+                    LastError = null;
+                    return true;
                 }
-                if (window == null || window.ShowMsgYesNo(SLanguage.GetString(AskText), ConstantStr.Warning) != MessageBoxResult.Yes)
-                {
-                    _declined = true;
-                    window?.ShowMsg(SLanguage.GetString(EmptyText), ConstantStr.Warning);
+                if (_declined && _askedCompany == companyId && _askedYear == year)
                     return false;
-                }
+                if (System.Threading.Interlocked.CompareExchange(ref _busy, 1, 0) != 0)
+                    return HasData(companyId, year);
 
-                string error;
                 try
                 {
-                    error = ActualValueStore.Take(companyId, year, BudgetDb.UserId);
+                    _askedCompany = companyId;
+                    _askedYear = year;
+                    var window = SysMng.Instance?.ActWndMng;
+                    window?.ShowMsg(SLanguage.GetString(MissingText), ConstantStr.Warning);
+                    if (!BudgetRights.CanUpdateActual)
+                    {
+                        _declined = true;
+                        window?.ShowMsg(SLanguage.GetString("Fiili veri güncelleme yetkisi yok."), ConstantStr.Warning);
+                        return false;
+                    }
+                    if (window == null || window.ShowMsgYesNo(SLanguage.GetString(AskText), ConstantStr.Warning) != MessageBoxResult.Yes)
+                    {
+                        _declined = true;
+                        window?.ShowMsg(SLanguage.GetString(EmptyText), ConstantStr.Warning);
+                        return false;
+                    }
+
+                    string error;
+                    try
+                    {
+                        error = ActualValueStore.Take(companyId, year, BudgetDb.UserId);
+                    }
+                    catch (Exception ex)
+                    {
+                        error = ex.Message;
+                    }
+                    if (!string.IsNullOrEmpty(error) || !HasData(companyId, year))
+                    {
+                        _declined = true;
+                        window?.ShowMsg(string.IsNullOrEmpty(error) ? SLanguage.GetString(EmptyText) : error, ConstantStr.Warning);
+                        return false;
+                    }
+                    _declined = false;
+                    LastError = null;
+                    return true;
                 }
-                catch (System.Exception ex)
+                finally
                 {
-                    error = ex.Message;
+                    System.Threading.Interlocked.Exchange(ref _busy, 0);
                 }
-                if (!string.IsNullOrEmpty(error) || !HasData(companyId, year))
-                {
-                    _declined = true;
-                    window?.ShowMsg(string.IsNullOrEmpty(error) ? SLanguage.GetString(EmptyText) : error, ConstantStr.Warning);
-                    return false;
-                }
-                _declined = false;
-                return true;
             }
-            finally
+            catch (Exception ex)
             {
-                System.Threading.Interlocked.Exchange(ref _busy, 0);
+                LastError = string.IsNullOrEmpty(LastError) ? SLanguage.GetString(ReadFailText) + " " + ex.Message : LastError;
+                SysMng.Instance?.ActWndMng?.ShowMsg(LastError, ConstantStr.Warning);
+                return false;
             }
         }
     }

@@ -132,7 +132,7 @@ namespace BudgetManagementModule.PresentationModels
             _readFailed = false;
             if (!PrepareActuals())
             {
-                _source = new IncomeStatementEngine.Source { Note = Text(ActualSnapshot.EmptyText) };
+                _source = new IncomeStatementEngine.Source { Note = Text(ActualSnapshot.GateText) };
                 Present();
                 return;
             }

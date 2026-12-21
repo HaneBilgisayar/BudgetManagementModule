@@ -160,7 +160,7 @@ namespace BudgetManagementModule.PresentationModels
             }
             if (!PrepareActuals())
             {
-                StatusText = Text(ActualSnapshot.EmptyText);
+                StatusText = Text(ActualSnapshot.GateText);
                 _filled = false;
                 _table = ExpenseSummaryCompareService.ToTable(new List<ExpenseSummaryRow>(), Year, Month, false);
                 BindGrid();

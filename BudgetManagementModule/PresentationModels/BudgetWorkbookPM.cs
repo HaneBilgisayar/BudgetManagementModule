@@ -425,7 +425,7 @@ namespace BudgetManagementModule.PresentationModels
                 BindGrid(null);
                 SyncSubTabs(null);
                 SyncFooter(null);
-                StatusText = Text(ActualSnapshot.EmptyText);
+                StatusText = Text(ActualSnapshot.GateText);
                 return;
             }
             WorkbookState state = State;

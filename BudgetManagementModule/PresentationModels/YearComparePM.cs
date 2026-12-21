@@ -330,7 +330,7 @@ namespace BudgetManagementModule.PresentationModels
             {
                 _lines = new DataTable();
                 OnPropertyChanged(nameof(LineView));
-                StatusText = Text(ActualSnapshot.EmptyText);
+                StatusText = Text(ActualSnapshot.GateText);
                 return;
             }
             string error;
