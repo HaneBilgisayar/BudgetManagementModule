@@ -29,8 +29,9 @@ namespace BudgetManagementModule.PresentationModels
         const int PageGroup = 2;
         const double BarMax = 336;
         const double MeterMax = 148;
-        const double Depth = 5;
         const double PlotTop = 8;
+        const double LabelStep = 12;
+        double Depth => _shape == ChartShape.Bar3D ? 11d : _shape == ChartShape.Column3D ? 8d : _shape == ChartShape.Pyramid3D ? 10d : _shape == ChartShape.IsoBar ? 12d : 5d;
 
         static Brush BudgetBrush => ChartSeriesColors.Current.Budget;
         static Brush ReelBrush => ChartSeriesColors.Current.Reel;
@@ -49,7 +50,7 @@ namespace BudgetManagementModule.PresentationModels
         readonly bool _groupScreen;
         int _profitKind;
         int _page;
-        string _shape = "Bar";
+        string _shape = ChartShape.Column3D;
         string _amountFormat = "N0";
         double _axisMin;
         double _axisMax = 1;
@@ -71,7 +72,10 @@ namespace BudgetManagementModule.PresentationModels
         int _dataCompare;
         int _dataPage = -1;
         bool _fitHooked;
+        bool _needFaces;
         double _face = 10;
+        double _drawnDepth = 5;
+        double _labelHeadroom = 46;
         Geometry _trackFront = Geometry.Empty;
         Geometry _trackTop = Geometry.Empty;
         Geometry _trackSide = Geometry.Empty;
@@ -168,6 +172,8 @@ namespace BudgetManagementModule.PresentationModels
         public Visibility ClassicVisibility { get; private set; } = Visibility.Visible;
         public Visibility TrendVisibility { get; private set; } = Visibility.Collapsed;
         public Visibility PieVisibility { get; private set; } = Visibility.Collapsed;
+        public Visibility TrackVisibility { get; private set; } = Visibility.Visible;
+        public Visibility BaseVisibility { get; private set; } = Visibility.Collapsed;
         public Visibility LabelRowVisibility { get; private set; } = Visibility.Visible;
         public Visibility GroupPickVisibility { get; private set; } = Visibility.Collapsed;
         public Visibility TotalVisibility { get; private set; } = Visibility.Collapsed;
@@ -265,7 +271,7 @@ namespace BudgetManagementModule.PresentationModels
                 return;
             _policy = new YearComparePolicy(_container);
             _policy.LoadOptions();
-            _policy.AddChartShape();
+            _policy.AddChartShape(ChartShape.Fallback(_page == PageGroup));
             _policy.AddChartTotal();
             SyncShapeOption();
             int compare = _policy.ReadInt(YearComparePolicy.CompareYearOption, Year > 2000 ? Year - 1 : Year);
@@ -424,7 +430,7 @@ namespace BudgetManagementModule.PresentationModels
         void Present()
         {
             _amountFormat = !_profit && _page == PageNet ? "N2" : "N0";
-            _shape = _page == PageGroup ? ReadShape() : "Bar";
+            _shape = ReadShape();
             SyncShapeOption();
             int year = _dataYear > 0 ? _dataYear : Year;
             int compare = _dataCompare > 0 ? _dataCompare : (_compareYear > 0 ? _compareYear : year - 1);
@@ -447,6 +453,16 @@ namespace BudgetManagementModule.PresentationModels
             bool hasTotal = monthsGroups.Count > 1
                 && string.Equals(monthsGroups[monthsGroups.Count - 1].Title, "Toplam", StringComparison.OrdinalIgnoreCase);
             bool shareScale = _profit || !hasTotal || _page != PageKg || _period == "Yıllık" || monthsGroups.Count < 2;
+            int series = 1;
+            foreach (WashGroup group in monthsGroups)
+            {
+                series = Math.Max(series, group.Bars == null ? 0 : group.Bars.Count);
+                if (group.Bars == null)
+                    continue;
+                for (int barIndex = 0; barIndex < group.Bars.Count; barIndex++)
+                    group.Bars[barIndex].SeriesIndex = barIndex;
+            }
+            _labelHeadroom = 10 + series * LabelStep;
             double min = 0d;
             double max = 0d;
             int last = shareScale ? monthsGroups.Count : Math.Max(0, monthsGroups.Count - 1);
@@ -464,6 +480,15 @@ namespace BudgetManagementModule.PresentationModels
             }
             if (max <= min)
                 max = min + 1d;
+            double usable = Math.Max(1d, BarMax - _labelHeadroom);
+            if (min < 0d)
+            {
+                double extra = (max - min) * _labelHeadroom / usable;
+                min -= extra;
+                max += extra;
+            }
+            else
+                max = max * BarMax / usable;
             _axisMin = min;
             _axisMax = max;
             if (shareScale)
@@ -474,15 +499,19 @@ namespace BudgetManagementModule.PresentationModels
                 Scale(new List<WashGroup> { monthsGroups[monthsGroups.Count - 1] });
             }
             Months = monthsGroups;
+            _needFaces = ChartShape.IsSolid3D(_shape);
             TableRows = BuildTable(monthsGroups);
             AxisTop = Compact((decimal)max);
             AxisMid = Compact((decimal)(min + (max - min) / 2d));
             AxisTicks = Ticks(min, max);
             AxisBottom = Compact((decimal)min);
             bool groupPage = _page == PageGroup;
-            ClassicVisibility = groupPage ? Visibility.Collapsed : Visibility.Visible;
-            TrendVisibility = (groupPage && _shape != "Pasta") || (!groupPage && _profit) ? Visibility.Visible : Visibility.Collapsed;
-            PieVisibility = groupPage && _shape == "Pasta" ? Visibility.Visible : Visibility.Collapsed;
+            bool solid = ChartShape.IsSolid3D(_shape);
+            ClassicVisibility = solid ? Visibility.Visible : Visibility.Collapsed;
+            TrendVisibility = ChartShape.IsOverlay(_shape) || (_profit && !ChartShape.IsPie(_shape)) ? Visibility.Visible : Visibility.Collapsed;
+            PieVisibility = ChartShape.IsPie(_shape) ? Visibility.Visible : Visibility.Collapsed;
+            TrackVisibility = _shape == ChartShape.Column3D ? Visibility.Visible : Visibility.Collapsed;
+            BaseVisibility = _shape == ChartShape.Bar3D ? Visibility.Visible : Visibility.Collapsed;
             LabelRowVisibility = _page == PageGroup ? Visibility.Hidden : Visibility.Visible;
             GroupPickVisibility = _page == PageGroup ? Visibility.Visible : Visibility.Collapsed;
             TotalVisibility = ShowTotals ? Visibility.Visible : Visibility.Collapsed;
@@ -491,8 +520,9 @@ namespace BudgetManagementModule.PresentationModels
             EmptyVisibility = _period != "Yıllık" && monthsGroups.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             string span = _period == "Yıllık" ? "yıllık" : _period == "Dönemsel" ? "dönemsel" : "aylık";
             string face = _page == PageGroup ? "bütçe grup" : _profit ? (_profitKind == 2 ? "e bitda kar" : _profitKind == 1 ? "amortisman hariç kar" : "kar / zarar") : _page == PageNet ? "net gelir kg" : "yıkama kg";
-            StatusText = Text(ValueLabel + " · " + span + " · " + face + (_page == PageGroup ? " · " + _shape : ""));
+            StatusText = Text(ValueLabel + " · " + span + " · " + face + " · " + _shape);
             Raise();
+            EnsureFit();
             FrameworkElement host = FCtrl("ChartColumns") as FrameworkElement;
             if (host != null)
                 host.Dispatcher.BeginInvoke(new Action(EnsureFit), DispatcherPriority.Loaded);
@@ -531,7 +561,8 @@ namespace BudgetManagementModule.PresentationModels
             double face = slot - Depth;
             if (face < 4)
                 face = 4;
-            if (Math.Abs(column - ColumnWidth) < 0.5 && Math.Abs(slot - BarWidth) < 0.5 && Math.Abs(face - _face) < 0.5)
+            bool sameSize = Math.Abs(column - ColumnWidth) < 0.5 && Math.Abs(slot - BarWidth) < 0.5 && Math.Abs(face - _face) < 0.5 && Math.Abs(Depth - _drawnDepth) < 0.5;
+            if (sameSize && !_needFaces)
             {
                 DrawOverlay();
                 return;
@@ -539,13 +570,24 @@ namespace BudgetManagementModule.PresentationModels
             ColumnWidth = column;
             BarWidth = slot;
             _face = face;
-            RebuildTracks();
-            foreach (WashGroup group in Months)
-            foreach (WashBar bar in group.Bars)
-                Faces(bar);
-            OnPropertyChanged(nameof(ColumnWidth));
-            OnPropertyChanged(nameof(BarWidth));
-            OnPropertyChanged(nameof(Months));
+            _drawnDepth = Depth;
+            if (ChartShape.IsSolid3D(_shape))
+            {
+                RebuildTracks();
+                foreach (WashGroup group in Months)
+                foreach (WashBar bar in group.Bars)
+                    Faces(bar);
+                MarkCallouts(Months);
+            }
+            _needFaces = false;
+            if (!sameSize)
+            {
+                OnPropertyChanged(nameof(ColumnWidth));
+                OnPropertyChanged(nameof(BarWidth));
+                OnPropertyChanged(nameof(Months));
+            }
+            else if (ChartShape.IsSolid3D(_shape))
+                OnPropertyChanged(nameof(Months));
             DrawOverlay();
         }
 
@@ -560,21 +602,19 @@ namespace BudgetManagementModule.PresentationModels
 
         string ReadShape()
         {
-            string shape = _policy == null ? "Çizgi" : _policy.ReadString(YearComparePolicy.ShapeOption, "Çizgi");
-            if (shape == "Bar" || shape == "Nokta" || shape == "Pasta" || shape == "Çizgi")
-                return shape;
-            return "Çizgi";
+            string fallback = ChartShape.Fallback(_page == PageGroup);
+            string shape = _policy == null ? fallback : _policy.ReadString(YearComparePolicy.ShapeOption, fallback);
+            return ChartShape.Normalize(shape, fallback);
         }
 
-        /// <summary>Grafik görseli yalnız Bütçe Grup sayfasında işler. Diğer sayfalarda liste seçeneği gizlenir.</summary>
+        /// <summary>Grafik görseli bütün grafik sayfalarında listededir.</summary>
         void SyncShapeOption()
         {
             RepOps shape = _policy?.FindOption(YearComparePolicy.ShapeOption);
             if (shape == null)
                 return;
-            Visibility show = _page == PageGroup ? Visibility.Visible : Visibility.Collapsed;
-            if (shape.Visibility != show)
-                shape.Visibility = show;
+            if (shape.Visibility != Visibility.Visible)
+                shape.Visibility = Visibility.Visible;
         }
 
         bool ShowTotals => _policy != null && _policy.ReadInt(YearComparePolicy.TotalOption, 0) == 1;
@@ -665,6 +705,8 @@ namespace BudgetManagementModule.PresentationModels
             OnPropertyChanged(nameof(ClassicVisibility));
             OnPropertyChanged(nameof(TrendVisibility));
             OnPropertyChanged(nameof(PieVisibility));
+            OnPropertyChanged(nameof(TrackVisibility));
+            OnPropertyChanged(nameof(BaseVisibility));
             OnPropertyChanged(nameof(LabelRowVisibility));
             OnPropertyChanged(nameof(GroupPickVisibility));
             OnPropertyChanged(nameof(TotalVisibility));

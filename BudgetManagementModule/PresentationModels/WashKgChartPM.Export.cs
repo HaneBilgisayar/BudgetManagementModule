@@ -139,7 +139,7 @@ namespace BudgetManagementModule.PresentationModels
 
             FrameworkElement button = FCtrl("ChartActions") as FrameworkElement;
             FrameworkElement axis = FCtrl("ChartSide") as FrameworkElement ?? FCtrl("ChartAxis") as FrameworkElement;
-            FrameworkElement months = FCtrl("ChartMonths") as FrameworkElement;
+            FrameworkElement months = FCtrl("ChartColumns") as FrameworkElement ?? FCtrl("ChartMonths") as FrameworkElement;
             FrameworkElement empty = FCtrl("ChartEmpty") as FrameworkElement;
             FrameworkElement tableLabels = FCtrl("ChartTableLabels") as FrameworkElement;
             FrameworkElement tableBody = FCtrl("ChartTableBody") as FrameworkElement;

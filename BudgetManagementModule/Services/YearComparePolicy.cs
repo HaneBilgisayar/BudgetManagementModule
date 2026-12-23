@@ -77,14 +77,52 @@ namespace BudgetManagementModule.Services
         /// <summary>Yalnız grafik ekranı çağırır. Karşılaştırma listesine grafik türü eklemez.</summary>
         public void AddChartShape()
         {
-            if (FindOption(ShapeOption) != null)
+            AddChartShape("Çizgi");
+        }
+
+        /// <summary>Grafik ekranı kendi ön değerini verir. Kayıtlı seçim durur.</summary>
+        public void AddChartShape(string selected)
+        {
+            RepOps shape = FindOption(ShapeOption);
+            bool created = shape == null;
+            if (created)
+                shape = AddOptionGroup(ShapeOption, SLanguage.GetString("Grafik Görseli"), false, EditorType.ComboBox);
+            EnsureChartShapeItems(shape);
+            if (created)
+            {
+                string pick = string.IsNullOrWhiteSpace(selected) ? "Çizgi" : selected.Trim();
+                shape.SelItem(pick);
+            }
+        }
+
+        static void EnsureChartShapeItems(RepOps shape)
+        {
+            if (shape == null)
                 return;
-            RepOps shape = AddOptionGroup(ShapeOption, SLanguage.GetString("Grafik Görseli"), false, EditorType.ComboBox);
-            shape.AddItem("Çizgi", SLanguage.GetString("Çizgi"));
-            shape.AddItem("Bar", SLanguage.GetString("Bar"));
-            shape.AddItem("Nokta", SLanguage.GetString("Nokta"));
-            shape.AddItem("Pasta", SLanguage.GetString("Pasta"));
-            shape.SelItem("Çizgi");
+            AddShapeItem(shape, "Çizgi");
+            AddShapeItem(shape, "Bar");
+            AddShapeItem(shape, "Nokta");
+            AddShapeItem(shape, "Pasta");
+            AddShapeItem(shape, "3D Pasta");
+            AddShapeItem(shape, "3D Bar");
+            AddShapeItem(shape, "3D Kolon");
+            AddShapeItem(shape, "3D Piramit");
+            AddShapeItem(shape, "İzometrik Bar");
+        }
+
+        static void AddShapeItem(RepOps shape, string key)
+        {
+            if (shape.Items != null)
+            {
+                foreach (object item in shape.Items)
+                {
+                    ObjPair pair = item as ObjPair;
+                    string value = pair != null && pair.Value != null ? pair.Value.ToString() : item == null ? "" : item.ToString();
+                    if (string.Equals(value, key, StringComparison.OrdinalIgnoreCase))
+                        return;
+                }
+            }
+            shape.AddItem(key, SLanguage.GetString(key));
         }
 
         /// <summary>Yalnız grafik ekranı. Toplam değerleri Evet/Hayır. Ön değer Hayır.</summary>

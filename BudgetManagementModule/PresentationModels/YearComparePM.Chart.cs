@@ -132,16 +132,14 @@ namespace BudgetManagementModule.PresentationModels
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            UIElement header = ChartHeader(title, period, values, groups);
+            string shape = ChartShape.Bar3D;
             var plotHost = new Grid();
             var tableHost = new ContentControl();
             Grid.SetRow(plotHost, 1);
             Grid.SetRow(tableHost, 2);
-            root.Children.Add(header);
-            root.Children.Add(plotHost);
-            root.Children.Add(tableHost);
             double drawnWidth = -1;
             double drawnHeight = -1;
+            string drawnShape = "";
             bool queued = false;
             void Draw()
             {
@@ -149,14 +147,24 @@ namespace BudgetManagementModule.PresentationModels
                 double plotHeight = plotHost.ActualHeight;
                 if (width < 80 || plotHeight < 80)
                     return;
-                if (Math.Abs(width - drawnWidth) < 1 && Math.Abs(plotHeight - drawnHeight) < 1)
+                if (Math.Abs(width - drawnWidth) < 1 && Math.Abs(plotHeight - drawnHeight) < 1 && drawnShape == shape)
                     return;
                 drawnWidth = width;
                 drawnHeight = plotHeight;
+                drawnShape = shape;
                 plotHost.Children.Clear();
-                plotHost.Children.Add(ChartPlot(groups, width, plotHeight));
+                plotHost.Children.Add(ChartPlot(groups, width, plotHeight, shape));
                 tableHost.Content = ChartTable(groups, width);
             }
+            UIElement header = ChartHeader(title, period, values, groups, shape, next =>
+            {
+                shape = ChartShape.Normalize(next, ChartShape.Bar3D);
+                drawnWidth = -1;
+                Draw();
+            });
+            root.Children.Add(header);
+            root.Children.Add(plotHost);
+            root.Children.Add(tableHost);
             void RequestDraw()
             {
                 if (queued)
@@ -174,10 +182,26 @@ namespace BudgetManagementModule.PresentationModels
             return root;
         }
 
-        static UIElement ChartHeader(string title, string period, string values, List<ChartGroup> groups)
+        static UIElement ChartHeader(string title, string period, string values, List<ChartGroup> groups, string shape, Action<string> pick)
         {
             var header = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 0, 0, 14) };
             var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            var visual = new ComboBox
+            {
+                MinWidth = 120,
+                MinHeight = 28,
+                Margin = new Thickness(12, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                ItemsSource = ChartShape.All,
+                SelectedItem = shape
+            };
+            visual.SelectionChanged += (sender, args) =>
+            {
+                string next = visual.SelectedItem as string;
+                if (!string.IsNullOrEmpty(next) && pick != null)
+                    pick(next);
+            };
+            actions.Children.Add(visual);
             var excel = new Button
             {
                 Content = "Excel Aktar",
@@ -300,9 +324,12 @@ namespace BudgetManagementModule.PresentationModels
             return Math.Max(0, (inner - ChartLegend - ChartGutter) / count);
         }
 
-        static UIElement ChartPlot(List<ChartGroup> groups, double width, double plotHeight)
+        static UIElement ChartPlot(List<ChartGroup> groups, double width, double plotHeight, string shape)
         {
-            const double depth = 5;
+            shape = ChartShape.Normalize(shape, ChartShape.Bar3D);
+            if (!ChartShape.IsSolid3D(shape))
+                return ChartOverlayPlot(groups, width, plotHeight, shape);
+            double depth = shape == ChartShape.Bar3D ? 11d : shape == ChartShape.Pyramid3D ? 10d : shape == ChartShape.IsoBar ? 12d : 8d;
             int series = groups.Count == 0 ? 1 : Math.Max(1, groups[0].Bars.Count);
             int monthCount = Math.Max(1, groups.Count);
             double labelRoom = ChartHeaderGap + series * (ChartValueHeight + ChartValueStack) + ChartValueGap + depth;
@@ -376,14 +403,14 @@ namespace BudgetManagementModule.PresentationModels
                 double[] monthY = new double[count];
                 for (int bar = 0; bar < count; bar++)
                     monthY[bar] = labelY[index * series + bar];
-                months.Children.Add(MonthColumn(groups[index], index, column, face, depth, barMax, peak, span, labelRoom, monthY));
+                months.Children.Add(MonthColumn(groups[index], index, column, face, depth, barMax, peak, span, labelRoom, monthY, shape));
             }
             row.Children.Add(months);
             card.Child = row;
             return card;
         }
 
-        static UIElement MonthColumn(ChartGroup group, int index, double column, double face, double depth, double barMax, decimal peak, double span, double labelRoom, double[] labelY)
+        static UIElement MonthColumn(ChartGroup group, int index, double column, double face, double depth, double barMax, decimal peak, double span, double labelRoom, double[] labelY, string shape)
         {
             Brush zebra = MonthZebra(index);
             var stack = new StackPanel { Width = column };
@@ -406,8 +433,18 @@ namespace BudgetManagementModule.PresentationModels
             stack.Children.Add(SliceNames(group, face, depth));
             var plot = new StackPanel { Orientation = Orientation.Horizontal, Height = barMax, HorizontalAlignment = HorizontalAlignment.Center, Background = zebra };
             for (int bar = 0; bar < group.Bars.Count; bar++)
-                plot.Children.Add(BarColumn(group.Bars[bar], face, depth, barMax, peak, span, labelRoom, group.Month, labelY[bar]));
+                plot.Children.Add(BarColumn(group.Bars[bar], face, depth, barMax, peak, span, labelRoom, group.Month, labelY[bar], shape));
             stack.Children.Add(plot);
+            if (shape == ChartShape.Bar3D)
+            {
+                stack.Children.Add(new Border
+                {
+                    Height = 10,
+                    Margin = new Thickness(4, 0, 4, 0),
+                    Background = new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1)),
+                    CornerRadius = new CornerRadius(0, 0, 3, 3)
+                });
+            }
             return stack;
         }
 
@@ -490,7 +527,7 @@ namespace BudgetManagementModule.PresentationModels
             return true;
         }
 
-        static UIElement BarColumn(ChartBar bar, double face, double depth, double barMax, decimal peak, double span, double labelRoom, string month, double labelY)
+        static UIElement BarColumn(ChartBar bar, double face, double depth, double barMax, decimal peak, double span, double labelRoom, string month, double labelY, string shape)
         {
             double top;
             double bottom;
@@ -504,13 +541,57 @@ namespace BudgetManagementModule.PresentationModels
                 ToolTip = bar.Caption + " · " + month + " · " + bar.Value.ToString("N2", BudgetManagementConsts.Turkish)
             };
             Color color = bar.Brush is SolidColorBrush solid ? solid.Color : Colors.SteelBlue;
-            if (bottom - top >= 0.5d && bar.Value != 0m)
+            bool glass = shape == ChartShape.Column3D;
+            if (glass)
             {
-                host.Children.Add(Face(Box(new Rect(0, top, face, bottom - top)), bar.Brush));
+                double trackTop = labelRoom;
+                double trackHeight = Math.Max(8, barMax - labelRoom);
+                host.Children.Add(Face(Quad(0, trackTop, depth, trackTop - depth, face + depth, trackTop - depth, face, trackTop), Freeze(Color.FromRgb(0xF8, 0xFA, 0xFC))));
+                host.Children.Add(Face(Quad(face, trackTop, face + depth, trackTop - depth, face + depth, trackTop + trackHeight - depth, face, trackTop + trackHeight), Freeze(Color.FromRgb(0xE2, 0xE8, 0xF0))));
+                host.Children.Add(Face(Box(new Rect(0, trackTop, face, trackHeight)), Freeze(Color.FromRgb(0xEE, 0xF2, 0xF7))));
+            }
+            if (shape == ChartShape.IsoBar && bottom - top >= 0.5d && bar.Value != 0m)
+            {
+                double rise = depth * 0.5d;
+                host.Children.Add(Face(Quad(2, bottom + rise + 3, depth, bottom + rise - depth + 3, face + depth + 2, bottom - depth + 3, face, bottom + 3), Freeze(Color.FromArgb(0x55, 0x64, 0x74, 0x8B))));
+                host.Children.Add(Face(Quad(0, top + rise, face, top, face, bottom, 0, bottom + rise), bar.Brush));
+                host.Children.Add(Face(Quad(0, top + rise, depth, top + rise - depth, face + depth, top - depth, face, top), Freeze(Shift(color, 0.42))));
+                host.Children.Add(Face(Quad(face, top, face + depth, top - depth, face + depth, bottom - depth, face, bottom), Freeze(Shift(color, -0.32))));
+            }
+            else if (shape == ChartShape.Pyramid3D && bottom - top >= 0.5d && bar.Value != 0m)
+            {
+                double width = face + depth;
+                double mid = width / 2d;
+                double inset = depth * 0.55d;
+                bool down = bar.Value < 0m;
+                double apexY = down ? bottom : top;
+                double baseY = down ? top : bottom;
+                host.Children.Add(Face(Triangle(mid, apexY, 0, baseY - inset, mid, baseY), Freeze(Shift(color, 0.42))));
+                host.Children.Add(Face(Triangle(mid, apexY, mid, baseY, width, baseY - inset), Freeze(Shift(color, -0.32))));
+            }
+            else if (bottom - top >= 0.5d && bar.Value != 0m)
+            {
+                Brush front = glass ? Freeze(Color.FromArgb(0xC4, color.R, color.G, color.B)) : bar.Brush;
+                Color topColor = Shift(color, 0.42);
+                Color sideColor = Shift(color, -0.32);
+                Brush topBrush = glass ? Freeze(Color.FromArgb(0xDC, topColor.R, topColor.G, topColor.B)) : Freeze(topColor);
+                Brush sideBrush = glass ? Freeze(Color.FromArgb(0xB0, sideColor.R, sideColor.G, sideColor.B)) : Freeze(sideColor);
+                host.Children.Add(Face(Box(new Rect(0, top, face, bottom - top)), front));
                 double shift = bar.Value > 0m ? -depth : depth;
                 double cap = bar.Value > 0m ? top : bottom;
-                host.Children.Add(Face(Quad(0, cap, depth, cap + shift, face + depth, cap + shift, face, cap), Freeze(Shift(color, 0.42))));
-                host.Children.Add(Face(Quad(face, top, face + depth, top + shift, face + depth, bottom + shift, face, bottom), Freeze(Shift(color, -0.32))));
+                host.Children.Add(Face(Quad(0, cap, depth, cap + shift, face + depth, cap + shift, face, cap), topBrush));
+                host.Children.Add(Face(Quad(face, top, face + depth, top + shift, face + depth, bottom + shift, face, bottom), sideBrush));
+                if (glass && face >= 6 && bottom - top >= 8)
+                {
+                    double inset = Math.Max(1.5d, face * 0.18d);
+                    double shine = Math.Max(2d, face * 0.22d);
+                    host.Children.Add(Face(Quad(inset, top + 3, inset + shine, top + 3, inset + shine, bottom - 3, inset, bottom - 3), Freeze(Color.FromArgb(0x66, 255, 255, 255))));
+                }
+            }
+            if (glass)
+            {
+                double floorY = barMax - 2;
+                host.Children.Add(Face(Quad(1, floorY, depth, floorY - depth + 1, face + depth - 1, floorY - depth + 1, face - 1, floorY), Freeze(Color.FromArgb(0x88, color.R, color.G, color.B))));
             }
             host.Children.Add(new TextBlock
             {
@@ -641,6 +722,323 @@ namespace BudgetManagementModule.PresentationModels
         static Path Face(Geometry data, Brush fill)
         {
             return new Path { Data = data, Fill = fill, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+        }
+
+        static UIElement ChartOverlayPlot(List<ChartGroup> groups, double width, double plotHeight, string shape)
+        {
+            int series = groups.Count == 0 ? 1 : Math.Max(1, groups[0].Bars.Count);
+            int monthCount = Math.Max(1, groups.Count);
+            double barMax = Math.Max(180, plotHeight - 64);
+            double column = ChartMonthWidth(width, monthCount);
+            decimal peak = 0m;
+            decimal floor = 0m;
+            foreach (ChartGroup group in groups)
+            {
+                foreach (ChartBar bar in group.Bars)
+                {
+                    peak = Math.Max(peak, bar.Value);
+                    floor = Math.Min(floor, bar.Value);
+                }
+            }
+            if (peak == floor)
+                peak = floor + 1m;
+            if (floor > 0m)
+                floor = 0m;
+            double span = (double)(peak - floor);
+            var card = new Border
+            {
+                Margin = new Thickness(0, 0, 0, 8),
+                Padding = new Thickness(ChartCardPad, 12, ChartCardPad, 12),
+                Background = Brushes.White,
+                BorderBrush = new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0)),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12)
+            };
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            var legendHost = new Grid { Width = ChartLegend, Height = barMax + 64, VerticalAlignment = VerticalAlignment.Bottom };
+            legendHost.RowDefinitions.Add(new RowDefinition { Height = new GridLength(64) });
+            legendHost.RowDefinitions.Add(new RowDefinition { Height = new GridLength(barMax) });
+            var legend = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            if (groups.Count > 0)
+            {
+                foreach (ChartBar sample in groups[0].Bars)
+                    legend.Children.Add(SideCaption(sample.Caption, sample.Brush));
+            }
+            Grid.SetRow(legend, 1);
+            legendHost.Children.Add(legend);
+            row.Children.Add(legendHost);
+            var axis = new Grid { Width = ChartGutter - 6, Height = barMax + 64, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 6, 0) };
+            axis.RowDefinitions.Add(new RowDefinition { Height = new GridLength(64) });
+            axis.RowDefinitions.Add(new RowDefinition { Height = new GridLength(barMax) });
+            var ticks = new Grid { Height = barMax };
+            for (int slice = 0; slice <= 4; slice++)
+            {
+                decimal mark = peak - (peak - floor) * slice / 4m;
+                double y = span <= 0d ? 0 : (double)(peak - mark) / span * barMax;
+                ticks.Children.Add(new TextBlock
+                {
+                    Text = Compact(mark),
+                    FontSize = 10,
+                    Foreground = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B)),
+                    HorizontalAlignment = HorizontalAlignment.Right,
+                    VerticalAlignment = VerticalAlignment.Top,
+                    Margin = new Thickness(0, y - 6, 0, 0)
+                });
+            }
+            Grid.SetRow(ticks, 1);
+            axis.Children.Add(ticks);
+            row.Children.Add(axis);
+            var host = new Grid { Width = column * monthCount, Height = barMax + 64 };
+            var heads = new StackPanel { Orientation = Orientation.Horizontal, Height = 26 };
+            for (int index = 0; index < groups.Count; index++)
+            {
+                heads.Children.Add(new Border
+                {
+                    Width = column,
+                    Margin = new Thickness(2, 2, 2, 4),
+                    Background = MonthZebra(index),
+                    CornerRadius = new CornerRadius(8),
+                    Child = new TextBlock
+                    {
+                        Text = groups[index].Month,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        FontSize = 11,
+                        FontWeight = FontWeights.SemiBold,
+                        Foreground = Brushes.Black
+                    }
+                });
+            }
+            host.Children.Add(heads);
+            var canvas = new Canvas { Width = column * monthCount, Height = barMax, Margin = new Thickness(0, 64, 0, 0) };
+            if (ChartShape.IsPie(shape))
+                DrawComparePie(canvas, groups, column, barMax, shape == ChartShape.Pie3D);
+            else
+                DrawCompareTrend(canvas, groups, column, barMax, peak, floor, span, shape);
+            host.Children.Add(canvas);
+            row.Children.Add(host);
+            card.Child = row;
+            return card;
+        }
+
+        static void DrawCompareTrend(Canvas canvas, List<ChartGroup> groups, double column, double barMax, decimal peak, decimal floor, double span, string shape)
+        {
+            double Y(decimal value)
+            {
+                return span <= 0d ? barMax : (double)(peak - value) / span * barMax;
+            }
+            double zeroY = Y(0m);
+            canvas.Children.Add(new Line
+            {
+                X1 = 0,
+                X2 = canvas.Width,
+                Y1 = zeroY,
+                Y2 = zeroY,
+                Stroke = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8)),
+                StrokeThickness = 1.2
+            });
+            int series = groups.Count == 0 ? 0 : groups[0].Bars.Count;
+            bool bars = shape == ChartShape.Bar;
+            bool line = shape == ChartShape.Line;
+            for (int s = 0; s < series; s++)
+            {
+                Brush brush = groups[0].Bars[s].Brush ?? Brushes.SteelBlue;
+                var points = new PointCollection();
+                Polyline stroke = null;
+                if (line)
+                {
+                    stroke = new Polyline { Points = points, Stroke = brush, StrokeThickness = 2.2, StrokeLineJoin = PenLineJoin.Round };
+                    canvas.Children.Add(stroke);
+                }
+                for (int i = 0; i < groups.Count; i++)
+                {
+                    ChartBar bar = s < groups[i].Bars.Count ? groups[i].Bars[s] : null;
+                    if (bar == null)
+                        continue;
+                    brush = bar.Brush ?? brush;
+                    double x = bars
+                        ? i * column + s * (column / series) + (column / series) / 2d
+                        : i * column + column / 2d;
+                    double y = Y(bar.Value);
+                    points.Add(new Point(x, y));
+                    if (bars)
+                    {
+                        double top = Math.Min(y, zeroY);
+                        double height = Math.Max(1d, Math.Abs(zeroY - y));
+                        double slot = Math.Max(4d, column / series - 4d);
+                        var columnBar = new System.Windows.Shapes.Rectangle
+                        {
+                            Width = slot,
+                            Height = height,
+                            Fill = brush,
+                            RadiusX = 2,
+                            RadiusY = 2
+                        };
+                        Canvas.SetLeft(columnBar, x - slot / 2d);
+                        Canvas.SetTop(columnBar, top);
+                        canvas.Children.Add(columnBar);
+                    }
+                    if (!bars)
+                    {
+                        var dot = new Ellipse
+                        {
+                            Width = 8,
+                            Height = 8,
+                            Fill = brush,
+                            Stroke = Brushes.White,
+                            StrokeThickness = 1.5
+                        };
+                        Canvas.SetLeft(dot, x - 4);
+                        Canvas.SetTop(dot, y - 4);
+                        canvas.Children.Add(dot);
+                    }
+                    var label = new TextBlock
+                    {
+                        Text = bar.Value.ToString("N2", BudgetManagementConsts.Turkish),
+                        Width = Math.Max(44d, column - 6d),
+                        TextAlignment = TextAlignment.Center,
+                        FontSize = 9,
+                        FontWeight = FontWeights.SemiBold,
+                        Foreground = Brushes.Black
+                    };
+                    double labelY = bar.Value >= 0m ? y - 16 - s * 12 : y + 6 + s * 12;
+                    Canvas.SetLeft(label, x - label.Width / 2d);
+                    Canvas.SetTop(label, Math.Max(1, labelY));
+                    canvas.Children.Add(label);
+                }
+                if (stroke != null)
+                    stroke.Stroke = brush;
+            }
+        }
+
+        static void DrawComparePie(Canvas canvas, List<ChartGroup> groups, double column, double barMax, bool solid)
+        {
+            int series = groups.Count == 0 ? 0 : groups[0].Bars.Count;
+            if (series == 0)
+                return;
+            double pieWidth = Math.Max(160d, canvas.Width / series);
+            double radius = Math.Min(120d, Math.Min(pieWidth / 2d - 36d, barMax / 2d - 24d));
+            if (radius < 36d)
+                radius = 36d;
+            double cy = radius + 28d;
+            for (int s = 0; s < series; s++)
+            {
+                double total = 0d;
+                var values = new double[groups.Count];
+                string caption = groups[0].Bars[s].Caption ?? "";
+                for (int i = 0; i < groups.Count; i++)
+                {
+                    ChartBar bar = s < groups[i].Bars.Count ? groups[i].Bars[s] : null;
+                    values[i] = bar == null ? 0d : Math.Abs((double)bar.Value);
+                    total += values[i];
+                }
+                double cx = pieWidth * s + pieWidth / 2d;
+                var title = new TextBlock
+                {
+                    Text = caption,
+                    FontSize = 12,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = Freeze(Color.FromRgb(0x0F, 0x17, 0x2A))
+                };
+                Canvas.SetLeft(title, cx - radius);
+                Canvas.SetTop(title, 0);
+                canvas.Children.Add(title);
+                if (total <= 0d)
+                    continue;
+                if (solid)
+                    DrawCompareSolidPie(canvas, groups, cx, cy, radius, values, total);
+                else
+                    DrawCompareFlatPie(canvas, cx, cy, radius, values, total);
+            }
+        }
+
+        static void DrawCompareFlatPie(Canvas canvas, double cx, double cy, double radius, double[] values, double total)
+        {
+            double angle = -90d;
+            for (int i = 0; i < values.Length; i++)
+            {
+                if (values[i] <= 0d)
+                    continue;
+                double sweep = values[i] / total * 360d;
+                Brush fill = CompareMonthBrush(i);
+                if (sweep >= 359.9d)
+                {
+                    var disk = new Ellipse { Width = radius * 2, Height = radius * 2, Fill = fill };
+                    Canvas.SetLeft(disk, cx - radius);
+                    Canvas.SetTop(disk, cy - radius);
+                    canvas.Children.Add(disk);
+                }
+                else
+                    canvas.Children.Add(CompareWedge(cx, cy, radius, angle, sweep, fill));
+                angle += sweep;
+            }
+        }
+
+        static void DrawCompareSolidPie(Canvas canvas, List<ChartGroup> groups, double cx, double cy, double radius, double[] values, double total)
+        {
+            double rx = radius;
+            double ry = radius * 0.58d;
+            double thick = Math.Max(16d, radius * 0.28d);
+            double gap = Math.Max(6d, radius * 0.08d);
+            var slices = new List<int>();
+            var starts = new double[values.Length];
+            var sweeps = new double[values.Length];
+            double angle = -90d;
+            for (int i = 0; i < values.Length; i++)
+            {
+                starts[i] = angle;
+                sweeps[i] = values[i] <= 0d ? 0d : values[i] / total * 360d;
+                if (sweeps[i] > 0d)
+                    slices.Add(i);
+                angle += sweeps[i];
+            }
+            slices.Sort((left, right) => ChartPie3D.Frontness(starts[left], sweeps[left]).CompareTo(ChartPie3D.Frontness(starts[right], sweeps[right])));
+            foreach (int i in slices)
+            {
+                double dx;
+                double dy;
+                ChartPie3D.Explode(starts[i], sweeps[i], gap, rx, ry, out dx, out dy);
+                ChartPie3D.Slice(canvas, cx + dx, cy + dy, rx, ry, thick, starts[i], sweeps[i], CompareMonthBrush(i), null);
+            }
+        }
+
+        static Path CompareWedge(double cx, double cy, double radius, double start, double sweep, Brush brush)
+        {
+            double a0 = start * Math.PI / 180d;
+            double a1 = (start + sweep) * Math.PI / 180d;
+            var figure = new PathFigure { StartPoint = new Point(cx, cy), IsClosed = true };
+            figure.Segments.Add(new LineSegment(new Point(cx + Math.Cos(a0) * radius, cy + Math.Sin(a0) * radius), true));
+            figure.Segments.Add(new ArcSegment(
+                new Point(cx + Math.Cos(a1) * radius, cy + Math.Sin(a1) * radius),
+                new Size(radius, radius),
+                0,
+                sweep > 180d,
+                SweepDirection.Clockwise,
+                true));
+            var geometry = new PathGeometry();
+            geometry.Figures.Add(figure);
+            geometry.Freeze();
+            return new Path { Data = geometry, Fill = brush };
+        }
+
+        static Brush CompareMonthBrush(int month)
+        {
+            Color[] colors =
+            {
+                Color.FromRgb(0x1D, 0x4E, 0xD8),
+                Color.FromRgb(0x15, 0x80, 0x3D),
+                Color.FromRgb(0xC2, 0x41, 0x0C),
+                Color.FromRgb(0x6D, 0x28, 0xD9),
+                Color.FromRgb(0x0F, 0x76, 0x6E),
+                Color.FromRgb(0xB4, 0x53, 0x09),
+                Color.FromRgb(0xBE, 0x12, 0x3C),
+                Color.FromRgb(0x1E, 0x40, 0xAF),
+                Color.FromRgb(0x4D, 0x7C, 0x0F),
+                Color.FromRgb(0x7C, 0x3A, 0xED),
+                Color.FromRgb(0x0E, 0x74, 0x90),
+                Color.FromRgb(0xB9, 0x1C, 0x1C)
+            };
+            return Freeze(colors[month < 0 ? 0 : month % colors.Length]);
         }
 
         static UIElement ChartTable(List<ChartGroup> groups, double width)
@@ -818,6 +1216,19 @@ namespace BudgetManagementModule.PresentationModels
             if (abs >= 1000m)
                 return sign + (abs / 1000m).ToString("0.#", BudgetManagementConsts.Turkish) + " B";
             return value.ToString("N0", BudgetManagementConsts.Turkish);
+        }
+
+        static Geometry Triangle(double x1, double y1, double x2, double y2, double x3, double y3)
+        {
+            StreamGeometry geometry = new StreamGeometry();
+            using (StreamGeometryContext context = geometry.Open())
+            {
+                context.BeginFigure(new Point(x1, y1), true, true);
+                context.LineTo(new Point(x2, y2), true, false);
+                context.LineTo(new Point(x3, y3), true, false);
+            }
+            geometry.Freeze();
+            return geometry;
         }
 
         static Geometry Box(Rect rect)

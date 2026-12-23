@@ -177,3 +177,8 @@
 0191  2026-12-21  Temiz kod: etiket sütunu, formül istisnası ve yedek politika  docs/changes/0191-temiz-kod-etiket-sutunu-formul-istisnasi-ve-yede.doc
 0192  2026-12-21  Günlük hatası Excel yedeğini kesmez; fiili damga hatası izlenir  docs/changes/0192-gunluk-hatasi-excel-yedegini-kesmez-fiili-damga.doc
 0193  2026-12-21  Rapor hesaplarında tekrar tarama ve tahsis azaltıldı  docs/changes/0193-rapor-hesaplarinda-tekrar-tarama-ve-tahsis-azalt.doc
+0208  2026-12-23  Grafik ekranlarına grafik görseli seçimi eklendi  docs/changes/0208-grafik-ekranlarina-grafik-gorseli-secimi-eklendi.doc
+0209  2026-12-23  Grafik görseline 3D Pasta eklendi  docs/changes/0209-grafik-gorseline-3d-pasta-eklendi.doc
+0210  2026-12-23  Grafik görseline 3D Piramit eklendi  docs/changes/0210-grafik-gorseline-3d-piramit-eklendi.doc
+0211  2026-12-23  Grafik görseline İzometrik Bar eklendi  docs/changes/0211-grafik-gorseline-izometrik-bar-eklendi.doc
+0212  2026-12-23  Grafik çiziminde tekrarlayan yüz ve pasta maliyeti azaltıldı  docs/changes/0212-grafik-ciziminde-tekrarlayan-yuz-ve-pasta-maliye.doc

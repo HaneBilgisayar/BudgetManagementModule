@@ -37,11 +37,12 @@ namespace BudgetManagementModule.PresentationModels
             foreach (WashGroup group in groups)
             foreach (WashBar bar in group.Bars)
                 top = Math.Max(top, Math.Abs((double)bar.Value));
+            double usable = Math.Max(1d, BarMax - _labelHeadroom);
+            double ceiling = top <= 0d ? 1d : top * BarMax / usable;
             foreach (WashGroup group in groups)
             foreach (WashBar bar in group.Bars)
             {
-                bar.Height = top <= 0d || bar.Value == 0m ? 0d : Math.Max(8d, BarMax * Math.Abs((double)bar.Value) / top);
-                Faces(bar);
+                bar.Height = top <= 0d || bar.Value == 0m ? 0d : Math.Max(8d, BarMax * Math.Abs((double)bar.Value) / ceiling);
             }
         }
 
@@ -53,9 +54,7 @@ namespace BudgetManagementModule.PresentationModels
             bar.TrackFront = _trackFront;
             bar.TrackTop = _trackTop;
             bar.TrackSide = _trackSide;
-            Color color = SourceColor(bar.Brush);
-            bar.TopBrush = Freeze(Shift(color, 0.42));
-            bar.SideBrush = Freeze(Shift(color, -0.32));
+            Skin(bar);
             if (_profit && _page != PageGroup)
             {
                 FaceFromZero(bar);
@@ -63,17 +62,152 @@ namespace BudgetManagementModule.PresentationModels
             }
             if (bar.Height <= 0d)
             {
-                bar.FrontFace = Geometry.Empty;
-                bar.TopFace = Geometry.Empty;
-                bar.SideFace = Geometry.Empty;
+                ClearFaces(bar);
                 PlaceValue(bar, Depth + BarMax);
+                Floor(bar, Depth + BarMax);
                 return;
             }
             double y = Depth + (BarMax - bar.Height);
+            if (_shape == ChartShape.Pyramid3D)
+            {
+                Pyramid(bar, y, Depth + BarMax, false);
+                PlaceValue(bar, y);
+                return;
+            }
+            if (_shape == ChartShape.IsoBar)
+            {
+                IsoBox(bar, y, Depth + BarMax);
+                PlaceValue(bar, y - Depth * 0.5d);
+                return;
+            }
             bar.FrontFace = Box(new Rect(0, y, _face, bar.Height));
             bar.TopFace = Quad(0, y, Depth, y - Depth, _face + Depth, y - Depth, _face, y);
             bar.SideFace = Quad(_face, y, _face + Depth, y - Depth, _face + Depth, y + bar.Height - Depth, _face, y + bar.Height);
+            Glass(bar, y, bar.Height);
+            Floor(bar, Depth + BarMax);
             PlaceValue(bar, y - Depth);
+        }
+
+        void IsoBox(WashBar bar, double top, double bottom)
+        {
+            double rise = Depth * 0.5d;
+            bar.FrontFace = Quad(0, top + rise, _face, top, _face, bottom, 0, bottom + rise);
+            bar.TopFace = Quad(0, top + rise, Depth, top + rise - Depth, _face + Depth, top - Depth, _face, top);
+            bar.SideFace = Quad(_face, top, _face + Depth, top - Depth, _face + Depth, bottom - Depth, _face, bottom);
+            bar.FloorFace = Quad(2, bottom + rise + 3, Depth, bottom + rise - Depth + 3, _face + Depth + 2, bottom - Depth + 3, _face, bottom + 3);
+            bar.FloorBrush = Freeze(Color.FromArgb(0x55, 0x64, 0x74, 0x8B));
+            bar.GlassFace = Geometry.Empty;
+        }
+
+        void Pyramid(WashBar bar, double top, double bottom, bool pointDown)
+        {
+            double width = _face + Depth;
+            double mid = width / 2d;
+            double inset = Depth * 0.55d;
+            double apexY = pointDown ? bottom : top;
+            double baseY = pointDown ? top : bottom;
+            bar.FrontFace = Triangle(mid, apexY, 0, baseY - inset, mid, baseY);
+            bar.SideFace = Triangle(mid, apexY, mid, baseY, width, baseY - inset);
+            bar.TopFace = Geometry.Empty;
+            bar.GlassFace = Geometry.Empty;
+            bar.FloorFace = Geometry.Empty;
+        }
+
+        static Geometry Triangle(double x1, double y1, double x2, double y2, double x3, double y3)
+        {
+            StreamGeometry geometry = new StreamGeometry();
+            using (StreamGeometryContext context = geometry.Open())
+            {
+                context.BeginFigure(new Point(x1, y1), true, true);
+                context.LineTo(new Point(x2, y2), true, false);
+                context.LineTo(new Point(x3, y3), true, false);
+            }
+            geometry.Freeze();
+            return geometry;
+        }
+
+        void Skin(WashBar bar)
+        {
+            Color color = SourceColor(bar.Brush);
+            Color top = Shift(color, 0.42);
+            Color side = Shift(color, -0.32);
+            bar.CalloutBrush = Freeze(Color.FromArgb(0xE6, 255, 255, 255));
+            if (_shape == ChartShape.Column3D)
+            {
+                bar.FrontBrush = Freeze(Color.FromArgb(0xC4, color.R, color.G, color.B));
+                bar.TopBrush = Freeze(Color.FromArgb(0xDC, top.R, top.G, top.B));
+                bar.SideBrush = Freeze(Color.FromArgb(0xB0, side.R, side.G, side.B));
+                bar.FloorBrush = Freeze(Color.FromArgb(0x88, color.R, color.G, color.B));
+                bar.GlassBrush = Freeze(Color.FromArgb(0x66, 255, 255, 255));
+                return;
+            }
+            if (_shape == ChartShape.Pyramid3D)
+            {
+                bar.FrontBrush = Freeze(top);
+                bar.TopBrush = Freeze(top);
+                bar.SideBrush = Freeze(side);
+                bar.FloorBrush = Brushes.Transparent;
+                bar.GlassBrush = Brushes.Transparent;
+                return;
+            }
+            bar.FrontBrush = bar.Brush ?? Freeze(color);
+            bar.TopBrush = Freeze(top);
+            bar.SideBrush = Freeze(side);
+            bar.FloorBrush = Brushes.Transparent;
+            bar.GlassBrush = Brushes.Transparent;
+            if (_shape == ChartShape.IsoBar)
+                bar.CalloutBrush = Freeze(Color.FromRgb(0xF8, 0xFA, 0xFC));
+        }
+
+        void MarkCallouts(List<WashGroup> groups)
+        {
+            if (_shape != ChartShape.IsoBar || groups == null)
+                return;
+            decimal peak = 0m;
+            foreach (WashGroup group in groups)
+            foreach (WashBar bar in group.Bars)
+                peak = Math.Max(peak, Math.Abs(bar.Value));
+            if (peak <= 0m)
+                return;
+            Brush bubble = Freeze(Color.FromRgb(0x84, 0xCC, 0x16));
+            foreach (WashGroup group in groups)
+            foreach (WashBar bar in group.Bars)
+            {
+                if (Math.Abs(bar.Value) == peak)
+                    bar.CalloutBrush = bubble;
+            }
+        }
+
+        static void ClearFaces(WashBar bar)
+        {
+            bar.FrontFace = Geometry.Empty;
+            bar.TopFace = Geometry.Empty;
+            bar.SideFace = Geometry.Empty;
+            bar.GlassFace = Geometry.Empty;
+            bar.FloorFace = Geometry.Empty;
+        }
+
+        void Glass(WashBar bar, double top, double height)
+        {
+            if (_shape != ChartShape.Column3D || height < 8d || _face < 6d)
+            {
+                bar.GlassFace = Geometry.Empty;
+                return;
+            }
+            double inset = Math.Max(1.5d, _face * 0.18d);
+            double shine = Math.Max(2d, _face * 0.22d);
+            bar.GlassFace = Quad(inset, top + 3, inset + shine, top + 3, inset + shine, top + height - 3, inset, top + height - 3);
+        }
+
+        void Floor(WashBar bar, double baseline)
+        {
+            if (_shape != ChartShape.Column3D)
+            {
+                bar.FloorFace = Geometry.Empty;
+                return;
+            }
+            double y = baseline + 2;
+            bar.FloorFace = Quad(1, y, Depth, y - Depth + 1, _face + Depth - 1, y - Depth + 1, _face - 1, y);
         }
 
         static Geometry Box(Rect rect)
@@ -118,31 +252,45 @@ namespace BudgetManagementModule.PresentationModels
         {
             Canvas trend = FCtrl("ChartTrend") as Canvas;
             Canvas pie = FCtrl("ChartPie") as Canvas;
+            Canvas slab = FCtrl("ChartBase") as Canvas;
             if (trend != null)
                 trend.Children.Clear();
             if (pie != null)
                 pie.Children.Clear();
+            if (slab != null)
+                slab.Children.Clear();
             if (Months == null || Months.Count == 0)
-                return;
-            if (_profit && _page != PageGroup)
-            {
-                if (trend != null)
-                    DrawZero(trend);
-                return;
-            }
-            if (_page != PageGroup)
                 return;
             double width = ColumnWidth * Months.Count;
             if (width < 8)
                 return;
-            if (_shape == "Pasta")
+            if (_shape == ChartShape.Bar3D && slab != null)
+                DrawPlatform(slab, width);
+            if (_profit && trend != null && ChartShape.IsSolid3D(_shape))
+                DrawZero(trend);
+            if (ChartShape.IsPie(_shape))
             {
                 if (pie != null)
                     DrawPie(pie, width);
                 return;
             }
-            if (trend != null)
+            if (ChartShape.IsOverlay(_shape) && trend != null)
                 DrawTrend(trend, width);
+        }
+
+        void DrawPlatform(Canvas canvas, double width)
+        {
+            canvas.Width = width + Depth + 4;
+            double top = Depth + BarMax - 1;
+            double thick = 10;
+            canvas.Children.Add(FacePath(Quad(0, top, Depth, top - Depth, width + Depth, top - Depth, width, top), Freeze(Color.FromRgb(0xE2, 0xE8, 0xF0))));
+            canvas.Children.Add(FacePath(Box(new Rect(0, top, width, thick)), Freeze(Color.FromRgb(0xCB, 0xD5, 0xE1))));
+            canvas.Children.Add(FacePath(Quad(width, top, width + Depth, top - Depth, width + Depth, top - Depth + thick, width, top + thick), Freeze(Color.FromRgb(0x94, 0xA3, 0xB8))));
+        }
+
+        static System.Windows.Shapes.Path FacePath(Geometry data, Brush fill)
+        {
+            return new System.Windows.Shapes.Path { Data = data, Fill = fill };
         }
 
         void DrawZero(Canvas canvas)
@@ -179,10 +327,21 @@ namespace BudgetManagementModule.PresentationModels
             double bottom = Math.Max(yValue, yZero);
             if (bar.Value == 0m || bottom - top < 0.5d)
             {
-                bar.FrontFace = Geometry.Empty;
-                bar.TopFace = Geometry.Empty;
-                bar.SideFace = Geometry.Empty;
+                ClearFaces(bar);
                 PlaceValue(bar, yZero);
+                Floor(bar, yZero);
+                return;
+            }
+            if (_shape == ChartShape.Pyramid3D)
+            {
+                Pyramid(bar, top, bottom, bar.Value < 0m);
+                PlaceValue(bar, bar.Value > 0m ? top : bottom + 2, bar.Value < 0m);
+                return;
+            }
+            if (_shape == ChartShape.IsoBar)
+            {
+                IsoBox(bar, top, bottom);
+                PlaceValue(bar, bar.Value > 0m ? top - Depth * 0.5d : bottom + 2, bar.Value < 0m);
                 return;
             }
             bar.FrontFace = Box(new Rect(0, top, _face, bottom - top));
@@ -190,14 +349,26 @@ namespace BudgetManagementModule.PresentationModels
             double cap = bar.Value > 0m ? top : bottom;
             bar.TopFace = Quad(0, cap, Depth, cap + shift, _face + Depth, cap + shift, _face, cap);
             bar.SideFace = Quad(_face, top, _face + Depth, top + shift, _face + Depth, bottom + shift, _face, bottom);
-            PlaceValue(bar, bar.Value > 0m ? cap + shift : bottom + 2);
+            Glass(bar, top, bottom - top);
+            Floor(bar, yZero);
+            PlaceValue(bar, bar.Value > 0m ? cap + shift : bottom + 2, bar.Value < 0m);
         }
 
         static void PlaceValue(WashBar bar, double capY)
         {
-            double top = capY - 24;
-            if (top < 0)
-                top = 0;
+            PlaceValue(bar, capY, false);
+        }
+
+        static void PlaceValue(WashBar bar, double capY, bool below)
+        {
+            int lines = 1;
+            if (!string.IsNullOrEmpty(bar.ValueText) && bar.ValueText.IndexOf('\n') >= 0)
+                lines = 2;
+            double step = LabelStep * lines;
+            double lift = 4 + step + Math.Max(0, bar.SeriesIndex) * step;
+            double top = below ? capY + 2 + Math.Max(0, bar.SeriesIndex) * step : capY - lift;
+            if (top < 1)
+                top = 1;
             bar.ValueMargin = new Thickness(0, top, 0, 0);
         }
 
@@ -231,9 +402,9 @@ namespace BudgetManagementModule.PresentationModels
                 series = Math.Max(series, group.Bars == null ? 0 : group.Bars.Count);
             if (series == 0)
                 return;
-            bool bars = _shape == "Bar";
-            bool line = _shape == "Çizgi";
-            bool dots = _shape != "Bar";
+            bool bars = _shape == ChartShape.Bar;
+            bool line = _shape == ChartShape.Line;
+            bool dots = _shape != ChartShape.Bar;
             for (int s = 0; s < series; s++)
             {
                 Brush brush = Brushes.SteelBlue;
@@ -302,7 +473,9 @@ namespace BudgetManagementModule.PresentationModels
                         FontWeight = FontWeights.SemiBold,
                         Foreground = Brushes.Black
                     };
-                    double labelY = bar.Value >= 0m ? y - 16 - s * 11 : y + 6 + s * 11;
+                    double labelY = bar.Value >= 0m ? y - 16 - s * LabelStep : y + 6 + s * LabelStep;
+                    if (labelY < 1)
+                        labelY = 1;
                     Canvas.SetLeft(label, x - labelWidth / 2d);
                     Canvas.SetTop(label, labelY);
                     canvas.Children.Add(label);
@@ -329,7 +502,8 @@ namespace BudgetManagementModule.PresentationModels
             double radius = Math.Min(120d, pieWidth / 2d - 36d);
             if (radius < 36d)
                 radius = 36d;
-            double cy = PlotTop + radius + 8d;
+            bool solid = _shape == ChartShape.Pie3D;
+            double cy = PlotTop + radius + (solid ? 4d : 8d);
             for (int s = 0; s < series; s++)
             {
                 double total = 0d;
@@ -349,46 +523,94 @@ namespace BudgetManagementModule.PresentationModels
                     Text = caption,
                     FontSize = 12,
                     FontWeight = FontWeights.SemiBold,
-                    Foreground = new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A))
+                    Foreground = Freeze(Color.FromRgb(0x0F, 0x17, 0x2A))
                 };
                 Canvas.SetLeft(title, cx - radius);
                 Canvas.SetTop(title, 0);
                 canvas.Children.Add(title);
                 if (total <= 0d)
                     continue;
-                double angle = -90d;
-                for (int i = 0; i < used; i++)
-                {
-                    if (values[i] <= 0d)
-                        continue;
-                    double sweep = values[i] / total * 360d;
-                    Brush fill = MonthBrush(i);
-                    if (sweep >= 359.9d)
-                    {
-                        var disk = new Ellipse { Width = radius * 2, Height = radius * 2, Fill = fill };
-                        Canvas.SetLeft(disk, cx - radius);
-                        Canvas.SetTop(disk, cy - radius);
-                        canvas.Children.Add(disk);
-                    }
-                    else
-                        canvas.Children.Add(Wedge(cx, cy, radius, angle, sweep, fill));
-                    if (sweep >= 18d)
-                    {
-                        double mid = (angle + sweep / 2d) * Math.PI / 180d;
-                        var tag = new TextBlock
-                        {
-                            Text = Months[i].Title,
-                            FontSize = 10,
-                            Foreground = Brushes.White,
-                            FontWeight = FontWeights.SemiBold
-                        };
-                        Canvas.SetLeft(tag, cx + Math.Cos(mid) * radius * 0.62 - 16);
-                        Canvas.SetTop(tag, cy + Math.Sin(mid) * radius * 0.62 - 8);
-                        canvas.Children.Add(tag);
-                    }
-                    angle += sweep;
-                }
+                if (solid)
+                    DrawSolidPie(canvas, cx, cy, radius, values, used, total);
+                else
+                    DrawFlatPie(canvas, cx, cy, radius, values, used, total);
             }
+        }
+
+        void DrawFlatPie(Canvas canvas, double cx, double cy, double radius, double[] values, int used, double total)
+        {
+            double angle = -90d;
+            for (int i = 0; i < used; i++)
+            {
+                if (values[i] <= 0d)
+                    continue;
+                double sweep = values[i] / total * 360d;
+                Brush fill = MonthBrush(i);
+                if (sweep >= 359.9d)
+                {
+                    var disk = new Ellipse { Width = radius * 2, Height = radius * 2, Fill = fill };
+                    Canvas.SetLeft(disk, cx - radius);
+                    Canvas.SetTop(disk, cy - radius);
+                    canvas.Children.Add(disk);
+                }
+                else
+                    canvas.Children.Add(Wedge(cx, cy, radius, angle, sweep, fill));
+                PlacePieLabel(canvas, Months[i].Title, cx, cy, radius, radius, angle, sweep);
+                angle += sweep;
+            }
+        }
+
+        void DrawSolidPie(Canvas canvas, double cx, double cy, double radius, double[] values, int used, double total)
+        {
+            double rx = radius;
+            double ry = radius * 0.58d;
+            double thick = Math.Max(16d, radius * 0.28d);
+            double gap = Math.Max(6d, radius * 0.08d);
+            var slices = new List<int>();
+            var starts = new double[used];
+            var sweeps = new double[used];
+            double angle = -90d;
+            for (int i = 0; i < used; i++)
+            {
+                starts[i] = angle;
+                sweeps[i] = values[i] <= 0d ? 0d : values[i] / total * 360d;
+                if (sweeps[i] > 0d)
+                    slices.Add(i);
+                angle += sweeps[i];
+            }
+            slices.Sort((left, right) => ChartPie3D.Frontness(starts[left], sweeps[left]).CompareTo(ChartPie3D.Frontness(starts[right], sweeps[right])));
+            foreach (int i in slices)
+            {
+                double dx;
+                double dy;
+                ChartPie3D.Explode(starts[i], sweeps[i], gap, rx, ry, out dx, out dy);
+                Brush fill = MonthBrush(i);
+                ChartPie3D.Slice(canvas, cx + dx, cy + dy, rx, ry, thick, starts[i], sweeps[i], fill, null);
+            }
+            foreach (int i in slices)
+            {
+                double dx;
+                double dy;
+                ChartPie3D.Explode(starts[i], sweeps[i], gap, rx, ry, out dx, out dy);
+                PlacePieLabel(canvas, Months[i].Title, cx + dx, cy + dy, rx, ry, starts[i], sweeps[i]);
+            }
+        }
+
+        static void PlacePieLabel(Canvas canvas, string text, double cx, double cy, double rx, double ry, double start, double sweep)
+        {
+            if (sweep < 18d)
+                return;
+            Point at = ChartPie3D.LabelPoint(cx, cy, rx, ry, start, sweep);
+            var tag = new TextBlock
+            {
+                Text = text,
+                FontSize = 10,
+                Foreground = Brushes.White,
+                FontWeight = FontWeights.SemiBold
+            };
+            Canvas.SetLeft(tag, at.X - 16);
+            Canvas.SetTop(tag, at.Y - 8);
+            canvas.Children.Add(tag);
         }
 
         static System.Windows.Shapes.Path Wedge(double cx, double cy, double radius, double start, double sweep, Brush brush)
@@ -446,6 +668,11 @@ namespace BudgetManagementModule.PresentationModels
             PlotCaption = "";
             PlotVisibility = Visibility.Collapsed;
             EmptyVisibility = Visibility.Visible;
+            ClassicVisibility = Visibility.Collapsed;
+            TrendVisibility = Visibility.Collapsed;
+            PieVisibility = Visibility.Collapsed;
+            TrackVisibility = Visibility.Collapsed;
+            BaseVisibility = Visibility.Collapsed;
         }
     }
 }

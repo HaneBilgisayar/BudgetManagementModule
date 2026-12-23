@@ -154,35 +154,12 @@
                                     Visibility="{Binding PlotVisibility}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="190"/>
+                                        <ColumnDefinition Width="56"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <Grid x:Name="ChartSide">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="118"/>
-                                            <ColumnDefinition Width="72"/>
-                                        </Grid.ColumnDefinitions>
-                                        <Grid Grid.Column="0" VerticalAlignment="Bottom">
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="26"/>
-                                                <RowDefinition Height="6"/>
-                                                <RowDefinition Height="32"/>
-                                                <RowDefinition Height="344"/>
-                                            </Grid.RowDefinitions>
-                                            <ItemsControl Grid.Row="3" ItemsSource="{Binding TableRows}" VerticalAlignment="Center">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <StackPanel Orientation="Horizontal" Height="22">
-                                                            <Border Width="8" Height="8" CornerRadius="4" Background="{Binding Brush}" VerticalAlignment="Center"/>
-                                                            <TextBlock Margin="6,0,4,0" VerticalAlignment="Center" Foreground="#334155" FontSize="11" Text="{Binding Caption}" TextTrimming="CharacterEllipsis"/>
-                                                        </StackPanel>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </Grid>
-                                        <StackPanel x:Name="ChartAxis" Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,6,0">
+                                        <StackPanel x:Name="ChartAxis" VerticalAlignment="Bottom" Margin="0,0,4,0">
                                         <Border Height="26" Margin="0,0,0,6"/>
-                                        <Border Height="32"/>
                                         <Grid Height="344">
                                             <Grid Height="336" VerticalAlignment="Bottom">
                                                 <ItemsControl ItemsSource="{Binding AxisTicks}">
@@ -217,26 +194,10 @@
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <StackPanel Width="{Binding DataContext.ColumnWidth, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                                    <StackPanel Width="{Binding DataContext.ColumnWidth, RelativeSource={RelativeSource AncestorType=UserControl}}" ClipToBounds="False">
                                                         <Border Height="26" Margin="1,0,1,6" Padding="2,0" HorizontalAlignment="Stretch" Background="#F1F5F9" CornerRadius="8">
                                                             <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#0F172A" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
                                                         </Border>
-                                                        <ItemsControl Height="32" ItemsSource="{Binding Bars}" HorizontalAlignment="Center"
-                                                                      Visibility="{Binding DataContext.LabelRowVisibility, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                                                            <ItemsControl.ItemsPanel>
-                                                                <ItemsPanelTemplate>
-                                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"/>
-                                                                </ItemsPanelTemplate>
-                                                            </ItemsControl.ItemsPanel>
-                                                            <ItemsControl.ItemTemplate>
-                                                                <DataTemplate>
-                                                                    <StackPanel Width="{Binding DataContext.BarWidth, RelativeSource={RelativeSource AncestorType=UserControl}}" VerticalAlignment="Center" ToolTip="{Binding Tip}">
-                                                                        <TextBlock FontSize="9" FontWeight="SemiBold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Text="{Binding NameLine1}"/>
-                                                                        <TextBlock FontSize="9" FontWeight="SemiBold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Text="{Binding NameLine2}"/>
-                                                                    </StackPanel>
-                                                                </DataTemplate>
-                                                            </ItemsControl.ItemTemplate>
-                                                        </ItemsControl>
                                                         <Grid Height="344">
                                                             <Grid Height="336" VerticalAlignment="Bottom" IsHitTestVisible="False">
                                                                 <ItemsControl ItemsSource="{Binding DataContext.AxisTicks, RelativeSource={RelativeSource AncestorType=UserControl}}">
@@ -259,7 +220,7 @@
                                                                 </ItemsControl>
                                                                 <Border Height="1" VerticalAlignment="Bottom" Background="#CBD5E1"/>
                                                             </Grid>
-                                                            <ItemsControl ItemsSource="{Binding Bars}" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                                                            <ItemsControl ItemsSource="{Binding Bars}" HorizontalAlignment="Center" VerticalAlignment="Stretch" ClipToBounds="False"
                                                                           Visibility="{Binding DataContext.ClassicVisibility, RelativeSource={RelativeSource AncestorType=UserControl}}">
                                                                 <ItemsControl.ItemsPanel>
                                                                     <ItemsPanelTemplate>
@@ -268,15 +229,19 @@
                                                                 </ItemsControl.ItemsPanel>
                                                                 <ItemsControl.ItemTemplate>
                                                                     <DataTemplate>
-                                                                        <Grid Width="{Binding DataContext.BarWidth, RelativeSource={RelativeSource AncestorType=UserControl}}" Height="344" ToolTip="{Binding Tip}">
-                                                                            <Path HorizontalAlignment="Center" Data="{Binding TrackTop}" Fill="#F8FAFC"/>
-                                                                            <Path HorizontalAlignment="Center" Data="{Binding TrackSide}" Fill="#E2E8F0"/>
-                                                                            <Path HorizontalAlignment="Center" Data="{Binding TrackFront}" Fill="#EEF2F7"/>
+                                                                        <Grid Width="{Binding DataContext.BarWidth, RelativeSource={RelativeSource AncestorType=UserControl}}" Height="344" ClipToBounds="False" ToolTip="{Binding Tip}">
+                                                                            <Path HorizontalAlignment="Center" Data="{Binding TrackTop}" Fill="#F8FAFC" Visibility="{Binding DataContext.TrackVisibility, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                                                            <Path HorizontalAlignment="Center" Data="{Binding TrackSide}" Fill="#E2E8F0" Visibility="{Binding DataContext.TrackVisibility, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                                                            <Path HorizontalAlignment="Center" Data="{Binding TrackFront}" Fill="#EEF2F7" Visibility="{Binding DataContext.TrackVisibility, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                                                            <Path HorizontalAlignment="Center" Data="{Binding FloorFace}" Fill="{Binding FloorBrush}"/>
                                                                             <Path HorizontalAlignment="Center" Data="{Binding TopFace}" Fill="{Binding TopBrush}"/>
                                                                             <Path HorizontalAlignment="Center" Data="{Binding SideFace}" Fill="{Binding SideBrush}"/>
-                                                                            <Path HorizontalAlignment="Center" Data="{Binding FrontFace}" Fill="{Binding Brush}"/>
-                                                                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Top" Margin="{Binding ValueMargin}"
-                                                                                       FontSize="9" FontWeight="SemiBold" Foreground="Black" TextAlignment="Center" Text="{Binding ValueText}" IsHitTestVisible="False"/>
+                                                                            <Path HorizontalAlignment="Center" Data="{Binding FrontFace}" Fill="{Binding FrontBrush}"/>
+                                                                            <Path HorizontalAlignment="Center" Data="{Binding GlassFace}" Fill="{Binding GlassBrush}"/>
+                                                                            <Border HorizontalAlignment="Center" VerticalAlignment="Top" Margin="{Binding ValueMargin}"
+                                                                                    Background="{Binding CalloutBrush}" Padding="4,1" CornerRadius="4" IsHitTestVisible="False" ClipToBounds="False">
+                                                                                <TextBlock FontSize="9" FontWeight="SemiBold" Foreground="Black" TextAlignment="Center" Text="{Binding ValueText}"/>
+                                                                            </Border>
                                                                         </Grid>
                                                                     </DataTemplate>
                                                                 </ItemsControl.ItemTemplate>
@@ -286,6 +251,7 @@
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
+                                        <Canvas x:Name="ChartBase" Height="344" VerticalAlignment="Bottom" HorizontalAlignment="Left" IsHitTestVisible="False" Visibility="{Binding BaseVisibility}"/>
                                         <Canvas x:Name="ChartTrend" Height="344" VerticalAlignment="Bottom" HorizontalAlignment="Left" IsHitTestVisible="False" Visibility="{Binding TrendVisibility}"/>
                                         <Canvas x:Name="ChartPie" Height="344" VerticalAlignment="Bottom" HorizontalAlignment="Left" IsHitTestVisible="False" Visibility="{Binding PieVisibility}"/>
                                     </Grid>
